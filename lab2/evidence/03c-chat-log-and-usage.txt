@@ -1,0 +1,190 @@
+$ kubectl -n alwayson logs deploy/alwayson | jq -c 'select(.component=="chat" or .message=="chat request")'
+# 2026-12-22T21:28:20Z
+{"level":"warn","error":"system prompt not found in x-ray memory (memory_key prompt:chat-system-prompt in the memory map)","component":"chat","time":"2026-12-22T21:23:53Z","message":"chat system prompt not loaded from x-ray; using built-in prompt"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1684,"promptTokens":19121,"totalTokens":19212,"time":"2026-12-22T21:23:55Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"k8s_pods_list","time":"2026-12-22T21:23:55Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":3847,"promptTokens":26356,"totalTokens":27118,"time":"2026-12-22T21:23:59Z","message":"model turn"}
+{"level":"info","component":"ui","messages":1,"latency_ms":5631,"time":"2026-12-22T21:23:59Z","message":"chat request"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2867,"promptTokens":19121,"totalTokens":19432,"time":"2026-12-22T21:28:15Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"k8s_pods_list","time":"2026-12-22T21:28:15Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":4922,"promptTokens":26577,"totalTokens":27459,"time":"2026-12-22T21:28:20Z","message":"model turn"}
+{"level":"info","component":"ui","messages":1,"latency_ms":7842,"time":"2026-12-22T21:28:20Z","message":"chat request"}
+# exit: 0
+
+$ kubectl -n alwayson port-forward svc/alwayson 18090:8090 >/dev/null 2>&1 & p=$!; sleep 3; curl -sS http://127.0.0.1:18090/api/usage | jq .; kill $p
+# 2026-12-22T21:28:20Z
+{
+  "started_at": "2026-12-22T21:23:14.168522151Z",
+  "now": "2026-12-22T21:28:23.808500712Z",
+  "note": "Daily and hourly usage is stored in x-ray memory (type=usage) and survives restarts. Minute windows reset on restart. Costs are estimates, not billed amounts.",
+  "workspace": "abox",
+  "daily_cost_estimate_usd": 0.0149,
+  "models": [
+    {
+      "model": "gemini-3-flash-preview",
+      "cost_estimate_usd_today": 0.0149,
+      "windows": {
+        "day": {
+          "requests": 5,
+          "errors": 1,
+          "input_tokens": 91175,
+          "output_tokens": 479,
+          "thinking_tokens": 1567,
+          "tokens": 93221,
+          "voice_seconds": 0,
+          "latency_ms_avg": 2672,
+          "reset_at": "2026-12-23T00:00:00Z",
+          "limits": {
+            "rpd": 200,
+            "tpd": 2000000,
+            "vpd_ms": 1800000
+          },
+          "used": {
+            "rpd": 5,
+            "tpd": 93221,
+            "vpd_ms": 0
+          }
+        },
+        "hour": {
+          "requests": 5,
+          "errors": 1,
+          "input_tokens": 91175,
+          "output_tokens": 479,
+          "thinking_tokens": 1567,
+          "tokens": 93221,
+          "voice_seconds": 0,
+          "latency_ms_avg": 2672,
+          "reset_at": "2026-12-22T22:00:00Z",
+          "limits": {
+            "rph": 200,
+            "tph": 1000000
+          },
+          "used": {
+            "rph": 5,
+            "tph": 93221
+          }
+        },
+        "minute": {
+          "requests": 2,
+          "errors": 0,
+          "input_tokens": 45698,
+          "output_tokens": 230,
+          "thinking_tokens": 963,
+          "tokens": 46891,
+          "voice_seconds": 0,
+          "latency_ms_avg": 3894,
+          "reset_at": "2026-12-22T21:29:00Z",
+          "limits": {
+            "rpm": 10,
+            "tpm": 200000
+          },
+          "used": {
+            "rpm": 2,
+            "tpm": 46891
+          }
+        },
+        "total": {
+          "requests": 5,
+          "errors": 1,
+          "input_tokens": 91175,
+          "output_tokens": 479,
+          "thinking_tokens": 1567,
+          "tokens": 93221,
+          "voice_seconds": 0,
+          "latency_ms_avg": 2672
+        }
+      },
+      "components": [
+        {
+          "component": "chat",
+          "requests": 5,
+          "errors": 1,
+          "tokens": 93221,
+          "input_tokens": 91175,
+          "output_tokens": 479,
+          "thinking_tokens": 1567,
+          "voice_seconds": 0
+        }
+      ]
+    },
+    {
+      "model": "gemini-3.8-flash",
+      "cost_estimate_usd_today": 0,
+      "windows": {
+        "day": {
+          "requests": 0,
+          "errors": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "thinking_tokens": 0,
+          "tokens": 0,
+          "voice_seconds": 0,
+          "latency_ms_avg": 0,
+          "reset_at": "2026-12-23T00:00:00Z",
+          "limits": {
+            "rpd": 500,
+            "tpd": 2000000,
+            "vpd_ms": 1800000
+          },
+          "used": {
+            "rpd": 0,
+            "tpd": 0,
+            "vpd_ms": 0
+          }
+        },
+        "hour": {
+          "requests": 0,
+          "errors": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "thinking_tokens": 0,
+          "tokens": 0,
+          "voice_seconds": 0,
+          "latency_ms_avg": 0,
+          "reset_at": "2026-12-22T22:00:00Z",
+          "limits": {
+            "rph": 200,
+            "tph": 1000000
+          },
+          "used": {
+            "rph": 0,
+            "tph": 0
+          }
+        },
+        "minute": {
+          "requests": 0,
+          "errors": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "thinking_tokens": 0,
+          "tokens": 0,
+          "voice_seconds": 0,
+          "latency_ms_avg": 0,
+          "reset_at": "2026-12-22T21:29:00Z",
+          "limits": {
+            "rpm": 10,
+            "tpm": 200000
+          },
+          "used": {
+            "rpm": 0,
+            "tpm": 0
+          }
+        },
+        "total": {
+          "requests": 0,
+          "errors": 0,
+          "input_tokens": 0,
+          "output_tokens": 0,
+          "thinking_tokens": 0,
+          "tokens": 0,
+          "voice_seconds": 0,
+          "latency_ms_avg": 0
+        }
+      },
+      "components": null
+    }
+  ],
+  "capped": null
+}
+# exit: 0
+

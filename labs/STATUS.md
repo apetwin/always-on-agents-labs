@@ -1,0 +1,22 @@
+# Status board
+
+Only the lead writes this file. States: `todo`, `planned`, `built`, `tested`, `approved`,
+`committed`, `parked`. Rows are in the order of work from `labs/SPEC.md`.
+
+| item | state | round | evidence | commit | note |
+|---|---|---|---|---|---|
+| L2.1 | committed | 2 | [lab2/evidence](../lab2/evidence) 01-04 | | stage A, required; ego chart overridden to 0.9.3, CA bundle added to the image |
+| L2.2 | planned | 0 | | | stage A, required |
+| L3.1 | planned | 0 | | | stage A |
+| L3.2 | planned | 0 | | | stage A |
+| L3.3 | planned | 0 | | | stage A |
+| L3.4 | planned | 0 | | | stage A |
+| L4.1 | todo | 0 | | | stage B, required |
+| L4.2 | todo | 0 | | | stage B, required |
+| L4.3 | todo | 0 | | | stage B, required |
+| L5.1 | todo | 0 | | | stage C, required |
+| L5.2 | todo | 0 | | | stage D, MAX |
+| L4.4 | todo | 0 | | | stage D, MAX |
+| L1.1 | todo | 0 | | | stage E |
+| L5.3 | todo | 0 | | | stage E, required |
+| L3.5 | todo | 0 | | | stage E, optional, human part |

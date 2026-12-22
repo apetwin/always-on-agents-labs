@@ -1,0 +1,18 @@
+# alwayson for the labs: abox's own Deployment (branch kagent-1.0, alwayson/standalone)
+# with the argument list replaced by deployment-args.yaml and the image that has
+# CA certificates (Dockerfile.ca).
+# The base is the local clone, so clone abox first:
+#   git clone --depth 1 -b kagent-1.0 https://github.com/den-vasyliev/abox .work/abox
+# Apply:  source scripts/env.sh && kubectl apply -k lab2/src/alwayson
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../.work/abox/alwayson/standalone
+patches:
+  - path: deployment-args.yaml
+    target:
+      kind: Deployment
+      name: alwayson
+images:
+  - name: alwayson-incluster
+    newTag: dev-ca

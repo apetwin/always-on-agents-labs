@@ -1,0 +1,50 @@
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson - tools/list
+# 2026-12-22T21:27:52Z
+POST /mcp/t/alwayson initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+$ bash lab2/src/xray-mcp.sh /mcp/admin - tools/list
+# 2026-12-22T21:27:53Z
+POST /mcp/admin initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+$ echo 'control: agent token on its own tenant'; bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/list | grep -E 'HTTP|"name": "[a-z_]+",?$'
+# 2026-12-22T21:27:53Z
+control: agent token on its own tenant
+POST /mcp/t/alwayson initialize -> HTTP 200
+POST /mcp/t/alwayson tools/list -> HTTP 200
+        "name": "forget"
+        "name": "get_graph_impact"
+        "name": "get_graph_node"
+        "name": "get_graph_risk"
+        "description": "Return graph statistics for a loaded map: node and edge counts by kind, how many nodes are embedded, and the map's semantic-router summary (\"summary\") plus where it came from (\"summarySource\": explicit/readme/stats) — the text a query with no explicit map is actually routed against. Pass map to pick one by name; omit it to stat the map the query routes to. Also includes a \"_metrics\" block: process-lifetime search-quality metrics for the whole server (hybrid search counters, routing outcomes, per-map search/hit totals, map load/eviction counts) — see /metrics for the same numbers over plain HTTP.",
+        "name": "get_graph_stats"
+        "name": "get_skill"
+        "name": "list_skills"
+        "name": "recall"
+        "name": "remember"
+        "name": "search_graph"
+        "name": "search_graph_docs"
+        "name": "update_code_graph"
+# exit: 0
+
+$ echo 'agent token on a tenant it does not own'; bash lab2/src/xray-mcp.sh /mcp/t/some-other-tenant .work/secrets/mcp-xray.token tools/list
+# 2026-12-22T21:27:53Z
+agent token on a tenant it does not own
+POST /mcp/t/some-other-tenant initialize -> HTTP 404
+404 page not found
+
+# exit: 22
+
+$ echo 'agent token on the admin endpoint'; bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/mcp-xray.token tools/list
+# 2026-12-22T21:27:54Z
+agent token on the admin endpoint
+POST /mcp/admin initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+

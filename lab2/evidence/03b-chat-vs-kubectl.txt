@@ -1,0 +1,70 @@
+$ echo BEFORE the chat question; kubectl get pods -A --no-headers -o json | jq -r '.items[] | {ns:.metadata.namespace,n:.metadata.name,ready:([.status.conditions[]?|select(.type=="Ready")|.status][0]),phase:.status.phase,r:([.status.containerStatuses[]?.restartCount]|add)} | select(.ready!="True" or .r>0) | [.ns,.n,"ready="+.ready,.phase,"restarts="+(.r|tostring)]|@tsv'
+# 2026-12-22T21:28:11Z
+BEFORE the chat question
+agentgateway-system	agentgateway-749b485c89-d8czc	ready=True	Running	restarts=2
+ate-system	rustfs-bucket-init-jtv57	ready=False	Succeeded	restarts=0
+flux-operator-bootstrap	flux-operator-bootstrap-44pxn	ready=False	Succeeded	restarts=0
+kube-system	kube-controller-manager-abox-control-plane	ready=True	Running	restarts=2
+kube-system	kube-scheduler-abox-control-plane	ready=True	Running	restarts=2
+# exit: 0
+
+$ echo AFTER the chat question; kubectl get pods -A --no-headers -o json | jq -r '.items[] | {ns:.metadata.namespace,n:.metadata.name,ready:([.status.conditions[]?|select(.type=="Ready")|.status][0]),phase:.status.phase,r:([.status.containerStatuses[]?.restartCount]|add)} | select(.ready!="True" or .r>0) | [.ns,.n,"ready="+.ready,.phase,"restarts="+(.r|tostring)]|@tsv'
+# 2026-12-22T21:28:20Z
+AFTER the chat question
+agentgateway-system	agentgateway-749b485c89-d8czc	ready=True	Running	restarts=2
+ate-system	rustfs-bucket-init-jtv57	ready=False	Succeeded	restarts=0
+flux-operator-bootstrap	flux-operator-bootstrap-44pxn	ready=False	Succeeded	restarts=0
+kube-system	kube-controller-manager-abox-control-plane	ready=True	Running	restarts=2
+kube-system	kube-scheduler-abox-control-plane	ready=True	Running	restarts=2
+# exit: 0
+
+$ kubectl get pods -A
+# 2026-12-22T21:28:20Z
+NAMESPACE                          NAME                                         READY   STATUS      RESTARTS      AGE
+agentgateway-system                agentgateway-749b485c89-d8czc                1/1     Running     2 (15m ago)   18m
+agentgateway-system                agentgateway-external-cc554bd96-2w77b        1/1     Running     0             17m
+alwayson                           alwayson-58796fcbfc-rl7b6                    1/1     Running     0             5m7s
+ate-system                         ate-api-server-6f4f64fb98-2qzph              2/2     Running     0             17m
+ate-system                         ate-api-server-6f4f64fb98-4h7tl              2/2     Running     0             17m
+ate-system                         ate-controller-88d8cf4b9-zxf8h               1/1     Running     0             17m
+ate-system                         ate-idp-server-9fc74464c-qmkp2               1/1     Running     0             17m
+ate-system                         ate-idp-server-9fc74464c-wmppq               1/1     Running     0             17m
+ate-system                         atelet-2wgzn                                 2/2     Running     0             18m
+ate-system                         atelet-scl6r                                 2/2     Running     0             18m
+ate-system                         atenet-egress-7f9686cdd6-9hn2j               1/1     Running     0             17m
+ate-system                         atenet-router-556c5ff957-6sw5m               1/1     Running     0             17m
+ate-system                         k8s-credential-provider-866b5f6bb6-49bw9     1/1     Running     0             17m
+ate-system                         rustfs-545745bdf6-cljj6                      1/1     Running     0             17m
+ate-system                         rustfs-bucket-init-jtv57                     0/1     Completed   0             17m
+ego                                ego-694c4779cf-g5zdj                         1/1     Running     0             6m37s
+flux-operator-bootstrap            flux-operator-bootstrap-44pxn                0/1     Completed   0             20m
+flux-system                        flux-operator-f97855f5b-f72gg                1/1     Running     0             20m
+flux-system                        helm-controller-668b7c4995-vwdjh             1/1     Running     0             19m
+flux-system                        kustomize-controller-54d4975c69-k58gx        1/1     Running     0             19m
+flux-system                        notification-controller-7cd6f8948-wd86r      1/1     Running     0             19m
+flux-system                        source-controller-7c989d8967-72dn4           1/1     Running     0             19m
+kagent                             kagent-controller-5887b7c798-nctsc           1/1     Running     0             15m
+kagent                             kagent-default-7965d96fb5-v7s6v              1/1     Running     0             15m
+kagent                             kagent-postgresql-0                          1/1     Running     0             18m
+kagent                             kagent-tools-5b7c6fbcc5-wmwtf                1/1     Running     0             15m
+kagent                             kagent-ui-76d77fc794-twchv                   1/1     Running     0             15m
+kube-system                        coredns-559f6c778d-9kh97                     1/1     Running     0             20m
+kube-system                        coredns-559f6c778d-lkqmx                     1/1     Running     0             20m
+kube-system                        etcd-abox-control-plane                      1/1     Running     0             20m
+kube-system                        kind-node-sysctls-c66vv                      1/1     Running     0             18m
+kube-system                        kind-node-sysctls-crh7k                      1/1     Running     0             18m
+kube-system                        kind-node-sysctls-hcnpg                      1/1     Running     0             18m
+kube-system                        kindnet-7lwqr                                1/1     Running     0             20m
+kube-system                        kindnet-hxktf                                1/1     Running     0             20m
+kube-system                        kindnet-lvvd7                                1/1     Running     0             20m
+kube-system                        kube-apiserver-abox-control-plane            1/1     Running     0             20m
+kube-system                        kube-controller-manager-abox-control-plane   1/1     Running     2 (15m ago)   20m
+kube-system                        kube-proxy-lm7z2                             1/1     Running     0             20m
+kube-system                        kube-proxy-rvnjm                             1/1     Running     0             20m
+kube-system                        kube-proxy-sngxb                             1/1     Running     0             20m
+kube-system                        kube-scheduler-abox-control-plane            1/1     Running     2 (15m ago)   20m
+local-path-storage                 local-path-provisioner-75f7fc7dc5-wdg6g      1/1     Running     0             20m
+podcertificate-controller-system   podcertificate-controller-7cddf4844-qhl7s    1/1     Running     0             18m
+xray                               xray-6969888797-td22b                        2/2     Running     0             18m
+# exit: 0
+

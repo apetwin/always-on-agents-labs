@@ -1,0 +1,35 @@
+$ sa=$(kubectl -n alwayson get deploy alwayson -o jsonpath="{.spec.template.spec.serviceAccountName}"); echo serviceaccount $sa; for a in 'list pods' 'get pods/log' 'list events.events.k8s.io' 'delete pods' 'create pods' 'patch deployments.apps' 'create pods/exec' 'get secrets' 'list secrets'; do printf '%s: ' "$a"; kubectl auth can-i $a -A --as=system:serviceaccount:alwayson:$sa; done; true
+# 2026-12-22T21:28:45Z
+serviceaccount alwayson
+list pods: yes
+get pods/log: yes
+list events.events.k8s.io: yes
+delete pods: no
+create pods: no
+patch deployments.apps: no
+create pods/exec: no
+get secrets: no
+list secrets: no
+# exit: 0
+
+$ kubectl -n alwayson port-forward svc/alwayson 18090:8090 >/dev/null 2>&1 & p=$!; sleep 3; curl -sS -w '\nempty messages: HTTP %{http_code}\n' -H 'Content-Type: application/json' --data '{"messages":[]}' http://127.0.0.1:18090/api/chat; curl -sS -o /dev/null -w 'GET on /api/chat: HTTP %{http_code}\n' http://127.0.0.1:18090/api/chat; kill $p
+# 2026-12-22T21:28:46Z
+event: error
+data: {"type":"error","text":"the last message must be from the user"}
+
+
+empty messages: HTTP 200
+GET on /api/chat: HTTP 404
+bash: line 1: kill: (128801) - No such process
+# exit: 1
+
+$ true; echo 'rerun with a fresh port-forward (the one above reused a leftover forward to the same service)'; kubectl -n alwayson port-forward svc/alwayson 18090:8090 >/dev/null 2>&1 & p=$!; sleep 3; curl -sS -w '\nempty messages: HTTP %{http_code}\n' -H 'Content-Type: application/json' --data '{"messages":[]}' http://127.0.0.1:18090/api/chat; pkill -P $p; true
+# 2026-12-22T21:29:17Z
+rerun with a fresh port-forward (the one above reused a leftover forward to the same service)
+event: error
+data: {"type":"error","text":"the last message must be from the user"}
+
+
+empty messages: HTTP 200
+# exit: 0
+

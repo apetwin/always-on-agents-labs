@@ -1,0 +1,30 @@
+# Replaces the whole args list of abox's alwayson Deployment.
+# No secret is in this file: $(MCP_XRAY_TOKEN) is expanded by the kubelet from the
+# Secret alwayson-xray (envFrom in the base Deployment), which `make seed` writes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alwayson
+  namespace: alwayson
+spec:
+  template:
+    spec:
+      containers:
+        - name: alwayson
+          args:
+            - --log-format=json
+            - --log-level=debug
+            - --gemini
+            - --gemini-auth=apikey
+            - --workspace=abox
+            - --mcp-listen=:8090
+            # x-ray memory: the two parameters (tenant URL and bearer token).
+            - --mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson
+            - --mcp-header=xray:Authorization=Bearer $(MCP_XRAY_TOKEN)
+            # Kubernetes and GitHub MCP servers over stdio, both read-only.
+            - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+            - --mcp-server=github=cmd:github-mcp-server stdio --read-only
+            - --xray-map=trial-triage-services
+            # Usage caps. "default" must come before the per-model entries.
+            - --model-limit=default=rpm:10,rpd:200
+            - --model-limit=gemini-3.8-flash=rpm:10,rpd:500

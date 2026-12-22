@@ -1,0 +1,19 @@
+# Copy of the implementor's work log(s) .work/logs/l2.1-ego-before.log, copied 2026-12-22T21:39:31Z through scripts/redact.sh. Captured before the ego override; cannot be re-run.
+$ kubectl get helmrelease -A; kubectl -n flux-system get kustomization
+2026-12-22T21:20:26Z
+NAMESPACE                          NAME                AGE   READY   STATUS
+agentgateway-system                agentgateway        10m   True    Helm install succeeded for release agentgateway-system/agentgateway.v1 with chart agentgateway@1.8.1+3ad5431a1b83
+agentgateway-system                agentgateway-crds   11m   True    Helm install succeeded for release agentgateway-system/agentgateway-crds.v1 with chart agentgateway-crds@1.8.1+34274cfca7f1
+ate-system                         substrate           10m   True    Helm install succeeded for release ate-system/substrate.v1 with chart substrate@1.0.1+336c12f7f265
+ate-system                         substrate-atelet    10m   True    Helm install succeeded for release ate-system/substrate-atelet.v1 with chart substrate-atelet@1.0.1+233e1ed8f74a
+ate-system                         substrate-crds      11m   True    Helm install succeeded for release ate-system/substrate-crds.v1 with chart substrate-crds@1.0.1+3ed670bacd56
+ego                                ego                 10m   False   HelmChart 'flux-system/ego-ego' is not ready: chart pull error: failed to download chart for remote reference: failed to get 'oci://ghcr.io/triageagent-dev/charts/ego:0.8.3': failed to perform "FetchReference" on source: ghcr.io/triageagent-dev/charts/ego:0.8.3: not found
+kagent                             kagent              10m   True    Helm install succeeded for release kagent/kagent.v1 with chart kagent@1.0.1+1c491dde742b
+kagent                             kagent-crds         11m   True    Helm install succeeded for release kagent/kagent-crds.v1 with chart kagent-crds@1.0.1+6fda1c3d10eb
+podcertificate-controller-system   substrate-podcert   10m   True    Helm install succeeded for release podcertificate-controller-system/substrate-podcert.v1 with chart substrate-podcert@1.0.1+366b0431ed99
+xray                               xray                10m   True    Helm install succeeded for release xray/xray.v1 with chart xray@2.12.0
+NAME               AGE   READY     STATUS
+gateway-api-crds   11m   True      Applied revision: v1.6.2@sha1:ca6c2a65454737236fb7a937bd9b17e42b07e9de
+releases           11m   Unknown   Reconciliation in progress
+releases-crds      11m   True      Applied revision: 1.0.1@sha256:a9a8f9de27f03243115eaa09dc03ab1a7d1c37b2e0243aa23db5a3fd5c12cea4
+exit 0

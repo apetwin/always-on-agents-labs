@@ -1,0 +1,82 @@
+$ sha256sum lab2/src/xray-mcp.sh lab2/src/chat.sh
+# 2026-12-22T21:40:03Z
+8ee740209eac78601e06a9ca0510023ea491a1e9ee3f278f1fb4c52312d1e85a  lab2/src/xray-mcp.sh
+eeeb64ed4ab59d377df4be3add794015f2f31f710b1dd96985c908c39eda1c86  lab2/src/chat.sh
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/list | head -n 5; echo "script exit: ${PIPESTATUS[0]} (141 = head closed the pipe)"; sleep 1; echo "left over: port-forwards=$(pgrep -fc '[p]ort-forward svc' || true) tmp folders=$(ls -d .work/tmp.* 2>/dev/null | wc -l)"
+# 2026-12-22T21:40:03Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+POST /mcp/t/alwayson tools/list -> HTTP 200
+{
+  "jsonrpc": "2.0",
+script exit: 141 (141 = head closed the pipe)
+left over: port-forwards=0 tmp folders=0
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/list > /dev/null; echo "script exit without head: $?"; echo "left over: port-forwards=$(pgrep -fc '[p]ort-forward svc' || true) tmp folders=$(ls -d .work/tmp.* 2>/dev/null | wc -l)"
+# 2026-12-22T21:40:05Z
+script exit without head: 0
+left over: port-forwards=0 tmp folders=0
+# exit: 0
+
+$ echo 'PORT TAKEN: the tester listener holds 127.0.0.1:18084'; bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/list; echo "script exit: $?"; sleep 1; echo 'listener log:'; cat $T/l18084.log; echo "left over: port-forwards=$(pgrep -fc '[p]ort-forward svc' || true) tmp folders=$(ls -d .work/tmp.* 2>/dev/null | wc -l)"
+# 2026-12-22T21:40:06Z
+PORT TAKEN: the tester listener holds 127.0.0.1:18084
+127.0.0.1:18084 is already in use; stop that process first. Nothing was sent.
+script exit: 1
+listener log:
+listening
+2026-12-22T21:40:06Z connection, bytes received: 0 authorization header: False
+left over: port-forwards=0 tmp folders=0
+# exit: 0
+
+$ echo 'PORT TAKEN: the tester listener holds 127.0.0.1:18090'; bash lab2/src/chat.sh "test question, must not be sent"; echo "script exit: $?"; sleep 1; echo 'listener log:'; cat $T/l18090.log; echo "left over: port-forwards=$(pgrep -fc '[p]ort-forward svc' || true) tmp folders=$(ls -d .work/tmp.* 2>/dev/null | wc -l)"
+# 2026-12-22T21:40:07Z
+PORT TAKEN: the tester listener holds 127.0.0.1:18090
+127.0.0.1:18090 is already in use; stop that process first. Nothing was sent.
+script exit: 1
+listener log:
+listening
+2026-12-22T21:40:07Z connection, bytes received: 0 authorization header: False
+left over: port-forwards=0 tmp folders=0
+# exit: 0
+
+$ echo 'PORT-FORWARD FAILS: no such kubeconfig; curl replaced by a shim that records any call'; ls .work/no-such-kubeconfig; for s in xray chat; do echo "-- $s"; if [ $s = xray ]; then KUBECONFIG=.work/no-such-kubeconfig PATH=$T/shim-curl:$PATH bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/list; else KUBECONFIG=.work/no-such-kubeconfig PATH=$T/shim-curl:$PATH bash lab2/src/chat.sh "test question, must not be sent"; fi; echo "script exit: $?"; done; echo "curl calls recorded: $(cat $CURL_TRACE 2>/dev/null | wc -l)"; echo "left over: port-forwards=$(pgrep -fc '[p]ort-forward svc' || true) tmp folders=$(ls -d .work/tmp.* 2>/dev/null | wc -l)"
+# 2026-12-22T21:40:09Z
+PORT-FORWARD FAILS: no such kubeconfig; curl replaced by a shim that records any call
+ls: cannot access '.work/no-such-kubeconfig': No such file or directory
+-- xray
+port-forward to 127.0.0.1:18084 failed. Nothing was sent.
+E1222 21:40:09.889669  145142 memcache.go:381] "Couldn't get current server API group list" err="Get \"http://localhost:8080/api?timeout=32s\": dial tcp [::1]:8080: connect: connection refused"
+E1222 21:40:09.890212  145142 memcache.go:381] "Couldn't get current server API group list" err="Get \"httscript exit: 1
+-- chat
+port-forward to 127.0.0.1:18090 failed. Nothing was sent.
+E1222 21:40:10.120471  145162 memcache.go:381] "Couldn't get current server API group list" err="Get \"http://localhost:8080/api?timeout=32s\": dial tcp [::1]:8080: connect: connection refused"
+E1222 21:40:10.122296  145162 memcache.go:381] "Couldn't get current server API group list" err="Get \"httscript exit: 1
+curl calls recorded: 0
+left over: port-forwards=0 tmp folders=0
+# exit: 0
+
+$ echo 'PORT-FORWARD HANGS: kubectl replaced by a shim that only sleeps, curl by the recording shim'; for s in xray chat; do echo "-- $s"; if [ $s = xray ]; then PATH=$T/shim-kubectl:$T/shim-curl:$PATH bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/list; else PATH=$T/shim-kubectl:$T/shim-curl:$PATH bash lab2/src/chat.sh "test question, must not be sent"; fi; echo "script exit: $?"; done; echo "curl calls recorded: $(cat $CURL_TRACE 2>/dev/null | wc -l)"; echo "sleeping kubectl shims left: $(pgrep -fc '^sleep 300' || true)"; echo "left over: port-forwards=$(pgrep -fc '[p]ort-forward svc' || true) tmp folders=$(ls -d .work/tmp.* 2>/dev/null | wc -l)"
+# 2026-12-22T21:40:10Z
+PORT-FORWARD HANGS: kubectl replaced by a shim that only sleeps, curl by the recording shim
+-- xray
+port-forward to 127.0.0.1:18084 failed. Nothing was sent.
+script exit: 1
+-- chat
+port-forward to 127.0.0.1:18090 failed. Nothing was sent.
+script exit: 1
+curl calls recorded: 0
+sleeping kubectl shims left: 0
+left over: port-forwards=0 tmp folders=0
+# exit: 0
+
+$ echo 'control: the curl shim does record a call'; PATH=$T/shim-curl:$PATH XRAY_URL=http://127.0.0.1:9 bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/list; echo "script exit: $?"; echo "curl calls recorded: $(cat $CURL_TRACE 2>/dev/null | wc -l)"
+# 2026-12-22T21:40:40Z
+control: the curl shim does record a call
+script exit: 99
+curl calls recorded: 1
+# exit: 0
+

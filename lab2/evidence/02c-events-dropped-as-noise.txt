@@ -1,0 +1,391 @@
+$ kubectl -n alwayson get pods; kubectl -n alwayson logs deploy/alwayson | jq -r 'select(.component=="analyzer") | .message' | sort | uniq -c; echo "analyzer results total: $(kubectl -n alwayson logs deploy/alwayson | jq -r 'select(.component=="analyzer") | .time' | wc -l)"
+# 2026-12-22T21:31:38Z
+NAME                        READY   STATUS    RESTARTS   AGE
+alwayson-58796fcbfc-rl7b6   1/1     Running   0          8m25s
+     47 service not found, dropping as noise
+analyzer results total: 47
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | jq -c 'select(.component=="analyzer")' | sed -n '1,3p'
+# 2026-12-22T21:31:38Z
+{"level":"debug","component":"analyzer","service":"kube-scheduler-abox-control-plane","namespace":"kube-system","involved.kind":"Pod","involved.name":"kube-scheduler-abox-control-plane","time":"2026-12-22T21:23:14Z","message":"service not found, dropping as noise"}
+{"level":"debug","component":"analyzer","service":"kustomize-controller","namespace":"flux-system","involved.kind":"Pod","involved.name":"kustomize-controller-54d4975c69-k58gx","time":"2026-12-22T21:23:14Z","message":"service not found, dropping as noise"}
+{"level":"debug","component":"analyzer","service":"atenet-router","namespace":"ate-system","involved.kind":"Pod","involved.name":"atenet-router-556c5ff957-6sw5m","time":"2026-12-22T21:23:15Z","message":"service not found, dropping as noise"}
+# exit: 0
+
+$ echo 'first and last analyzer result'; kubectl -n alwayson logs deploy/alwayson | jq -r 'select(.component=="analyzer") | .time' | sed -n '1p;$p'
+# 2026-12-22T21:31:38Z
+first and last analyzer result
+2026-12-22T21:23:14Z
+2026-12-22T21:23:20Z
+# exit: 0
+
+$ echo 'count, [tool, map, kind, hits] of the x-ray calls alwayson made'; kubectl -n alwayson logs deploy/alwayson | jq -c 'select(.component=="xray" and .tool!=null)|[.tool,.map,.kind,.hits]' | sort | uniq -c
+# 2026-12-22T21:31:38Z
+count, [tool, map, kind, hits] of the x-ray calls alwayson made
+      2 ["forget",null,null,0]
+      3 ["get_graph_node",null,null,0]
+      2 ["remember",null,null,0]
+      5 ["search_graph","session","Memory",0]
+      3 ["search_graph","session","Memory",1]
+    154 ["search_graph","trial-triage-services","service",0]
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call '{"name":"get_graph_stats","arguments":{}}'
+# 2026-12-22T21:31:39Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_graph_stats","arguments":{}}}
+POST /mcp/t/alwayson tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "_metrics": {
+            "embed": {
+              "cacheHits": 259,
+              "embedCalls": 171
+            },
+            "mapEvictions": 0,
+            "mapLoads": 1,
+            "maps": {
+              "mem.alwayson": {
+                "searches": 163,
+                "hits": 4
+              }
+            },
+            "routing": {
+              "explicitRoutes": 0,
+              "semanticRoutes": 165,
+              "avgFanoutConsulted": 1
+            },
+            "search": {
+              "searches": 163,
+              "semanticCalls": 1,
+              "lexicalAbstentions": 0,
+              "coverageRejections": 0,
+              "keywordPromotions": 0,
+              "semanticOnlyHits": 1,
+              "bothChannelHits": 0,
+              "latency": {
+                "count": 163,
+                "avgTotalUs": 21261,
+                "maxTotalUs": 102893,
+                "avgEmbedUs": 21258,
+                "maxEmbedUs": 102888,
+                "avgIndexUs": 2,
+                "maxIndexUs": 32
+              }
+            }
+          },
+          "mem.alwayson": {
+            "attrs": {
+              "Memory": "about=1 at=1 date=1 expires=1 memory_key=1 model=1 statement_hash=1 title=1 type=1 workspace=1"
+            },
+            "stats": {
+              "Nodes": 1,
+              "Edges": 0,
+              "ByKind": {
+                "Memory": 1
+              },
+              "ByEdge": {},
+              "Embedded": 1
+            },
+            "summary": "mem.alwayson — memory: notes an agent chose to remember across sessions (what was asked, answered, decided)",
+            "summarySource": "explicit"
+          }
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call '{"name":"get_graph_stats","arguments":{"map":"trial-triage-services"}}'
+# 2026-12-22T21:31:39Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_graph_stats","arguments":{"map":"trial-triage-services"}}}
+POST /mcp/t/alwayson tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "_metrics": {
+            "embed": {
+              "cacheHits": 259,
+              "embedCalls": 172
+            },
+            "mapEvictions": 0,
+            "mapLoads": 1,
+            "maps": {
+              "mem.alwayson": {
+                "searches": 163,
+                "hits": 4
+              }
+            },
+            "routing": {
+              "explicitRoutes": 0,
+              "semanticRoutes": 166,
+              "avgFanoutConsulted": 1
+            },
+            "search": {
+              "searches": 163,
+              "semanticCalls": 1,
+              "lexicalAbstentions": 0,
+              "coverageRejections": 0,
+              "keywordPromotions": 0,
+              "semanticOnlyHits": 1,
+              "bothChannelHits": 0,
+              "latency": {
+                "count": 163,
+                "avgTotalUs": 21261,
+                "maxTotalUs": 102893,
+                "avgEmbedUs": 21258,
+                "maxEmbedUs": 102888,
+                "avgIndexUs": 2,
+                "maxIndexUs": 32
+              }
+            }
+          },
+          "mem.alwayson": {
+            "attrs": {
+              "Memory": "about=1 at=1 date=1 expires=1 memory_key=1 model=1 statement_hash=1 title=1 type=1 workspace=1"
+            },
+            "stats": {
+              "Nodes": 1,
+              "Edges": 0,
+              "ByKind": {
+                "Memory": 1
+              },
+              "ByEdge": {},
+              "Embedded": 1
+            },
+            "summary": "mem.alwayson — memory: notes an agent chose to remember across sessions (what was asked, answered, decided)",
+            "summarySource": "explicit"
+          }
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call '{"name":"search_graph","arguments":{"query":"kube-scheduler","map":"trial-triage-services","kind":"service","limit":8}}'
+# 2026-12-22T21:31:39Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_graph","arguments":{"query":"kube-scheduler","map":"trial-triage-services","kind":"service","limit":8}}}
+POST /mcp/t/alwayson tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "count": 0,
+          "note": "this map holds no service node (it has Memory=1); those are the kinds it can be selected by.",
+          "query": "kube-scheduler",
+          "results": [],
+          "routedTo": [
+            "mem.alwayson"
+          ],
+          "selected": 0
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call '{"name":"search_graph","arguments":{"query":"kube-scheduler","map":"trial-triage-services","limit":8}}'
+# 2026-12-22T21:31:40Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_graph","arguments":{"query":"kube-scheduler","map":"trial-triage-services","limit":8}}}
+POST /mcp/t/alwayson tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "count": 1,
+          "note": "map \"mem.alwayson\" holds no Class/Config/Deployment/File/Func/Image/Manifest/Routine/Sequence/Table/Test/Trigger/Type/View node, so search_graph ranked all of its kinds (Memory=1). To read one set whole rather than the few the query ranked highest, pass kind=Memory; a selection returns every member, ordered by the query or by an attribute (order=<key>:desc), and reports its size as \"selected\".",
+          "query": "kube-scheduler",
+          "results": [
+            {
+              "file": "memory/20261222T212914.200Z-usage-gemini-3-flash-preview-2026-12-22.md",
+              "kind": "Memory",
+              "line": 0,
+              "preview": "{\"model\":\"gemini-3-flash-preview\",\"date\":\"2026-12-22\",\"all\":{\"requests\":5,\"errors\":1,\"input_tokens\":91175,\"output_tokens\":479,\"thinking_tokens\":1567,\"tokens\":93221,\"voice_ns\":0,\"latency_ns\":1336436243…",
+              "qn": "mem.alwayson//memory/20261222T212914.200Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T212914.200Z-usage-gemini-3-flash-preview-2026-12-22",
+              "repo": "mem.alwayson",
+              "score": 0.4098541,
+              "title": "20261222T212914.200Z-usage-gemini-3-flash-preview-2026-12-22"
+            }
+          ],
+          "routedTo": [
+            "mem.alwayson"
+          ]
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ (kubectl -n alwayson port-forward svc/alwayson 18096:8090 >/dev/null 2>&1 & p=$!; sleep 3; curl -sS -w '\nGET /api/issues HTTP %{http_code}\n' http://127.0.0.1:18096/api/issues; kill $p)
+# 2026-12-22T21:31:40Z
+{"issues":[],"total":0}
+
+GET /api/issues HTTP 200
+# exit: 0
+
+$ grep -n -E 'func \(c \*Client\) FindService|kind=service|c.search\(ctx, q|filterHitsByMap|return nil, nil' .work/alwayson/internal/xray/client.go
+# 2026-12-22T21:31:43Z
+207:func (c *Client) FindService(ctx context.Context, name, namespace string, candidates []string) (*Service, error) {
+209:		return nil, nil
+229:		// Always ask the server for kind=service. Fall back without kind only
+231:		got, err := c.search(ctx, q, "service", 8)
+233:			got, err = c.search(ctx, q, "", 8)
+238:		got = filterHitsByMap(got, c.graphMap)
+244:	if hit := pickServiceHit(filterHitsByMap(hits, c.graphMap), name, namespace, candidates); hit != nil {
+247:	return nil, nil
+266:// SearchServices lists kind=service hits, optionally ordered (for example
+279:	hits = filterHitsByMap(hits, c.graphMap)
+300:		return nil, nil
+414:			return nil, nil
+426:			return nil, nil
+432:		return nil, nil
+443:			return nil, nil
+# exit: 0
+
+$ sed -n '/^func filterHitsByMap/,/^}/p;/^func (c \*Client) searchArgs/,/^}/p' .work/alwayson/internal/xray/client.go
+# 2026-12-22T21:31:43Z
+func (c *Client) searchArgs(query, kind string, limit int) map[string]any {
+	mapName := ""
+	if c != nil {
+		mapName = c.graphMap
+	}
+	return c.searchArgsOn(mapName, query, kind, "", limit)
+}
+func (c *Client) searchArgsOn(mapName, query, kind, attr string, limit int) map[string]any {
+	args := map[string]any{"query": query}
+	if limit > 0 {
+		args["limit"] = limit
+	}
+	if kind != "" {
+		args["kind"] = kind
+	}
+	if m := strings.TrimSpace(mapName); m != "" {
+		args["map"] = m
+	}
+	if a := strings.TrimSpace(attr); a != "" {
+		args["attr"] = a
+	}
+	return args
+}
+# exit: 0
+
+$ grep -rn -E 'dropping as noise|dropped_noise|mem.FindService|s.Type != "Warning"' --include=*.go --exclude=*_test.go .work/alwayson/internal
+# 2026-12-22T21:31:43Z
+.work/alwayson/internal/mcp/server/types.go:162:	Outcome           filter.Strings `json:"outcome,omitempty" jsonschema:"exact pipeline outcome, or a list (OR): dropped_noise, remembered, or issue:<id>"`
+.work/alwayson/internal/observe/events.go:26:	Outcome             string // dropped_noise | remembered | issue:<id>
+.work/alwayson/internal/controller/controller.go:255:	if s.Type != "Warning" || s.Op == "delete" {
+.work/alwayson/internal/controller/controller.go:269:	if s.Type != "Warning" || s.Op == "delete" {
+.work/alwayson/internal/analyzer/analyzer.go:245:	if s.Type != "Warning" || s.Op == "delete" {
+.work/alwayson/internal/analyzer/analyzer.go:263:	svc, err := a.mem.FindService(ctx, ref.Name, ref.Namespace, ref.Candidates)
+.work/alwayson/internal/analyzer/analyzer.go:274:			Msg("service not found, dropping as noise")
+.work/alwayson/internal/analyzer/analyzer.go:275:		a.markEvent(s, "dropped_noise", "")
+# exit: 0
+
+$ grep -n '"hits"' -B12 .work/alwayson/internal/xray/client.go
+# 2026-12-22T21:31:43Z
+505-	if seeds, ok := args["seeds"]; ok {
+506-		switch t := seeds.(type) {
+507-		case []string:
+508-			ev = ev.Int("seeds", len(t))
+509-			if len(t) > 0 {
+510-				ev = ev.Str("qn", t[0])
+511-			}
+512-		case []any:
+513-			ev = ev.Int("seeds", len(t))
+514-		}
+515-	}
+516-	if n := resultHits(body); n >= 0 {
+517:		ev = ev.Int("hits", n)
+# exit: 0
+
+$ echo 'control: how x-ray routes a map name that exists, the configured one, and one that cannot exist'; for m in mem.alwayson trial-triage-services no-such-map-xyz; do echo "map=$m"; bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call "{\"name\":\"get_graph_stats\",\"arguments\":{\"map\":\"$m\"}}" | sed '1,/^POST.*tools\/call/d' | jq -c '.result.content[0].text | {maps: (keys - ["_metrics"]), routing: ._metrics.routing, mapLoads: ._metrics.mapLoads}'; done
+# 2026-12-22T21:31:57Z
+control: how x-ray routes a map name that exists, the configured one, and one that cannot exist
+map=mem.alwayson
+{"maps":["mem.alwayson"],"routing":{"explicitRoutes":1,"semanticRoutes":168,"avgFanoutConsulted":1},"mapLoads":1}
+map=trial-triage-services
+{"maps":["mem.alwayson"],"routing":{"explicitRoutes":1,"semanticRoutes":169,"avgFanoutConsulted":1},"mapLoads":1}
+map=no-such-map-xyz
+{"maps":["mem.alwayson"],"routing":{"explicitRoutes":1,"semanticRoutes":170,"avgFanoutConsulted":1},"mapLoads":1}
+# exit: 0
+
+$ grep -rn 'func filterHitsByMap' -A22 --include=*.go .work/alwayson/internal/xray; grep -rn 'func resultHits' -A25 --include=*.go .work/alwayson/internal/xray
+# 2026-12-22T21:31:58Z
+.work/alwayson/internal/xray/parse.go:387:func filterHitsByMap(hits []Hit, graphMap string) []Hit {
+.work/alwayson/internal/xray/parse.go-388-	graphMap = strings.TrimSpace(graphMap)
+.work/alwayson/internal/xray/parse.go-389-	if graphMap == "" || len(hits) == 0 {
+.work/alwayson/internal/xray/parse.go-390-		return hits
+.work/alwayson/internal/xray/parse.go-391-	}
+.work/alwayson/internal/xray/parse.go-392-	prefix := graphMap + "//"
+.work/alwayson/internal/xray/parse.go-393-	var out []Hit
+.work/alwayson/internal/xray/parse.go-394-	for _, h := range hits {
+.work/alwayson/internal/xray/parse.go-395-		if strings.HasPrefix(h.QN, prefix) {
+.work/alwayson/internal/xray/parse.go-396-			out = append(out, h)
+.work/alwayson/internal/xray/parse.go-397-		}
+.work/alwayson/internal/xray/parse.go-398-	}
+.work/alwayson/internal/xray/parse.go-399-	return out
+.work/alwayson/internal/xray/parse.go-400-}
+.work/alwayson/internal/xray/parse.go-401-
+.work/alwayson/internal/xray/parse.go-402-func qnTail(qn string) string {
+.work/alwayson/internal/xray/parse.go-403-	s := qn
+.work/alwayson/internal/xray/parse.go-404-	if i := strings.LastIndex(s, "::"); i >= 0 {
+.work/alwayson/internal/xray/parse.go-405-		s = s[i+2:]
+.work/alwayson/internal/xray/parse.go-406-	}
+.work/alwayson/internal/xray/parse.go-407-	if i := strings.LastIndex(s, "/"); i >= 0 {
+.work/alwayson/internal/xray/parse.go-408-		s = s[i+1:]
+.work/alwayson/internal/xray/parse.go-409-	}
+.work/alwayson/internal/xray/client.go:557:func resultHits(body map[string]any) int {
+.work/alwayson/internal/xray/client.go-558-	if body == nil {
+.work/alwayson/internal/xray/client.go-559-		return -1
+.work/alwayson/internal/xray/client.go-560-	}
+.work/alwayson/internal/xray/client.go-561-	if v, ok := body["count"]; ok {
+.work/alwayson/internal/xray/client.go-562-		switch t := v.(type) {
+.work/alwayson/internal/xray/client.go-563-		case float64:
+.work/alwayson/internal/xray/client.go-564-			return int(t)
+.work/alwayson/internal/xray/client.go-565-		case int:
+.work/alwayson/internal/xray/client.go-566-			return t
+.work/alwayson/internal/xray/client.go-567-		}
+.work/alwayson/internal/xray/client.go-568-	}
+.work/alwayson/internal/xray/client.go-569-	if arr, ok := asSlice(body["results"]); ok {
+.work/alwayson/internal/xray/client.go-570-		return len(arr)
+.work/alwayson/internal/xray/client.go-571-	}
+.work/alwayson/internal/xray/client.go-572-	if arr, ok := asSlice(body["notes"]); ok {
+.work/alwayson/internal/xray/client.go-573-		return len(arr)
+.work/alwayson/internal/xray/client.go-574-	}
+.work/alwayson/internal/xray/client.go-575-	if arr, ok := asSlice(body["skills"]); ok {
+.work/alwayson/internal/xray/client.go-576-		return len(arr)
+.work/alwayson/internal/xray/client.go-577-	}
+.work/alwayson/internal/xray/client.go-578-	return -1
+.work/alwayson/internal/xray/client.go-579-}
+.work/alwayson/internal/xray/client.go-580-
+.work/alwayson/internal/xray/client.go-581-func resultBytes(body map[string]any) int {
+.work/alwayson/internal/xray/client.go-582-	if body == nil {
+# exit: 0
+

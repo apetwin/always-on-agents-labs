@@ -1,0 +1,1 @@
+[{"op":"add","path":"/spec/resources/2/spec/patches","value":[{"target":{"kind":"HelmRelease","name":"ego","namespace":"ego"},"patch":"- op: replace\n  path: /spec/chart/spec/version\n  value: \"0.9.3\"\n"}]}]

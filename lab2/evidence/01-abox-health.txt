@@ -1,0 +1,128 @@
+$ kubectl get gateway,httproute -A
+# 2026-12-22T21:27:08Z
+NAMESPACE             NAME                                                      CLASS          ADDRESS      PROGRAMMED   AGE
+agentgateway-system   gateway.gateway.networking.k8s.io/agentgateway-external   agentgateway   172.18.0.5   True         17m
+
+NAMESPACE   NAME                                         HOSTNAMES               AGE
+kagent      httproute.gateway.networking.k8s.io/kagent                           17m
+xray        httproute.gateway.networking.k8s.io/xray     ["xray.localtest.me"]   17m
+# exit: 0
+
+$ kubectl get pods -n ate-system
+# 2026-12-22T21:27:08Z
+NAME                                       READY   STATUS      RESTARTS   AGE
+ate-api-server-6f4f64fb98-2qzph            2/2     Running     0          15m
+ate-api-server-6f4f64fb98-4h7tl            2/2     Running     0          15m
+ate-controller-88d8cf4b9-zxf8h             1/1     Running     0          15m
+ate-idp-server-9fc74464c-qmkp2             1/1     Running     0          15m
+ate-idp-server-9fc74464c-wmppq             1/1     Running     0          15m
+atelet-2wgzn                               2/2     Running     0          16m
+atelet-scl6r                               2/2     Running     0          16m
+atenet-egress-7f9686cdd6-9hn2j             1/1     Running     0          15m
+atenet-router-556c5ff957-6sw5m             1/1     Running     0          15m
+k8s-credential-provider-866b5f6bb6-49bw9   1/1     Running     0          15m
+rustfs-545745bdf6-cljj6                    1/1     Running     0          15m
+rustfs-bucket-init-jtv57                   0/1     Completed   0          15m
+# exit: 0
+
+$ kubectl get workerpools,harnesses -n kagent
+# 2026-12-22T21:27:08Z
+NAME                                DESIRED   REPLICAS   READY   SANDBOXCONFIG    RESOLVED   AGE
+workerpool.ate.dev/kagent-default   1         1          1       gvisor-default   True       14m
+
+NAME                                    AGE
+harness.api.kagent.dev/claude-default   14m
+harness.api.kagent.dev/codex-default    14m
+harness.api.kagent.dev/kagent-default   14m
+# exit: 0
+
+$ kubectl get pods -n ego
+# 2026-12-22T21:27:08Z
+NAME                   READY   STATUS    RESTARTS   AGE
+ego-694c4779cf-g5zdj   1/1     Running   0          5m25s
+# exit: 0
+
+$ kubectl get pods -n xray
+# 2026-12-22T21:27:08Z
+NAME                    READY   STATUS    RESTARTS   AGE
+xray-6969888797-td22b   2/2     Running   0          17m
+# exit: 0
+
+$ kubectl get svc -n agentgateway-system
+# 2026-12-22T21:27:09Z
+NAME                    TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE
+agentgateway            ClusterIP      10.96.170.146   <none>        9978/TCP,9093/TCP,9092/TCP   17m
+agentgateway-external   LoadBalancer   10.96.56.195    172.18.0.5    80:31621/TCP                 16m
+# exit: 0
+
+$ kubectl config current-context
+# 2026-12-22T21:27:09Z
+kind-abox
+# exit: 0
+
+$ kubectl get nodes
+# 2026-12-22T21:27:09Z
+NAME                 STATUS   ROLES           AGE   VERSION
+abox-control-plane   Ready    control-plane   19m   v1.37.0
+abox-worker          Ready    <none>          19m   v1.37.0
+abox-worker2         Ready    <none>          19m   v1.37.0
+# exit: 0
+
+$ kubectl get helmrelease -A
+# 2026-12-22T21:27:09Z
+NAMESPACE                          NAME                AGE   READY   STATUS
+agentgateway-system                agentgateway        17m   True    Helm install succeeded for release agentgateway-system/agentgateway.v1 with chart agentgateway@1.8.1+3ad5431a1b83
+agentgateway-system                agentgateway-crds   18m   True    Helm install succeeded for release agentgateway-system/agentgateway-crds.v1 with chart agentgateway-crds@1.8.1+34274cfca7f1
+ate-system                         substrate           17m   True    Helm install succeeded for release ate-system/substrate.v1 with chart substrate@1.0.1+336c12f7f265
+ate-system                         substrate-atelet    17m   True    Helm install succeeded for release ate-system/substrate-atelet.v1 with chart substrate-atelet@1.0.1+233e1ed8f74a
+ate-system                         substrate-crds      18m   True    Helm install succeeded for release ate-system/substrate-crds.v1 with chart substrate-crds@1.0.1+3ed670bacd56
+ego                                ego                 17m   True    Helm install succeeded for release ego/ego.v1 with chart ego@0.9.3
+kagent                             kagent              17m   True    Helm install succeeded for release kagent/kagent.v1 with chart kagent@1.0.1+1c491dde742b
+kagent                             kagent-crds         18m   True    Helm install succeeded for release kagent/kagent-crds.v1 with chart kagent-crds@1.0.1+6fda1c3d10eb
+podcertificate-controller-system   substrate-podcert   17m   True    Helm install succeeded for release podcertificate-controller-system/substrate-podcert.v1 with chart substrate-podcert@1.0.1+366b0431ed99
+xray                               xray                17m   True    Helm install succeeded for release xray/xray.v1 with chart xray@2.12.0
+# exit: 0
+
+$ kubectl -n flux-system get kustomization
+# 2026-12-22T21:27:09Z
+NAME               AGE   READY   STATUS
+gateway-api-crds   18m   True    Applied revision: v1.6.2@sha1:ca6c2a65454737236fb7a937bd9b17e42b07e9de
+releases           18m   True    Applied revision: 1.0.1@sha256:a9a8f9de27f03243115eaa09dc03ab1a7d1c37b2e0243aa23db5a3fd5c12cea4
+releases-crds      18m   True    Applied revision: 1.0.1@sha256:a9a8f9de27f03243115eaa09dc03ab1a7d1c37b2e0243aa23db5a3fd5c12cea4
+# exit: 0
+
+$ kubectl -n ego get helmrelease ego -o jsonpath='{.spec.chart.spec.version}{"\n"}'
+# 2026-12-22T21:27:09Z
+0.9.3
+# exit: 0
+
+$ kubectl -n flux-system get kustomization releases -o jsonpath='{range .status.conditions[*]}{.type}={.status} since {.lastTransitionTime} {.reason}{"\n"}{end}'
+# 2026-12-22T21:27:09Z
+Ready=True since 2026-12-22T21:25:56Z ReconciliationSucceeded
+Healthy=True since 2026-12-22T21:25:56Z Succeeded
+# exit: 0
+
+$ ip=$(kubectl get gateway -A -o jsonpath="{.items[0].status.addresses[0].value}"); echo "gateway $ip"; curl -sS -m 10 -o /dev/null -w "HTTP %{http_code}\n" http://$ip/
+# 2026-12-22T21:27:09Z
+gateway 172.18.0.5
+HTTP 200
+# exit: 0
+
+$ kubectl -n ego port-forward svc/ego 18001:8001 >/dev/null 2>&1 & p=$!; sleep 3; curl -sS -m 10 -o /dev/null -w 'ego UI HTTP %{http_code}\n' http://127.0.0.1:18001/; rc=$?; kill $p; exit $rc
+# 2026-12-22T21:27:10Z
+ego UI HTTP 200
+# exit: 0
+
+$ kubectl -n flux-system get events --field-selector involvedObject.name=releases,involvedObject.kind=Kustomization --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,REASON:.reason | grep -E 'Succeeded|Failed'
+# 2026-12-22T21:27:47Z
+2026-12-22T21:11:08Z   HealthCheckFailed
+2026-12-22T21:13:30Z   HealthCheckFailed
+2026-12-22T21:15:30Z   HealthCheckFailed
+2026-12-22T21:17:30Z   HealthCheckFailed
+2026-12-22T21:19:37Z   HealthCheckFailed
+2026-12-22T21:21:41Z   HealthCheckFailed
+2026-12-22T21:21:56Z   ReconciliationSucceeded
+2026-12-22T21:23:58Z   ReconciliationSucceeded
+2026-12-22T21:25:56Z   ReconciliationSucceeded
+# exit: 0
+

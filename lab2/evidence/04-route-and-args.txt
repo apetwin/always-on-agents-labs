@@ -1,0 +1,49 @@
+$ sed -n '/^### Route taken/,/^### What was done/p' lab2/README.md
+# 2026-12-22T21:28:45Z
+### Route taken: the ready repository
+
+I started alwayson from the ready repository, `triageagent-dev/alwayson` at commit
+`62aaf8a03bf51bdeebd91e55744934779d35d4ca`. I built it from source, unmodified, with abox's
+image recipe (`make alwayson-image`).
+
+Why this route:
+
+- The task allows it.
+- The build skill recreates the agent from prompts in 15 numbered sections. That does not fit the
+  time I have before the course deadline, with other labs still open.
+
+I run it inside the cluster, not as a local binary. The image bundles both stdio MCP servers at
+pinned versions, the pod uses a read-only ServiceAccount, and the chat is reachable through a
+port-forward.
+
+### What was done
+# exit: 0
+
+$ kubectl -n alwayson get deploy alwayson -o json | jq -r '.spec.template.spec.containers[0] | .image, .args[]'
+# 2026-12-22T21:28:45Z
+alwayson-incluster:dev-ca
+--log-format=json
+--log-level=debug
+--gemini
+--gemini-auth=apikey
+--workspace=abox
+--mcp-listen=:8090
+--mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson
+--mcp-header=xray:Authorization=Bearer $(MCP_XRAY_TOKEN)
+--mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+--mcp-server=github=cmd:github-mcp-server stdio --read-only
+--xray-map=trial-triage-services
+--model-limit=default=rpm:10,rpd:200
+--model-limit=gemini-3.8-flash=rpm:10,rpd:500
+# exit: 0
+
+$ grep -cE '^## [0-9]+\.' .work/alwayson/skills/build-always-on-agent/SKILL.md
+# 2026-12-22T21:28:45Z
+15
+# exit: 0
+
+$ kubectl -n flux-system get ocirepository releases -o jsonpath='{.spec.url} {.spec.ref} {.status.artifact.revision}{"\n"}'
+# 2026-12-22T21:28:45Z
+oci://ghcr.io/den-vasyliev/abox/releases-kagent-1.0 {"tag":"1.0.1"} 1.0.1@sha256:a9a8f9de27f03243115eaa09dc03ab1a7d1c37b2e0243aa23db5a3fd5c12cea4
+# exit: 0
+

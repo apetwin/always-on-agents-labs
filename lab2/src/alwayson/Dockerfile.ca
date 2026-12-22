@@ -1,0 +1,8 @@
+# abox's alwayson image (alwayson/image/Dockerfile, branch kagent-1.0) ends on busybox,
+# which has no CA certificates, so TLS to Gemini and GitHub cannot be verified from it.
+# This adds the bundle as one layer, taken from an image abox's build already uses.
+# Run after `make -C .work/abox alwayson-image`:
+#   docker build -t alwayson-incluster:dev-ca - < lab2/src/alwayson/Dockerfile.ca
+#   kind load docker-image alwayson-incluster:dev-ca --name abox
+FROM alwayson-incluster:dev
+COPY --from=ghcr.io/github/github-mcp-server:v2.3.0 /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt

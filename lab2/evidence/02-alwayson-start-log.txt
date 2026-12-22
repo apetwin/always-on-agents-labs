@@ -1,0 +1,53 @@
+$ kubectl -n alwayson get pod -o wide
+# 2026-12-22T21:27:47Z
+NAME                        READY   STATUS    RESTARTS   AGE     IP            NODE          NOMINATED NODE   READINESS GATES
+alwayson-58796fcbfc-rl7b6   1/1     Running   0          4m35s   10.244.2.21   abox-worker   <none>           <none>
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | grep -E 'connected to cluster|mcp server connect|event pipeline|watching events.k8s.io/v1|web UI enabled|mcp server listening'
+# 2026-12-22T21:27:48Z
+{"level":"info","context":"","server":"https://10.96.0.1:443","kubeconfig":"in-cluster","namespace":"all","resync":0,"skipInfo":true,"dedup":true,"dedupWindow":300000,"dedupMaxKeys":10000,"gemini":true,"geminiAuth":"apikey","mcpServers":3,"mcpListen":":8090","version":"dev","qps":50,"burst":100,"time":"2026-12-22T21:23:13Z","message":"connected to cluster"}
+{"level":"info","component":"mcp-client","server":"xray","serverName":"recall-mcp","serverVersion":"0.1.0","tools":["forget","get_graph_impact","get_graph_node","get_graph_risk","get_graph_stats","get_skill","list_skills","recall","remember","search_graph","search_graph_docs","update_code_graph"],"time":"2026-12-22T21:23:13Z","message":"mcp server connected"}
+{"level":"info","component":"mcp-client","server":"k8s","serverName":"kubernetes-mcp-server","serverVersion":"","tools":["api_resources_list","configuration_view","events_list","namespaces_list","nodes_log","nodes_stats_summary","nodes_top","pods_get","pods_list","pods_list_in_namespace","pods_log","pods_top","projects_list","resources_get","resources_list"],"time":"2026-12-22T21:23:13Z","message":"mcp server connected"}
+{"level":"info","component":"mcp-client","server":"github","serverName":"github-mcp-server","serverVersion":"v2.3.0","tools":["get_commit","get_file_contents","get_label","get_latest_release","get_me","get_release_by_tag","get_tag","get_team_members","get_teams","issue_read","list_branches","list_commits","list_issue_fields","list_issue_types","list_issues","list_pull_requests","list_releases","list_repository_collaborators","list_tags","pull_request_read","search_code","search_commits","search_issues","search_pull_requests","search_repositories","search_users","ui_get"],"time":"2026-12-22T21:23:14Z","message":"mcp server connected"}
+{"level":"info","pipeline":true,"xrayConfigured":true,"xrayConnected":true,"xrayServer":"xray","xrayMap":"trial-triage-services","xrayMemoryMap":"session","workspace":"abox","decisions.severity":true,"decisions.flag":true,"gemini":true,"thresholdWarning":0.2,"thresholdCritical":0.5,"decisionTimeout":20000,"time":"2026-12-22T21:23:14Z","message":"event pipeline"}
+{"level":"info","component":"ui","listen":":8090","chat":true,"chat_model":"gemini-3-flash-preview","voice":true,"voice_model":"gemini-3.8-live","prompt_key":"chat-system-prompt","time":"2026-12-22T21:23:14Z","message":"web UI enabled"}
+{"level":"info","component":"mcp-server","listen":"[::]:8090","path":"/mcp","time":"2026-12-22T21:23:14Z","message":"mcp server listening"}
+{"level":"info","controller":"events","time":"2026-12-22T21:23:14Z","message":"event cache synced, watching events.k8s.io/v1"}
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | jq -r 'select(.component=="xray" or .component=="usage") | [.time,.level,.tool//"-",.query//"-",(.hits//"-"|tostring),.message]|@tsv' | head -12
+# 2026-12-22T21:27:48Z
+2026-12-22T21:23:14Z	debug	search_graph	usage	1	x-ray call
+2026-12-22T21:23:14Z	debug	get_graph_node	-	0	x-ray call
+2026-12-22T21:23:14Z	info	-	-	-	loaded usage buckets from x-ray memory
+2026-12-22T21:23:14Z	debug	search_graph	prompt:reflection-system-prompt	0	x-ray call
+2026-12-22T21:23:14Z	debug	search_graph	kube-scheduler-abox-control-plane in namespace kube-system	0	x-ray call
+2026-12-22T21:23:14Z	debug	search_graph	kube-scheduler-abox-control-plane	0	x-ray call
+2026-12-22T21:23:14Z	debug	search_graph	kustomize-controller in namespace flux-system	0	x-ray call
+2026-12-22T21:23:14Z	debug	search_graph	kustomize-controller	0	x-ray call
+2026-12-22T21:23:14Z	debug	search_graph	kustomize-controller-54d4975c69-k58gx in namespace flux-system	0	x-ray call
+2026-12-22T21:23:14Z	debug	search_graph	kustomize-controller-54d4975c69-k58gx	0	x-ray call
+2026-12-22T21:23:14Z	debug	search_graph	atenet-router in namespace ate-system	0	x-ray call
+2026-12-22T21:23:14Z	debug	search_graph	atenet-router	0	x-ray call
+# exit: 0
+
+$ echo 'live events: event objects handled more than 60 s after pod start'; kubectl -n alwayson logs deploy/alwayson | jq -r 'select(.controller=="events" and .op!=null) | [.time,.op,.reason,.["involved.kind"],.["involved.name"]]|@tsv' | awk '$1 > "2026-12-22T21:24:13Z"' | head -12
+# 2026-12-22T21:27:48Z
+live events: event objects handled more than 60 s after pod start
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | jq -r 'select(.level=="error") | [.time,.component,.message,.error]|@tsv'
+# 2026-12-22T21:27:48Z
+2026-12-22T21:24:14Z	reflection	reflection pass failed	reflection prompt: system prompt not found in x-ray memory (memory_key prompt:reflection-system-prompt in the memory map)
+# exit: 0
+
+$ echo 'events logged with op=update, i.e. changes seen after the initial list (cache synced 21:23:14Z)'; kubectl -n alwayson logs deploy/alwayson | jq -r 'select(.controller=="events" and .op=="update") | [.time,.reason,.["involved.kind"],.["involved.name"]]|@tsv'
+# 2026-12-22T21:28:11Z
+events logged with op=update, i.e. changes seen after the initial list (cache synced 21:23:14Z)
+2026-12-22T21:23:16Z	ArtifactUpToDate	OCIRepository	releases
+2026-12-22T21:23:38Z	Progressing	Kustomization	releases-crds
+2026-12-22T21:23:58Z	Progressing	Kustomization	releases
+2026-12-22T21:24:08Z	ReconciliationSucceeded	ResourceSetInputProvider	releases-image
+# exit: 0
+

@@ -1,0 +1,24 @@
+$ t=$(curl -sS "https://ghcr.io/token?scope=repository:triageagent-dev/charts/ego:pull" | jq -r .token); curl -sS -D - -H "Authorization: Bearer $t" "https://ghcr.io/v2/triageagent-dev/charts/ego/tags/list?n=1000" | tr -d "\r" | grep -iE "^HTTP|^link|^\{"
+# 2026-12-22T21:27:13Z
+HTTP/2 200 
+{"name":"triageagent-dev/charts/ego","tags":["0.9.3","0.10.0","0.10.1","sha256-161b8421c82d94306320ec635d7bb6d718556e08d4351e4c82c3d1d531559a4d.sig","0.10.2","sha256-e98448ed56c0a02a716a01b06665f01d28642d2216fb3ff85547690c11311ebe.sig","0.10.3","sha256-e67e3a71ce11ff424cb88b6d7eba506ef2150b6b16dd9f37b1acd0dbbd9b07a6.sig","0.10.4","sha256-e966e1e5c8f8240fbb614e89d4d9c6b56d0331702d96dedd7f345416cbc88cad.sig","0.10.5","sha256-f5c79f76db2bbdf9a5ea12b8e33b9480f2eac4ba7950bd7f98d005f26bd31a34.sig","0.10.6","sha256-b4f7db438849f7a4bb6b2977f3d2850d1c770015e401df69c009392e18891592.sig","0.10.7","sha256-7a670b6b89f55fd9aa662605c42eaa8e70d73a3f106f2d6b13d31976478a6eab.sig","0.10.8","sha256-abaa5eb9e1f50e877ffd4cb0f8363b0d3034a1cb101b7d9611e95060ab8b3a7b.sig","0.10.9","sha256-f6aa0ecdb5f18cb283e40551dabbe6965732f92febb45572c7d4226addebd2e8.sig","0.10.10","sha256-ec4d673165e2c3bd7683fe21925b1bfc9e530ba0b4e0deb40d0669f60c31bd3a.sig","0.10.11","sha256-6d0008979a295c5a7146dea2a6fb08ff2ef3a21ae418f807e829edb80532bb63.sig","0.10.12","sha256-9e7fbd8ddeab54063cf4aba6f483ea912badaa9263548822713ee2b83de0de7d.sig","0.10.13","sha256-ba42b1376a0b336e6124deb27355ec49f49147ac13f156a7cdae2fef519e7e88.sig","0.10.14","sha256-ec9e0f9d5857be6892741af345204babb1998b02c47eee55ee38ae477f7a0006.sig"]}
+# exit: 0
+
+$ t=$(curl -sS "https://ghcr.io/token?scope=repository:triageagent-dev/charts/ego:pull" | jq -r .token); for v in 0.8.3 0.9.3; do curl -sS -o /dev/null -w "manifest $v HTTP %{http_code}\n" -H "Accept: application/vnd.oci.image.manifest.v1+json" -H "Authorization: Bearer $t" https://ghcr.io/v2/triageagent-dev/charts/ego/manifests/$v; done
+# 2026-12-22T21:27:14Z
+manifest 0.8.3 HTTP 404
+manifest 0.9.3 HTTP 200
+# exit: 0
+
+$ grep -n -A2 "chart: ego" .work/abox/releases/ego.yaml
+# 2026-12-22T21:27:14Z
+43:      chart: ego
+44-      version: "0.8.3"
+45-      sourceRef:
+# exit: 0
+
+$ kubectl -n flux-system get resourceset releases -o json | jq -r ".spec.resources | to_entries[] | \"\(.key) \(.value.kind) \(.value.metadata.name) \(.value.spec.patches // empty | tostring)\""
+# 2026-12-22T21:27:14Z
+2 Kustomization releases [{"patch":"- op: replace\n  path: /spec/chart/spec/version\n  value: \"0.9.3\"\n","target":{"kind":"HelmRelease","name":"ego","namespace":"ego"}}]
+# exit: 0
+
