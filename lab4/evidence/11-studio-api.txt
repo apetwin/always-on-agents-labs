@@ -1,0 +1,385 @@
+# In this file: B=http://127.0.0.1:8080; J=.work/secrets/ax-studio.jar (the session cookie, mode 600, not in git).
+# del(.env) drops the env list of a Task before it is saved, because it holds a token.
+
+$ ss -ltnp | grep -E ':8080 ' | grep -o 'LISTEN.*'
+# 2026-12-22T23:32:47Z
+LISTEN 0      4096       127.0.0.1:8080       0.0.0.0:*    users:(("ax-studio",pid=296598,fd=4))     
+# exit: 0
+
+$ curl -sS -w "\nHTTP %{http_code}\n" $B/healthz
+# 2026-12-22T23:32:47Z
+{"status":"ok"}
+
+HTTP 200
+# exit: 0
+
+$ install -m 600 /dev/null $J; curl -sS -c $J -o /dev/null -w "HTTP %{http_code} (body not saved: it holds a session value)\n" $B/api/bootstrap; stat -c "%a %n" $J
+# 2026-12-22T23:32:47Z
+HTTP 200 (body not saved: it holds a session value)
+600 .work/secrets/ax-studio.jar
+# exit: 0
+
+$ curl -fsS -b $J $B/api/env/status | jq .
+# 2026-12-22T23:32:47Z
+{
+  "os": "linux",
+  "arch": "amd64",
+  "freeDiskBytes": 6498304000,
+  "containerRuntime": "docker",
+  "containerKernel": "6.8.0-1073-azure",
+  "containerMemBytes": 16770457600,
+  "containerRootless": false,
+  "canStartLocal": false,
+  "preflight": [
+    {
+      "id": "os_arch",
+      "label": "Operating system & CPU",
+      "status": "ok",
+      "detail": "linux/amd64"
+    },
+    {
+      "id": "container_engine",
+      "label": "Container runtime & VM",
+      "status": "ok",
+      "detail": "docker ready · kernel 6.8.0-1073-azure · 15.6 GiB RAM"
+    },
+    {
+      "id": "disk_space",
+      "label": "Available disk space",
+      "status": "fail",
+      "detail": "6.1 GiB free (< 8 GiB minimum required for Kind + Substrate images)"
+    }
+  ],
+  "local": {
+    "name": "abox",
+    "state": "Running",
+    "kubeContext": "kind-abox",
+    "substrateStatus": "ate-api-server (2/2 available)",
+    "axStatus": "ax-server (1/1 available in ax-system)",
+    "access": "ok"
+  },
+  "contexts": [
+    {
+      "name": "kind-abox",
+      "cluster": "kind-abox",
+      "current": true,
+      "isLocal": true
+    }
+  ],
+  "currentContext": "kind-abox",
+  "tools": [
+    {
+      "name": "ax",
+      "version": "v0.4.0-rc.2",
+      "status": "ok",
+      "detail": "~/.ax/bin/ax-abox"
+    },
+    {
+      "name": "kubectl",
+      "version": "v1.37.2",
+      "status": "ok",
+      "detail": "/usr/local/bin/kubectl"
+    },
+    {
+      "name": "kind",
+      "version": "v0.33.0",
+      "status": "ok",
+      "detail": "/usr/local/bin/kind"
+    }
+  ],
+  "axFlags": {
+    "runnerVolumeImage": true
+  },
+  "setupImages": {
+    "serverImage": "ghcr.io/google/ax/ax-server@sha256:0f2e31a9c6e143df613dd7cb03460b8ea48169305268022f92a96503894aefbd",
+    "serverImageFrom": "studio",
+    "runnerVolumeImage": "ghcr.io/google/ax/ax-runner-volume@sha256:a85dc4ac3e4b060d9157e3f80c01463544e79a0e92106bacad1e4f3f3cf5e4d5",
+    "runnerVolumeImageFrom": "studio",
+    "runnerVolumeImageAllowed": true
+  }
+}
+# exit: 0
+
+$ curl -fsS -b $J "$B/api/tasks?context=kind-abox" | jq 'walk(if type=="object" then del(.env) else . end)'
+# 2026-12-22T23:32:48Z
+{
+  "tasks": [
+    {
+      "apiVersion": "ax.io/v1alpha1",
+      "kind": "Task",
+      "metadata": {
+        "name": "alwayson",
+        "atespace": "default",
+        "createTime": "2026-12-22T23:09:30.890630871Z",
+        "uid": "a3108e4c-d272-4118-b2b2-1394fac21211",
+        "updateTime": "2026-12-22T23:09:30.890630871Z"
+      },
+      "spec": {
+        "profile": {
+          "image": "ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04",
+          "resources": {
+            "limits": {
+              "cpu": "500m",
+              "memory": "768Mi"
+            }
+          }
+        },
+        "commands": [
+          "/entrypoint.sh",
+          "--log-format=json",
+          "--gemini",
+          "--gemini-auth=apikey",
+          "--workspace=abox",
+          "--mcp-listen=:8090",
+          "--mcp-server=xray=https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson-ate",
+          "--mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml",
+          "--mcp-server=gh=cmd:github-mcp-server stdio --read-only",
+          "--xray-map=trial-triage-services",
+          "--log-level=debug",
+          "--model-limit=default=rpm:10,rpd:200",
+          "--model-limit=gemini-3.8-flash=rpm:10,rpd:500"
+        ],
+        "debug": true,
+        "gateway": {
+          "name": "alwayson"
+        },
+        "sessionId": "a3108e4c-d272-4118-b2b2-1394fac21211"
+      },
+      "status": {
+        "actor": "alwayson",
+        "actorUid": "8a07b8ef-4cdf-42aa-89a7-44b0f8350c5f",
+        "ateTemplate": {
+          "name": "ax-fdba8ef213f2bdb2",
+          "atespace": "default"
+        },
+        "conditions": [
+          {
+            "type": "WorkspaceReady",
+            "status": "True",
+            "updateTime": "2026-12-22T23:09:30.868248969Z",
+            "reason": "SetupComplete",
+            "message": "Workspace requires no setup"
+          },
+          {
+            "type": "Ready",
+            "status": "True",
+            "updateTime": "2026-12-22T23:32:48.453957640Z",
+            "reason": "TaskRunning",
+            "message": "Task is running and its workspace is ready"
+          }
+        ],
+        "state": "TASK_STATE_RUNNING",
+        "attempt": 1,
+        "resolvedArgv": [
+          "/entrypoint.sh",
+          "--log-format=json",
+          "--gemini",
+          "--gemini-auth=apikey",
+          "--workspace=abox",
+          "--mcp-listen=:8090",
+          "--mcp-server=xray=https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson-ate",
+          "--mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml",
+          "--mcp-server=gh=cmd:github-mcp-server stdio --read-only",
+          "--xray-map=trial-triage-services",
+          "--log-level=debug",
+          "--model-limit=default=rpm:10,rpd:200",
+          "--model-limit=gemini-3.8-flash=rpm:10,rpd:500"
+        ]
+      }
+    }
+  ]
+}
+# exit: 0
+
+$ curl -fsS -b $J "$B/api/workspaces?context=kind-abox" | jq 'walk(if type=="object" then del(.env) else . end)'
+# 2026-12-22T23:32:48Z
+{
+  "workspaces": [
+    {
+      "apiVersion": "ax.io/v1alpha1",
+      "kind": "Workspace",
+      "metadata": {
+        "name": "lab4-ws",
+        "atespace": "default",
+        "createTime": "2026-12-22T23:26:15.676429675Z",
+        "uid": "50d5dd50-40b4-47c7-8623-169b81216684",
+        "updateTime": "2026-12-22T23:26:15.676429675Z"
+      },
+      "spec": {
+        "profile": {
+          "image": "ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947"
+        },
+        "setup": {
+          "files": [
+            {
+              "path": "AGENTS.md",
+              "content": "# Lab 4 workspace\n- This file was written by AX workspace setup.\n"
+            }
+          ]
+        }
+      },
+      "status": {
+        "phase": "Ready",
+        "conditions": [
+          {
+            "type": "SetupComplete",
+            "status": "True",
+            "updateTime": "2026-12-22T23:26:15.683950664Z",
+            "reason": "SetupComplete",
+            "message": "Workspace setup completed"
+          },
+          {
+            "type": "SnapshotReady",
+            "status": "True",
+            "updateTime": "2026-12-22T23:26:15.683950664Z",
+            "reason": "SnapshotReady",
+            "message": "Snapshot tag ws-6f5f9f111dff1f18-4741b21a29e81825-r1 ready"
+          }
+        ]
+      }
+    }
+  ]
+}
+# exit: 0
+
+$ curl -fsS -b $J "$B/api/models?context=kind-abox" | jq 'walk(if type=="object" then del(.env) else . end)'
+# 2026-12-22T23:32:48Z
+{
+  "models": [
+    {
+      "apiVersion": "ax.io/v1alpha1",
+      "kind": "Model",
+      "metadata": {
+        "name": "lab4-gemini",
+        "atespace": "default",
+        "createTime": "2026-12-22T23:26:32.431056316Z",
+        "uid": "5011e2fb-1085-478b-81c2-fcfe874d168d",
+        "updateTime": "2026-12-22T23:26:32.431056316Z"
+      },
+      "spec": {
+        "provider": "google",
+        "model": "gemini-3-flash-preview",
+        "secretKey": {
+          "name": "alwayson-gemini",
+          "key": "GEMINI_API_KEY"
+        }
+      }
+    }
+  ]
+}
+# exit: 0
+
+$ curl -fsS -b $J "$B/api/gateways?context=kind-abox" | jq 'walk(if type=="object" then del(.env) else . end)'
+# 2026-12-22T23:32:48Z
+{
+  "gateways": [
+    {
+      "apiVersion": "ax.io/v1alpha1",
+      "kind": "Gateway",
+      "metadata": {
+        "name": "alwayson",
+        "atespace": "default",
+        "createTime": "2026-12-22T23:07:12.164569489Z",
+        "uid": "17e11086-2eb1-46be-a846-898b322da8a9",
+        "updateTime": "2026-12-22T23:09:30.862963687Z"
+      },
+      "spec": {
+        "egress": [
+          {
+            "tlsPassthrough": {
+              "hostnames": [
+                "kubernetes.default.svc.cluster.local"
+              ],
+              "ports": {
+                "numbers": [
+                  443
+                ]
+              }
+            }
+          },
+          {
+            "https": {
+              "hostnames": [
+                "agentgateway-external.agentgateway-system.svc.cluster.local"
+              ],
+              "effects": {
+                "replaceHeaders": [
+                  {
+                    "header": "Authorization",
+                    "prefix": "Bearer ",
+                    "credentialUri": "ate-secret:<redacted>"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "https": {
+              "hostnames": [
+                "generativelanguage.googleapis.com"
+              ],
+              "effects": {
+                "replaceHeaders": [
+                  {
+                    "header": "x-goog-api-key",
+                    "credentialUri": "ate-secret:<redacted>"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "https": {
+              "hostnames": [
+                "api.github.com",
+                "raw.githubusercontent.com"
+              ],
+              "effects": {
+                "replaceHeaders": [
+                  {
+                    "header": "Authorization",
+                    "prefix": "Bearer ",
+                    "credentialUri": "ate-secret:<redacted>"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
+# exit: 0
+
+$ curl -fsS -b $J "$B/api/tasks?context=kind-abox" | jq -r ".tasks[] | [.metadata.atespace, .metadata.name, .status.state, .status.actor, (.status.conditions[] | .type + \"=\" + .status)] | @tsv"
+# 2026-12-22T23:32:48Z
+default	alwayson	TASK_STATE_RUNNING	alwayson	WorkspaceReady=True	Ready=True
+# exit: 0
+
+$ S=$(date -u -d "30 minutes ago" +%FT%TZ); curl -sS -m 20 -b $J -o /dev/null -w "HTTP %{http_code}, %{content_type}, %{size_download} bytes (body not saved)\n" "$B/api/tasks/logs?context=kind-abox&atespace=default&name=alwayson&since=$S"
+# 2026-12-22T23:32:48Z
+HTTP 200, application/json; charset=utf-8, 55332 bytes (body not saved)
+# exit: 0
+
+$ curl -sS -w "\nHTTP %{http_code}\n" "$B/api/tasks?context=kind-abox"
+# 2026-12-22T23:32:48Z
+{"error":"unauthorized studio session; reload page"}
+
+HTTP 401
+# exit: 0
+
+$ curl -sS -w "\nHTTP %{http_code}\n" -b "ax_studio_session=wrong" "$B/api/tasks?context=kind-abox"
+# 2026-12-22T23:32:48Z
+{"error":"unauthorized studio session; reload page"}
+
+HTTP 401
+# exit: 0
+
+$ curl -sS -b $J -w "\nHTTP %{http_code}\n" "$B/api/tasks?context=no-such-context"
+# 2026-12-22T23:32:48Z
+{"error":"kubectl port-forward exited for context \"no-such-context\": error: context \"no-such-context\" does not exist"}
+
+HTTP 502
+# exit: 0
+

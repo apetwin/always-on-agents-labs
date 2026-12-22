@@ -1,0 +1,38 @@
+# Lab 4, L4.2: one Workspace and one Model, so that each AX kind has a real object in the cluster.
+# abox ships only the Task "alwayson" and the Gateway "alwayson".
+#
+# Workspace: one setup step (a file), so AX pre-warms it: a setup actor writes the file, is
+# suspended, its snapshot is tagged, and the actor is deleted (docs/manifests.md of google/ax
+# v0.4.0-rc.2, "Workspace pre-warming"). It needs one free worker of the WorkerPool ax-pool.
+# Model: a stored configuration only. It names a Secret called alwayson-gemini (`make seed` makes
+# one in namespaces alwayson and ax-system); no key is copied and ax-server calls no model when it
+# is saved. AX would look for it in the namespace `default`
+# (lab4/evidence/12b-model-secret-lookup.txt).
+#
+#   ax --context kind-abox apply -f lab4/src/workspace-and-model.yaml
+apiVersion: ax.io/v1alpha1
+kind: Workspace
+metadata:
+  name: lab4-ws
+  atespace: default
+spec:
+  profile:
+    image: "ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947"
+  setup:
+    files:
+      - path: "AGENTS.md"
+        content: |
+          # Lab 4 workspace
+          - This file was written by AX workspace setup.
+---
+apiVersion: ax.io/v1alpha1
+kind: Model
+metadata:
+  name: lab4-gemini
+  atespace: default
+spec:
+  provider: google
+  model: gemini-3-flash-preview
+  secretKey:
+    name: alwayson-gemini
+    key: GEMINI_API_KEY

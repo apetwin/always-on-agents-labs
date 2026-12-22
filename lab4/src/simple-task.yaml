@@ -1,0 +1,22 @@
+# The sample Task of the AX documentation: examples/simple.yaml of google/ax at v0.4.0-rc.2
+# (README "Run your first task"), with one change: the image.
+# The file there names gcr.io/ax-substrate/ate-images/ax-task-runner@sha256:3a0dea6a..., which is
+# private: an anonymous request for it is refused, and docs/runner.md of the same tag says the
+# same of another build of that image ("The image below is private"). This is the runner image the v0.4.0-rc.2 release notes publish for spec.profile.image.
+#
+#   ax --context kind-abox apply -f lab4/src/simple-task.yaml
+#   ax --context kind-abox resume task simple-task
+#   ax --context kind-abox ssh simple-task -- ls -la /workspace
+apiVersion: ax.io/v1alpha1
+kind: Task
+metadata:
+  name: simple-task
+  atespace: default
+spec:
+  profile:
+    image: "ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947"
+  commands: ["sh", "-c", "echo $ENVIRONMENT"]
+  env:
+    - name: ENVIRONMENT
+      value: "test"
+  debug: true # serve guest services so `ax ssh` works; off by default

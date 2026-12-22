@@ -1,0 +1,40 @@
+# Taken after the run of 21-lifecycle.txt, not during it: at 2026-12-22T23:45:17Z, 9 min 58 s after its delete command (2026-12-22T23:35:19Z). It covers the run only as far as Kubernetes still keeps the events; the first two commands show that events older than the run are still present.
+
+$ kubectl get events -A -o json | jq -r '[.items[] | {created: .metadata.creationTimestamp, last: (.lastTimestamp // .eventTime), ns: .metadata.namespace, reason, object: .involvedObject.name}] | "events present: \(length)", "created before the run: \(map(select(.created < "2026-12-22T23:33:12Z")) | length)", "oldest: \(min_by(.created) | tostring)"'
+# 2026-12-22T23:45:17Z
+events present: 567
+created before the run: 565
+oldest: {"created":"2026-12-22T23:01:06Z","last":"2026-12-22T23:01:06Z","ns":"default","reason":"Starting","object":"abox-control-plane"}
+# exit: 0
+
+$ kubectl -n kube-system get pod -l component=kube-apiserver -o json | jq -r '.items[].spec.containers[].command[]' | grep event-ttl || echo 'no --event-ttl flag on kube-apiserver, so its default applies (1h)'
+# 2026-12-22T23:45:17Z
+no --event-ttl flag on kube-apiserver, so its default applies (1h)
+# exit: 0
+
+$ kubectl get events -A --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,NS:.metadata.namespace,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | awk -v s='2026-12-22T23:33:12Z' 'NR==1 || ($1 ~ /^20[0-9][0-9]-/ && $1 >= s)'
+# 2026-12-22T23:45:17Z
+LAST                   NS                        TYPE      REASON                    OBJECT                                    MESSAGE
+2026-12-22T23:37:51Z   flux-system                        Normal    ReconciliationSucceeded   releases-image                                               Reconciliation finished in 964ms, revision sha256:a4cd20c19aeadaff9bedc7d8ab9fe3b2be9e42767860821f07da4445bc934fc5
+2026-12-22T23:42:52Z   flux-system                        Normal    ReconciliationSucceeded   releases-image                                               Reconciliation finished in 940ms, revision sha256:a4cd20c19aeadaff9bedc7d8ab9fe3b2be9e42767860821f07da4445bc934fc5
+2026-12-22T23:43:22Z   flux-system                        Normal    Progressing               releases-crds                                                Namespace/agentgateway-system configured
+2026-12-22T23:43:26Z   flux-system                        Normal    Progressing               releases                                                     Namespace/agentgateway-system configured
+2026-12-22T23:44:51Z   flux-system                        Normal    ArtifactUpToDate          releases                                                     artifact up-to-date with remote revision: '1.0.8@sha256:00fa6b035bd9c1353447500e860d10b3471457772925e5c601f5feec820ea614'
+# exit: 0
+
+# The next command shows first time, last time and count of the same events: a repeated event keeps one object and only its last time moves.
+$ kubectl get events -A -o json | jq -r '.items[] | select(.lastTimestamp >= "2026-12-22T23:33:12Z") | [.firstTimestamp, .lastTimestamp, "count=\(.count)", .reason, .involvedObject.name] | @tsv' | sort
+# 2026-12-22T23:45:18Z
+2026-12-22T23:04:52Z	2026-12-22T23:44:51Z	count=21	ArtifactUpToDate	releases
+2026-12-22T23:05:33Z	2026-12-22T23:43:22Z	count=19	Progressing	releases-crds
+2026-12-22T23:07:08Z	2026-12-22T23:43:26Z	count=18	Progressing	releases
+2026-12-22T23:37:51Z	2026-12-22T23:37:51Z	count=1	ReconciliationSucceeded	releases-image
+2026-12-22T23:42:52Z	2026-12-22T23:42:52Z	count=1	ReconciliationSucceeded	releases-image
+# exit: 0
+
+$ for p in simple-task 99228377-eaae-4fe6-b933-1dd13b9a1e8e; do echo "events that contain $p: $(kubectl get events -A -o json | jq -c '.items[]' | grep -c -F $p)"; done
+# 2026-12-22T23:45:18Z
+events that contain simple-task: 0
+events that contain 99228377-eaae-4fe6-b933-1dd13b9a1e8e: 0
+# exit: 0
+

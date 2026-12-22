@@ -215,8 +215,288 @@ bash lab4/src/task-chat.sh "$Q" | bash scripts/redact.sh   # AX Task
 
 ## L4.2: AX and AX Studio
 
-_Placeholder: not done yet._
+### What the task asked
+
+> Ознайомитися з AX та AX- Studio (неофіційний UI для substrate) https://github.com/google/ax та https://github.com/agentexecutor/studio#quick-start (вже встановлено)
+
+In English: get to know AX and AX Studio, an unofficial UI for Substrate, which the setup already
+installs.
+
+### What was done
+
+**Versions and objects.** The `ax` CLI and AX Studio are both `v0.4.0-rc.2`. AX has four kinds:
+Task, Workspace, Gateway and Model. They are **not** Kubernetes custom resources in this version.
+`ax-server` keeps them in its PostgreSQL (`.work/ax/DESIGN.md` lines 5 and 7, `google/ax` at
+`v0.4.0-rc.2`; the lines are in [10-ax-version-and-objects.txt](evidence/10-ax-version-and-objects.txt);
+`kubectl get task.ax.io` fails in [23-negative.txt](evidence/23-negative.txt)), so the criterion "AX custom
+resources present in the cluster" cannot be met literally. The only related CRDs are those of Agent
+Substrate: `workerpools.ate.dev`, `sandboxconfigs.ate.dev` and `csidriverconfigs.ate.dev`. The AX
+objects are listed with `ax get tasks|workspaces|gateways|models` instead
+([10-ax-version-and-objects.txt](evidence/10-ax-version-and-objects.txt)).
+
+abox ships one Task and one Gateway, both named `alwayson`. So that each kind I explain has a real
+object, I created one Workspace and one Model from
+[src/workspace-and-model.yaml](src/workspace-and-model.yaml).
+
+**Studio.** It is unofficial, and abox starts it with `make studio` on port 8080. The proof here is
+the API behind its page, not a screenshot. The API shows the context `kind-abox`, Substrate and AX
+as running, and the Task `alwayson` in state `TASK_STATE_RUNNING`. The same requests return the
+Workspace, the Model and the Gateway. Without the session cookie the task list returns 401
+([11-studio-api.txt](evidence/11-studio-api.txt)). Studio's
+task response carries the Task's environment, which holds a Kubernetes token, so I remove `env`
+from it with `jq` before it is saved.
+
+### Task, Workspace and Model
+
+**Task: something that should run, in its own sandbox.** My example is `alwayson`. It says which
+image to start (the alwayson image, pinned by digest), with which command (`/entrypoint.sh` and the
+alwayson flags), with how much CPU and memory (500m and 768Mi), and which Gateway its outgoing
+traffic goes through. AX turns this into a Substrate actor, also named `alwayson`, and reports back
+the state (`Running`) and two conditions: `WorkspaceReady` ("requires no setup", because this Task
+binds no Workspace) and `Ready` ([12-task-workspace-model.txt](evidence/12-task-workspace-model.txt)). I think of the Task as the unit that I start, suspend, resume and
+delete.
+
+**Workspace: a prepared `/workspace` folder that is built ahead of time.** My example is `lab4-ws`,
+with one setup step that writes `AGENTS.md`. When I applied it, AX ran the setup once in a temporary
+actor, took a snapshot of the result and gave it a tag
+(`ws-6f5f9f111dff1f18-4741b21a29e81825-r1`; the setup actor is in
+[22-controllers.txt](evidence/22-controllers.txt)). The temporary actor was gone afterwards. The object
+shows phase `Ready` and the conditions `SetupComplete` and `SnapshotReady`
+([12-task-workspace-model.txt](evidence/12-task-workspace-model.txt)). The point is that a
+Task binding this Workspace can start from the snapshot and not repeat the setup. I did not bind a
+Task to it, so I have not seen that part myself.
+
+**Model: a named model configuration.** My example is `lab4-gemini`: provider `google`, model
+`gemini-3-flash-preview`, and a reference to a Secret by name (`alwayson-gemini`) and key
+(`GEMINI_API_KEY`). The object holds the name of the Secret, not the key, and saving it calls no
+model. `alwayson` does not use this object. It calls Gemini directly, and the Gateway `alwayson`
+adds the API key header on the way out ([12-task-workspace-model.txt](evidence/12-task-workspace-model.txt) for the Model,
+[11-studio-api.txt](evidence/11-studio-api.txt) for the Gateway's header rule).
+
+What a Model is for: it states in one place which LLM the platform and its tasks use, so that
+changing a key or a model version takes one `ax apply` and not an edit of every task
+(`docs/concepts.md` and `README.md` of `google/ax`).
+
+By the AX source (`internal/model/client.go:288-292`, `v0.4.0-rc.2`) the key is looked up in the
+Kubernetes namespace named after the atespace, here `default`, where no such Secret exists
+([12b-model-secret-lookup.txt](evidence/12b-model-secret-lookup.txt)), so this Model would get no
+key if something used it. I did not test that. In this version only the package's own test imports
+that code.
+
+### How to reproduce
+
+Run from the repository root on the cluster of L4.1.
+
+```bash
+source scripts/env.sh
+export PATH="$HOME/.ax/bin:$HOME/.local/bin:$PATH"
+curl -fsS http://127.0.0.1:8080/healthz || make -C .work/abox-ax studio
+
+ax version
+ax-studio --version
+kubectl get crd -o name | grep -E 'ax\.io|ate\.dev'
+kubectl get workerpools -A
+kubectl -n ax-system get deploy,sts,pods
+
+ax --context kind-abox apply -f lab4/src/workspace-and-model.yaml
+for k in tasks workspaces gateways models; do ax --context kind-abox get $k; done
+ax --context kind-abox describe task alwayson
+ax --context kind-abox describe gateway alwayson
+ax --context kind-abox describe workspace lab4-ws
+ax --context kind-abox describe model lab4-gemini
+kubectl ate get actor -a default
+kubectl ate get actor-template -a default
+kubectl ate get tag -a default
+
+# Studio API. The cookie jar is a session secret and stays under .work/secrets.
+mkdir -p .work/secrets && install -m 600 /dev/null .work/secrets/ax-studio.jar
+curl -fsS -c .work/secrets/ax-studio.jar http://127.0.0.1:8080/api/bootstrap >/dev/null
+studio() { curl -fsS -b .work/secrets/ax-studio.jar "http://127.0.0.1:8080/api/$1"; }
+studio env/status | jq . | bash scripts/redact.sh
+for r in tasks workspaces models gateways; do
+  studio "$r?context=kind-abox" \
+    | jq 'walk(if type=="object" then del(.env) else . end)' | bash scripts/redact.sh
+done
+# `since` is an RFC 3339 time, not a duration.
+studio "tasks/logs?context=kind-abox&atespace=default&name=alwayson&since=$(date -u -d '30 minutes ago' +%FT%TZ)" \
+  | head -c 3000 | bash scripts/redact.sh
+curl -s -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:8080/api/tasks?context=kind-abox"  # 401
+```
+
+### Criteria
+
+| # | Criterion | Evidence |
+|---|---|---|
+| 1 | `ax` CLI version and the AX custom resources present in the cluster are saved. Met only in part: there are no AX custom resources, so the Substrate CRDs and the AX objects are saved | [10-ax-version-and-objects.txt](evidence/10-ax-version-and-objects.txt) |
+| 2 | Studio is running and shows the cluster and the `alwayson` task | [11-studio-api.txt](evidence/11-studio-api.txt) |
+| 3 | Task, Workspace and Model are explained with one real object for each | [Task, Workspace and Model](#task-workspace-and-model), [12-task-workspace-model.txt](evidence/12-task-workspace-model.txt) |
+
+### What did not work and limits
+
+- There are no AX custom resources to save (see above).
+- The Workspace and the Model were created for this lab. abox does not ship them.
+- No Task binds `lab4-ws`, and nothing uses `lab4-gemini`.
+- Studio's own preflight reports `disk_space` as failed (6.1 GiB free, its minimum is 8 GiB) and
+  `canStartLocal: false`. This did not stop Studio from showing the running cluster
+  ([11-studio-api.txt](evidence/11-studio-api.txt)).
+
+### What was not attempted
+
+- Studio's web page in a browser, and its buttons. I sent Studio only read requests.
 
 ## L4.3: sample sandbox and the AX controllers
 
-_Placeholder: not done yet._
+### What the task asked
+
+> Запустити sample sandbox та ознайомитися з можливостями контролерів AX
+
+In English: run a sample sandbox and get to know what the AX controllers can do.
+
+### What was done
+
+**The sample.** [src/simple-task.yaml](src/simple-task.yaml) is `examples/simple.yaml` of
+`google/ax` at `v0.4.0-rc.2` with one change, the image. The image named there is private: an
+anonymous request for it is refused ([20-sandbox-command.txt](evidence/20-sandbox-command.txt)), and
+`docs/runner.md` says the same of another build of that image. So I used the public runner image from the
+`v0.4.0-rc.2` release notes,
+`ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947`.
+
+**The run.** [src/sandbox-lifecycle.sh](src/sandbox-lifecycle.sh) takes the Task through its life
+and prints the cluster side after each step. All step commands succeeded
+([21-lifecycle.txt](evidence/21-lifecycle.txt)). The command inside the
+sandbox ran with `ax ssh` on a `4.19.0-gvisor` kernel and wrote `/workspace/marker.txt`. After
+suspend and resume the file still held the same time.
+
+The actor's lifecycle log cannot be read while the actor is suspended
+(`not currently running on any worker pod`), so the line for the suspend comes from the read after
+the resume.
+
+| Step | Command | Task state | Conditions | Actor state | Proving line |
+|---|---|---|---|---|---|
+| created | `ax apply -f` | Suspended | `WorkspaceReady` True, `Ready` False (`Suspended`) | `ACTOR_STATE_SUSPENDED` | ax-server: `task successfully suspended` |
+| running | `ax resume`, `ax ssh` | Running | both True (`TaskRunning`) | `ACTOR_STATE_RUNNING` on an `ax-pool` worker | actor log: `Actor restored` |
+| idle | none for 120 s | Running | both True | `ACTOR_STATE_RUNNING` | the task's command had already exited: `task command completed successfully` |
+| suspended | `ax suspend` | Suspended | `Ready` False (`Suspended`) | `ACTOR_STATE_SUSPENDED` | actor log, read after the resume: `Actor checkpointed` |
+| resumed | `ax resume`, `ax ssh` | Running | both True | `ACTOR_STATE_RUNNING` | `cat /workspace/marker.txt` printed the earlier time |
+| deleted | `ax delete` | not found | none | no actor | `task "simple-task" not found in atespace "default"` |
+
+**Idle does not mean suspended.** This version has no automatic suspension (`docs/roadmap.md` lists
+it as planned). A Task whose command has exited stays `Running` and holds its worker until someone
+suspends it. While a Task is suspended, `ax ssh` is refused
+([23-negative.txt](evidence/23-negative.txt)).
+
+**Resume restarts the processes.** The snapshot has fidelity `rootfs`. After the resume the runner
+started again, logged `workspace already initialized; skipping maiden run setup`, and ran the
+task's command a second time ([22-controllers.txt](evidence/22-controllers.txt)). Files survive; running
+processes are not carried over.
+
+### What each controller did
+
+The log lines named here are in [22-controllers.txt](evidence/22-controllers.txt).
+
+**ax-server, task controller** (`internal/controller/task.go`). On apply it logged
+`suspending actor on Substrate` and `task successfully suspended`: a new Task has an actor but does
+not run. It logged the same pair on `ax suspend`. On each resume it logged `resuming actor on Substrate worker` and
+`task successfully resumed` with the worker IP and `workspaceReady: true`. On delete it logged
+`deleting Substrate actor for task`. The router log shows what else it did after a resume, with
+ax-server's identity as the caller: `POST /runner/v1alpha1/task` (202) pushes the task to the
+runner, and `GET /readyz?check=workspace` is repeated while it answers 503, until 200.
+
+**ax-server, workspace controller** (`internal/controller/workspace.go`). `simple-task` binds no
+Workspace, so there is no such line for it; its `WorkspaceReady` condition says
+`Workspace requires no setup`. For `lab4-ws` (L4.2) ax-server logged
+`provisioning workspace setup actor`. I saw no controller line about the Model or the Gateway.
+
+**Substrate `ate-api-server`.** It owns the actor's state. It logged `Actor state changed` with these operations and states:
+`create suspended`, then `resume resuming` and `resume running`, `suspend suspending` and
+`suspend suspended`, the second resume, and `delete deleting` and `delete deleted`. It takes a
+PostgreSQL lease around the resume, suspend and delete changes. On the resumes and on the suspend it also logged
+`Actor simple-task already exists` for a `CreateActor` call, and the operation went on. Earlier, when
+`lab4-ws` was applied, it created the ActorTemplate `ax-20fefbd79b36d492` and a "golden" actor
+whose suspended snapshot became the template's golden tag. `simple-task` has the same image and
+reused that template.
+
+**Substrate `ate-controller`.** It left **no line** about `simple-task`. Its log shows that it
+reconciles `WorkerPool` objects such as `ax-pool`.
+
+**`atelet` and the gVisor worker.** `atelet` on the node served `Restore`, `Checkpoint`, `Restore`
+and `Terminate` for the actor, with timing breakdowns. The first restore was of kind `latest`, the
+checkpoint and the second restore of kind `local`. The worker's log holds the `runsc` (gVisor) and
+`ax-runner` lines, including the output `test` of the task's command.
+
+**Snapshot store.** The first restore read the files of the golden tag
+(`gs://ate-snapshots/atespaces/default/tags/…`), which `atelet` found in its file cache
+(`filecache: hit`). The suspend wrote a checkpoint on the node: the actor showed the new snapshot
+with `locality` set to the node it ran on (`abox-worker` in the evidence run) and
+`SNAPSHOT_STORAGE_STATE_PENDING`, also after the resume ([21-lifecycle.txt](evidence/21-lifecycle.txt)), and at
+delete `atelet` logged `pruned local checkpoint`. The checkpoint answer carries an
+`upload_due_time` five minutes after the suspend, so the upload appears to be deferred. The run
+deleted the task before that time, so I did not see an upload.
+
+**`atenet-router`.** It carried the task push, the readiness checks, and the `ax ssh` calls
+(`ProcessService/StartProcess`, `WriteProcessInput`, `StreamProcessOutput`), each labelled with the
+actor's name.
+
+**Kubernetes Events** held nothing about the task ([21-lifecycle.txt](evidence/21-lifecycle.txt)): tasks
+and actors are not Kubernetes objects. Events were saved after each of the first five steps. The
+script saves none after the delete, so they were captured about ten minutes later, while the events
+of that time were still kept: none mentions the task or its actor
+([21b-events-after-delete.txt](evidence/21b-events-after-delete.txt)). The record is in the component logs and in the Task's
+conditions.
+
+### How to reproduce
+
+Run from the repository root, after L4.1 and L4.2 (the last captures use `lab4-ws`). No Task named `simple-task` may exist.
+
+```bash
+source scripts/env.sh
+export PATH="$HOME/.ax/bin:$HOME/.local/bin:$PATH"
+bash lab4/src/sandbox-lifecycle.sh 2>&1 | bash scripts/redact.sh | tee .work/logs/l4.3-lifecycle.log
+
+# Controller lines. T is the start time of the run, U the actor's UID (some atelet lines carry
+# only the UID).
+T=$(grep -m1 '^# 20' .work/logs/l4.3-lifecycle.log | cut -c3-)
+U=$(grep -m1 '^Actor UID:' .work/logs/l4.3-lifecycle.log | awk '{print $3}')
+L=.work/logs/l4.3-controllers.log
+F="grep -E 'simple-task|$U' | cut -c1-500 | tail -n 80"
+for c in "-n ax-system logs deploy/ax-server" \
+         "-n ate-system logs deploy/ate-controller" \
+         "-n ate-system logs -l app=ate-api-server --all-containers --prefix --tail=-1" \
+         "-n ate-system logs -l app=atelet --all-containers --prefix --tail=-1" \
+         "-n ate-system logs deploy/atenet-router" \
+         "-n default logs -l ate.dev/worker-pool --all-containers --prefix=false --tail=-1"; do
+  bash lab4/src/cap.sh $L "kubectl $c --since-time=$T | $F"
+done
+bash lab4/src/cap.sh $L "kubectl ate get tag -a default; kubectl ate get actor-template -a default"
+
+# Lines logged before the run: ate-controller's WorkerPool work, and what creating lab4-ws did
+# (workspace controller, ActorTemplate, golden actor). They need the logs of the same pods.
+bash lab4/src/cap.sh $L "kubectl -n ate-system logs deploy/ate-controller | grep -F 'Reconciling worker pool' | cut -c1-500 | head -n 5"
+bash lab4/src/cap.sh $L "kubectl -n ax-system logs deploy/ax-server | grep -F 'lab4-ws' | cut -c1-500"
+bash lab4/src/cap.sh $L "kubectl -n ate-system logs -l app=ate-api-server -c ate-api-server --tail=-1 | grep -E 'CreateActorTemplate|Actor state changed' | grep -F 'ax-20fefbd79b36d492' | grep -v simple-task | cut -c1-500 | head -n 20"
+
+# Events after the delete. The script does not produce this capture; run it by hand afterwards.
+kubectl get events -A --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,NS:.metadata.namespace,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | awk -v s="$T" 'NR==1 || ($1 ~ /^20[0-9][0-9]-/ && $1 >= s)'
+```
+
+### Criteria
+
+| # | Criterion | Evidence |
+|---|---|---|
+| 1 | A sample sandbox from the AX documentation is created and a command runs inside it | [src/simple-task.yaml](src/simple-task.yaml), [20-sandbox-command.txt](evidence/20-sandbox-command.txt) |
+| 2 | Its life cycle is shown from the cluster side, with status conditions at each step, events after each of the first five, and events after the delete captured about ten minutes later | [21-lifecycle.txt](evidence/21-lifecycle.txt), [21b-events-after-delete.txt](evidence/21b-events-after-delete.txt), [23-negative.txt](evidence/23-negative.txt) |
+| 3 | What each AX controller did, based on those conditions and events | [What each controller did](#what-each-controller-did), [22-controllers.txt](evidence/22-controllers.txt) |
+
+### What did not work and limits
+
+- There is no automatic suspension on idle in this version, so "idle" was followed by an explicit
+  `ax suspend`.
+- The upstream sample could not be used unchanged, because an anonymous pull of its image is
+  refused.
+- The resume followed the suspend within seconds and landed on the same node. A resume on another
+  node, which would need the snapshot from the object store, was not seen.
+
+### What was not attempted
+
+- A task with a Workspace, a Model or a Gateway.
+- Failure cases such as a lost worker.

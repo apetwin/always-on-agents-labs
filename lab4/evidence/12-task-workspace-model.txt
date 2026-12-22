@@ -1,0 +1,78 @@
+$ ax --context kind-abox describe task alwayson
+# 2026-12-22T23:32:48Z
+Name:         alwayson
+Atespace:     default
+UID:          a3108e4c-d272-4118-b2b2-1394fac21211
+State:        Running
+Actor:        alwayson
+Actor UID:    8a07b8ef-4cdf-42aa-89a7-44b0f8350c5f
+Template:     default/ax-fdba8ef213f2bdb2
+Attempt:      1
+Session ID:   a3108e4c-d272-4118-b2b2-1394fac21211
+Gateway:      alwayson
+Image:        ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04
+Resources:    cpu=500m memory=768Mi
+Commands:     [/entrypoint.sh --log-format=json --gemini --gemini-auth=apikey --workspace=abox --mcp-listen=:8090 --mcp-server=xray=https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson-ate --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml --mcp-server=gh=cmd:github-mcp-server stdio --read-only --xray-map=trial-triage-services --log-level=debug --model-limit=default=rpm:10,rpd:200 --model-limit=gemini-3.8-flash=rpm:10,rpd:500]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+# exit: 0
+
+$ ax --context kind-abox describe workspace lab4-ws
+# 2026-12-22T23:32:49Z
+Name:         lab4-ws
+Atespace:     default
+Phase:        Ready
+Image:        ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947
+Setup Files:
+  - AGENTS.md
+
+Conditions:
+  TYPE           STATUS  REASON         MESSAGE
+  SetupComplete  True    SetupComplete  Workspace setup completed
+  SnapshotReady  True    SnapshotReady  Snapshot tag ws-6f5f9f111dff1f18-4741b21a29e81825-r1 ready
+# exit: 0
+
+$ ax --context kind-abox describe model lab4-gemini
+# 2026-12-22T23:32:49Z
+Name:               lab4-gemini
+Atespace:           default
+Provider:           google
+Model:              gemini-3-flash-preview
+Secret Key:         alwayson-gemini (key: GEMINI_API_KEY)
+# exit: 0
+
+$ ax --context kind-abox describe gateway alwayson
+# 2026-12-22T23:32:49Z
+Name:         alwayson
+Atespace:     default
+Egress Rules:
+  - tlsPassthrough: kubernetes.default.svc.cluster.local
+  - https: agentgateway-external.agentgateway-system.svc.cluster.local
+  - https: generativelanguage.googleapis.com
+  - https: api.github.com, raw.githubusercontent.com
+# exit: 0
+
+$ kubectl ate get actor -a default 2>/dev/null
+# 2026-12-22T23:32:49Z
+ATESPACE   NAME       TEMPLATE                      STATE                 WORKER POD                               WORKER IPS    VERSION   AGE
+default    alwayson   default/ax-fdba8ef213f2bdb2   ACTOR_STATE_RUNNING   kagent/kagent-default-7965d96fb5-qr5jp   10.244.2.19   3         23m
+# exit: 0
+
+$ kubectl ate get actor-template -a default 2>/dev/null
+# 2026-12-22T23:32:49Z
+ATESPACE   NAME                  GOLDEN TAG                             ERROR   AGE
+default    ax-20fefbd79b36d492   6a0f8e2d-e46a-4e49-85e5-5732d9a79e88           6m33s
+default    ax-fdba8ef213f2bdb2   00147318-a912-45de-8683-22052861bea8           25m
+# exit: 0
+
+$ kubectl ate get tag -a default 2>/dev/null
+# 2026-12-22T23:32:49Z
+ATESPACE   NAME                                      SCOPE                 STATE   SNAPSHOT                                                                         FIDELITY                   AGE
+default    00147318-a912-45de-8683-22052861bea8      TAG_SCOPE_PUBLISHED   Ready   gs://ate-snapshots/atespaces/default/tags/f2226ce3-23df-44cc-bb40-cd9a7bd10737   SNAPSHOT_FIDELITY_ROOTFS   25m
+default    6a0f8e2d-e46a-4e49-85e5-5732d9a79e88      TAG_SCOPE_PUBLISHED   Ready   gs://ate-snapshots/atespaces/default/tags/1d4673f1-790d-4981-8d34-dacb6a145101   SNAPSHOT_FIDELITY_ROOTFS   6m17s
+default    ws-6f5f9f111dff1f18-4741b21a29e81825-r1   TAG_SCOPE_ATESPACE    Ready   gs://ate-snapshots/atespaces/default/tags/4f181fd5-0dd6-45a5-bc60-0a77bf9e9a8b   SNAPSHOT_FIDELITY_ROOTFS   6m17s
+# exit: 0
+

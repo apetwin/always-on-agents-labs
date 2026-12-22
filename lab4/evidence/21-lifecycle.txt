@@ -1,0 +1,750 @@
+$ bash lab4/src/sandbox-lifecycle.sh
+# 2026-12-22T23:33:12Z
+#### step 1: created
+$ ax --context kind-abox apply -f /workspaces/always-on-agents-labs/lab4/src/simple-task.yaml
+# 2026-12-22T23:33:12Z
+task.ax.io/simple-task created
+# exit: 0
+
+================ after step: created (2026-12-22T23:33:12Z) ================
+$ ax --context kind-abox get tasks
+# 2026-12-22T23:33:12Z
+NAME          ATESPACE   STATE       ACTOR         AGE
+simple-task   default    Suspended   simple-task   0s
+alwayson      default    Running     alwayson      23m
+# exit: 0
+
+$ ax --context kind-abox describe task simple-task
+# 2026-12-22T23:33:12Z
+Name:         simple-task
+Atespace:     default
+UID:          fb2e1460-391f-4449-afe3-f8045bfced4a
+State:        Suspended
+Actor:        simple-task
+Actor UID:    99228377-eaae-4fe6-b933-1dd13b9a1e8e
+Template:     default/ax-20fefbd79b36d492
+Attempt:      1
+Session ID:   fb2e1460-391f-4449-afe3-f8045bfced4a
+Image:        ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947
+Commands:     [sh -c echo $ENVIRONMENT]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           False   Suspended      Actor is suspended
+# exit: 0
+
+$ kubectl ate get actor simple-task -a default -o yaml
+# 2026-12-22T23:33:12Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+actorTemplate:
+  atespace: default
+  name: ax-20fefbd79b36d492
+metadata:
+  atespace: default
+  createTime: "2026-12-22T23:33:12.494732039Z"
+  name: simple-task
+  uid: 99228377-eaae-4fe6-b933-1dd13b9a1e8e
+  updateTime: "2026-12-22T23:33:12.494732039Z"
+  version: "1"
+status:
+  lastAssignedGeneration: 1
+  snapshots:
+  - actorTemplateUid: 6a0f8e2d-e46a-4e49-85e5-5732d9a79e88
+    durableSnapshot:
+      object:
+        snapshotUri: gs://ate-snapshots/atespaces/default/tags/1d4673f1-790d-4981-8d34-dacb6a145101
+      state: SNAPSHOT_STORAGE_STATE_COMPLETED
+    fidelity: SNAPSHOT_FIDELITY_ROOTFS
+    generation: 1
+    owner: SNAPSHOT_OWNER_TAG
+    sandboxRuntime:
+      sandboxClass: gvisor
+      version:
+        attributes:
+        - key: architecture
+          value: amd64
+        - key: cpu_features
+          value: 102e500800004003f70000000f00400684219c07a9178bfbfffeda3203
+        - key: sandbox_bundle_hash
+          value: sha256:88e9809119d7fa2204897a60f8bb155add102018b4b4947e7876c9bc447312fa
+        schemaVersion: v1
+    uuid: 1d4673f1-790d-4981-8d34-dacb6a145101
+  state: ACTOR_STATE_SUSPENDED
+# exit: 0
+
+$ kubectl ate logs actor simple-task -a default --source lifecycle
+# 2026-12-22T23:33:12Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+Error: actor default/simple-task is not currently running on any worker pod
+# exit: 1
+
+$ kubectl ate get worker
+# 2026-12-22T23:33:12Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+NAME                                   POOL             STATE                 ACTORS   CPU(MILLICORES)   MEMORY             POD                                      AGE
+5ab2243b-b0fb-42ac-8f0b-4d5dae50d987   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-62s4c          26m
+820cfa05-ea72-40f3-97bf-b6f6465539ee   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-pgvn6          26m
+c1295fd3-f40e-4f58-aeb1-515b3f853be3   kagent-default   WORKER_STATE_ACTIVE   1/1000   500/4000          768Mi/16311864Ki   kagent/kagent-default-7965d96fb5-qr5jp   26m
+# exit: 0
+
+$ bash -c kubectl -n ax-system logs deploy/ax-server --since-time=2026-12-22T23:33:12Z | grep -F 'simple-task' | tail -n 40
+# 2026-12-22T23:33:13Z
+{"time":"2026-12-22T23:33:12.496728983Z","level":"INFO","msg":"suspending actor on Substrate","actor":"simple-task"}
+{"time":"2026-12-22T23:33:12.509224787Z","level":"INFO","msg":"task successfully suspended","name":"simple-task","actor":"simple-task"}
+# exit: 0
+
+$ bash -c kubectl get events -A --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,NS:.metadata.namespace,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | awk -v s='2026-12-22T23:33:12Z' 'NR==1 || ($1 ~ /^20[0-9][0-9]-/ && $1 >= s)' | tail -n 25
+# 2026-12-22T23:33:13Z
+LAST                   NS                        TYPE      REASON                    OBJECT                                    MESSAGE
+# exit: 0
+
+#### step 2: running, and a command runs inside the sandbox
+$ ax --context kind-abox resume task simple-task
+# 2026-12-22T23:33:13Z
+task.ax.io/simple-task resumed
+# exit: 0
+
+$ ax --context kind-abox ssh simple-task -- sh -c echo "inside the sandbox: $(hostname)"; uname -a; ls -la /workspace; date -u +%FT%TZ > /workspace/marker.txt; cat /workspace/marker.txt
+# 2026-12-22T23:33:14Z
+inside the sandbox: actor
+Linux actor 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux
+total 0
+drwxrwxrwx 3 1000 1000  60 Dec 22 23:33 .
+drwxr-xr-x 1 root root 120 Dec 22 23:33 ..
+drwxr-xr-x 2 1000 1000  60 Dec 22 23:33 .ax
+2026-12-22T23:33:14Z
+# exit: 0
+
+$ kubectl ate logs actor simple-task -a default --source containers
+# 2026-12-22T23:33:14Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+{"time":"2026-12-22T23:33:13.659148331Z","message":"I1222 23:33:13.659089     154 cli.go:282] **************** gVisor ****************"}
+{"time":"2026-12-22T23:33:13.659627223Z","message":"I1222 23:33:13.659120     154 cli.go:283] Version release-20261102.0, go1.27.3, amd64, 4 CPUs, linux, PID 154, PPID 22, UID 0, GID 0"}
+{"time":"2026-12-22T23:33:13.659855329Z","message":"I1222 23:33:13.659137     154 cli.go:285] Args: [/var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/sandbox-assets/gvisor/runsc -log-format json --alsologtostderr --allow-suid --host-settings=ignore --cpu-num-from-quota --enable-core-tags -root /var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/runsc-state create -bundle /var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/bundles/guest -pid-file /var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/pidfiles/guest.pid guest]"}
+{"time":"2026-12-22T23:33:13.660122897Z","message":"I1222 23:33:13.659184     154 config.go:661] Platform: systrap"}
+{"time":"2026-12-22T23:33:13.660334502Z","message":"I1222 23:33:13.659243     154 config.go:662] RootDir: /var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/runsc-state"}
+{"time":"2026-12-22T23:33:13.660526199Z","message":"I1222 23:33:13.659250     154 config.go:663] FileAccess: exclusive / Directfs: true / Overlay: root:self"}
+{"time":"2026-12-22T23:33:13.66067704Z","message":"I1222 23:33:13.659260     154 config.go:664] Network: sandbox"}
+{"time":"2026-12-22T23:33:13.660693982Z","message":"I1222 23:33:13.659268     154 config.go:665] UseCPUNums: false"}
+{"time":"2026-12-22T23:33:13.660707567Z","message":"I1222 23:33:13.659274     154 cli.go:294] **************** gVisor ****************"}
+{"time":"2026-12-22T23:33:13.662042666Z","message":"I1222 23:33:13.661979     154 cli.go:323] Exiting with status: 0"}
+{"time":"2026-12-22T23:33:13.668888898Z","message":"I1222 23:33:13.668671     160 cli.go:282] **************** gVisor ****************"}
+{"time":"2026-12-22T23:33:13.668927961Z","message":"I1222 23:33:13.668848     160 cli.go:283] Version release-20261102.0, go1.27.3, amd64, 4 CPUs, linux, PID 160, PPID 22, UID 0, GID 0"}
+{"time":"2026-12-22T23:33:13.668945283Z","message":"I1222 23:33:13.668866     160 cli.go:285] Args: [/var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/sandbox-assets/gvisor/runsc -log-format json --alsologtostderr --allow-suid --host-settings=ignore -allow-connected-on-save --enable-core-tags -root /var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/runsc-state start guest]"}
+{"time":"2026-12-22T23:33:13.668957516Z","message":"I1222 23:33:13.668887     160 config.go:661] Platform: systrap"}
+{"time":"2026-12-22T23:33:13.668971141Z","message":"I1222 23:33:13.668913     160 config.go:662] RootDir: /var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/runsc-state"}
+{"time":"2026-12-22T23:33:13.668984366Z","message":"I1222 23:33:13.668920     160 config.go:663] FileAccess: exclusive / Directfs: true / Overlay: root:self"}
+{"time":"2026-12-22T23:33:13.668996097Z","message":"I1222 23:33:13.668930     160 config.go:664] Network: sandbox"}
+{"time":"2026-12-22T23:33:13.669010975Z","message":"I1222 23:33:13.668938     160 config.go:665] UseCPUNums: false"}
+{"time":"2026-12-22T23:33:13.669022767Z","message":"I1222 23:33:13.668944     160 cli.go:294] **************** gVisor ****************"}
+{"time":"2026-12-22T23:33:13.669801799Z","message":"W1222 23:33:13.669671     160 container.go:2097] gVisor startup is slower if `--root` (or `--shared-root`) is not reused across multiple sandboxes. You can speed up sandbox startup by setting `--shared-root` to a shared system-wide directory so that the null gofer network namespace is reused across sandboxes."}
+{"time":"2026-12-22T23:33:13.669920961Z","message":"I1222 23:33:13.669713     160 namespace.go:201] Mapping host uid 0 to container uid 0 (size=4294967295)"}
+{"time":"2026-12-22T23:33:13.67004342Z","message":"I1222 23:33:13.669723     160 namespace.go:209] Mapping host gid 0 to container gid 0 (size=4294967295)"}
+{"time":"2026-12-22T23:33:13.670266666Z","message":"I1222 23:33:13.669770     160 container.go:2024] Starting gofer with command: [runsc-gofer --alsologtostderr=true --allow-suid=true --allow-connected-on-save=true --root=/var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/runsc-state --log-format=json --host-settings=ignore --enable-core-tags=true gofer --bundle /var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/bundles/guest --gofer-mount-confs=lisafs:self,none:self,lisafs:none,lisafs:none --spec-fd=3 --mounts-fd=4 --io-fds=5 --io-fds=6 --io-fds=7 --sync-chroot-fd=8 guest]"}
+{"time":"2026-12-22T23:33:13.672015326Z","message":"I1222 23:33:13.671923     160 container.go:2033] Gofer started, PID: 168"}
+{"time":"2026-12-22T23:33:13.672113828Z","message":"I1222 23:33:13.672059     160 container.go:2047] Pinned null network namespace at \"/var/lib/ate/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/runsc-state/null-netns\""}
+{"time":"2026-12-22T23:33:13.696186783Z","message":"I1222 23:33:13.696024     160 cpulimits.go:159] [Lifecycle CPU] Applied application CPU limit: quota=100000 period=100000"}
+{"time":"2026-12-22T23:33:13.697693351Z","message":"I1222 23:33:13.697520     160 cli.go:323] Exiting with status: 0"}
+{"time":"2026-12-22T23:33:13.73491751Z","message":"time=2026-12-22T23:33:13.733Z level=INFO msg=\"initializing AX task runner; waiting for work from ax-server\" port=80"}
+{"time":"2026-12-22T23:33:13.735495425Z","message":"time=2026-12-22T23:33:13.735Z level=INFO msg=\"guest services disabled; set spec.debug: true on the Task to enable ax ssh\""}
+{"time":"2026-12-22T23:33:13.738048086Z","message":"time=2026-12-22T23:33:13.737Z level=INFO msg=\"probe and guest server started\" addr=[::]:80"}
+{"time":"2026-12-22T23:33:13.738425449Z","message":"time=2026-12-22T23:33:13.738Z level=INFO msg=\"metadata server started\" addr=127.0.0.1:8099"}
+{"time":"2026-12-22T23:33:13.7900068Z","message":"time=2026-12-22T23:33:13.789Z level=INFO msg=\"running pushed task\" task=simple-task"}
+{"time":"2026-12-22T23:33:13.795261746Z","message":"time=2026-12-22T23:33:13.794Z level=INFO msg=\"guest services enabled (spec.debug is true)\""}
+{"time":"2026-12-22T23:33:13.804806457Z","message":"time=2026-12-22T23:33:13.803Z level=INFO msg=\"executing workspace maiden run setup\" path=/workspace"}
+{"time":"2026-12-22T23:33:13.808112691Z","message":"time=2026-12-22T23:33:13.805Z level=INFO msg=\"maiden run workspace setup completed successfully\" path=/workspace"}
+{"time":"2026-12-22T23:33:13.833102123Z","message":"time=2026-12-22T23:33:13.832Z level=INFO msg=\"started task command\" pid=9 command=\"[sh -c echo $ENVIRONMENT]\""}
+{"time":"2026-12-22T23:33:13.833689969Z","message":"time=2026-12-22T23:33:13.833Z level=INFO msg=\"workspace maiden run setup marked ready\" path=/workspace"}
+{"time":"2026-12-22T23:33:13.844063376Z","message":"test"}
+{"time":"2026-12-22T23:33:13.849333991Z","message":"time=2026-12-22T23:33:13.848Z level=INFO msg=\"task command completed successfully\" pid=9"}
+# exit: 0
+
+================ after step: running (2026-12-22T23:33:14Z) ================
+$ ax --context kind-abox get tasks
+# 2026-12-22T23:33:14Z
+NAME          ATESPACE   STATE     ACTOR         AGE
+simple-task   default    Running   simple-task   2s
+alwayson      default    Running   alwayson      23m
+# exit: 0
+
+$ ax --context kind-abox describe task simple-task
+# 2026-12-22T23:33:14Z
+Name:         simple-task
+Atespace:     default
+UID:          fb2e1460-391f-4449-afe3-f8045bfced4a
+State:        Running
+Actor:        simple-task
+Actor UID:    99228377-eaae-4fe6-b933-1dd13b9a1e8e
+Template:     default/ax-20fefbd79b36d492
+Attempt:      1
+Session ID:   fb2e1460-391f-4449-afe3-f8045bfced4a
+Image:        ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947
+Commands:     [sh -c echo $ENVIRONMENT]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+# exit: 0
+
+$ kubectl ate get actor simple-task -a default -o yaml
+# 2026-12-22T23:33:14Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+actorTemplate:
+  atespace: default
+  name: ax-20fefbd79b36d492
+metadata:
+  atespace: default
+  createTime: "2026-12-22T23:33:12.494732039Z"
+  name: simple-task
+  uid: 99228377-eaae-4fe6-b933-1dd13b9a1e8e
+  updateTime: "2026-12-22T23:33:13.752331281Z"
+  version: "3"
+status:
+  assignedNode: abox-worker
+  lastAssignedGeneration: 1
+  snapshots:
+  - actorTemplateUid: 6a0f8e2d-e46a-4e49-85e5-5732d9a79e88
+    durableSnapshot:
+      object:
+        snapshotUri: gs://ate-snapshots/atespaces/default/tags/1d4673f1-790d-4981-8d34-dacb6a145101
+      state: SNAPSHOT_STORAGE_STATE_COMPLETED
+    fidelity: SNAPSHOT_FIDELITY_ROOTFS
+    generation: 1
+    owner: SNAPSHOT_OWNER_TAG
+    sandboxRuntime:
+      sandboxClass: gvisor
+      version:
+        attributes:
+        - key: architecture
+          value: amd64
+        - key: cpu_features
+          value: 102e500800004003f70000000f00400684219c07a9178bfbfffeda3203
+        - key: sandbox_bundle_hash
+          value: sha256:88e9809119d7fa2204897a60f8bb155add102018b4b4947e7876c9bc447312fa
+        schemaVersion: v1
+    uuid: 1d4673f1-790d-4981-8d34-dacb6a145101
+  state: ACTOR_STATE_RUNNING
+  workerAssignment:
+    nodeName: abox-worker
+    sandboxRuntime:
+      sandboxClass: gvisor
+      version:
+        attributes:
+        - key: architecture
+          value: amd64
+        - key: cpu_features
+          value: 102e500800004003f70000000f00400684219c07a9178bfbfffeda3203
+        - key: sandbox_bundle_hash
+          value: sha256:88e9809119d7fa2204897a60f8bb155add102018b4b4947e7876c9bc447312fa
+        schemaVersion: v1
+    worker:
+      name: 820cfa05-ea72-40f3-97bf-b6f6465539ee
+    workerEpoch: "1"
+    workerNamespace: default
+    workerPod: ax-pool-6686f859f-pgvn6
+    workerPodIps:
+    - 10.244.1.18
+    workerPodUid: 820cfa05-ea72-40f3-97bf-b6f6465539ee
+    workerPool: ax-pool
+    workerSpiffeId: spiffe://cluster.local/ns/default/sa/ateworker
+# exit: 0
+
+$ kubectl ate logs actor simple-task -a default --source lifecycle
+# 2026-12-22T23:33:15Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+{"time":"2026-12-22T23:33:13.419181895Z","message":"Actor restoring","span_id":"41db8057a1c98369","trace_flags":"00","trace_id":"7567cc9acb95557157cec82e18fce86c"}
+{"time":"2026-12-22T23:33:13.744399455Z","message":"Actor restored","span_id":"41db8057a1c98369","trace_flags":"00","trace_id":"7567cc9acb95557157cec82e18fce86c"}
+# exit: 0
+
+$ kubectl ate get worker
+# 2026-12-22T23:33:15Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+NAME                                   POOL             STATE                 ACTORS   CPU(MILLICORES)   MEMORY             POD                                      AGE
+5ab2243b-b0fb-42ac-8f0b-4d5dae50d987   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-62s4c          26m
+820cfa05-ea72-40f3-97bf-b6f6465539ee   ax-pool          WORKER_STATE_ACTIVE   1/1000   1000/2000         512Mi/6080Mi       default/ax-pool-6686f859f-pgvn6          26m
+c1295fd3-f40e-4f58-aeb1-515b3f853be3   kagent-default   WORKER_STATE_ACTIVE   1/1000   500/4000          768Mi/16311864Ki   kagent/kagent-default-7965d96fb5-qr5jp   26m
+# exit: 0
+
+$ bash -c kubectl -n ax-system logs deploy/ax-server --since-time=2026-12-22T23:33:12Z | grep -F 'simple-task' | tail -n 40
+# 2026-12-22T23:33:15Z
+{"time":"2026-12-22T23:33:12.496728983Z","level":"INFO","msg":"suspending actor on Substrate","actor":"simple-task"}
+{"time":"2026-12-22T23:33:12.509224787Z","level":"INFO","msg":"task successfully suspended","name":"simple-task","actor":"simple-task"}
+{"time":"2026-12-22T23:33:13.38736705Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"simple-task"}
+{"time":"2026-12-22T23:33:14.332932679Z","level":"INFO","msg":"task successfully resumed","name":"simple-task","actor":"simple-task","workerIP":"10.244.1.18","workspaceReady":true}
+# exit: 0
+
+$ bash -c kubectl get events -A --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,NS:.metadata.namespace,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | awk -v s='2026-12-22T23:33:12Z' 'NR==1 || ($1 ~ /^20[0-9][0-9]-/ && $1 >= s)' | tail -n 25
+# 2026-12-22T23:33:15Z
+LAST                   NS                        TYPE      REASON                    OBJECT                                    MESSAGE
+# exit: 0
+
+#### step 3: idle (the task's own command has exited; nothing touches the task for 120s)
+================ after step: idle (2026-12-22T23:35:15Z) ================
+$ ax --context kind-abox get tasks
+# 2026-12-22T23:35:15Z
+NAME          ATESPACE   STATE     ACTOR         AGE
+simple-task   default    Running   simple-task   2m
+alwayson      default    Running   alwayson      25m
+# exit: 0
+
+$ ax --context kind-abox describe task simple-task
+# 2026-12-22T23:35:15Z
+Name:         simple-task
+Atespace:     default
+UID:          fb2e1460-391f-4449-afe3-f8045bfced4a
+State:        Running
+Actor:        simple-task
+Actor UID:    99228377-eaae-4fe6-b933-1dd13b9a1e8e
+Template:     default/ax-20fefbd79b36d492
+Attempt:      1
+Session ID:   fb2e1460-391f-4449-afe3-f8045bfced4a
+Image:        ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947
+Commands:     [sh -c echo $ENVIRONMENT]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+# exit: 0
+
+$ kubectl ate get actor simple-task -a default -o yaml
+# 2026-12-22T23:35:15Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+actorTemplate:
+  atespace: default
+  name: ax-20fefbd79b36d492
+metadata:
+  atespace: default
+  createTime: "2026-12-22T23:33:12.494732039Z"
+  name: simple-task
+  uid: 99228377-eaae-4fe6-b933-1dd13b9a1e8e
+  updateTime: "2026-12-22T23:33:13.752331281Z"
+  version: "3"
+status:
+  assignedNode: abox-worker
+  lastAssignedGeneration: 1
+  snapshots:
+  - actorTemplateUid: 6a0f8e2d-e46a-4e49-85e5-5732d9a79e88
+    durableSnapshot:
+      object:
+        snapshotUri: gs://ate-snapshots/atespaces/default/tags/1d4673f1-790d-4981-8d34-dacb6a145101
+      state: SNAPSHOT_STORAGE_STATE_COMPLETED
+    fidelity: SNAPSHOT_FIDELITY_ROOTFS
+    generation: 1
+    owner: SNAPSHOT_OWNER_TAG
+    sandboxRuntime:
+      sandboxClass: gvisor
+      version:
+        attributes:
+        - key: architecture
+          value: amd64
+        - key: cpu_features
+          value: 102e500800004003f70000000f00400684219c07a9178bfbfffeda3203
+        - key: sandbox_bundle_hash
+          value: sha256:88e9809119d7fa2204897a60f8bb155add102018b4b4947e7876c9bc447312fa
+        schemaVersion: v1
+    uuid: 1d4673f1-790d-4981-8d34-dacb6a145101
+  state: ACTOR_STATE_RUNNING
+  workerAssignment:
+    nodeName: abox-worker
+    sandboxRuntime:
+      sandboxClass: gvisor
+      version:
+        attributes:
+        - key: architecture
+          value: amd64
+        - key: cpu_features
+          value: 102e500800004003f70000000f00400684219c07a9178bfbfffeda3203
+        - key: sandbox_bundle_hash
+          value: sha256:88e9809119d7fa2204897a60f8bb155add102018b4b4947e7876c9bc447312fa
+        schemaVersion: v1
+    worker:
+      name: 820cfa05-ea72-40f3-97bf-b6f6465539ee
+    workerEpoch: "1"
+    workerNamespace: default
+    workerPod: ax-pool-6686f859f-pgvn6
+    workerPodIps:
+    - 10.244.1.18
+    workerPodUid: 820cfa05-ea72-40f3-97bf-b6f6465539ee
+    workerPool: ax-pool
+    workerSpiffeId: spiffe://cluster.local/ns/default/sa/ateworker
+# exit: 0
+
+$ kubectl ate logs actor simple-task -a default --source lifecycle
+# 2026-12-22T23:35:15Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+{"time":"2026-12-22T23:33:13.419181895Z","message":"Actor restoring","span_id":"41db8057a1c98369","trace_flags":"00","trace_id":"7567cc9acb95557157cec82e18fce86c"}
+{"time":"2026-12-22T23:33:13.744399455Z","message":"Actor restored","span_id":"41db8057a1c98369","trace_flags":"00","trace_id":"7567cc9acb95557157cec82e18fce86c"}
+# exit: 0
+
+$ kubectl ate get worker
+# 2026-12-22T23:35:16Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+NAME                                   POOL             STATE                 ACTORS   CPU(MILLICORES)   MEMORY             POD                                      AGE
+5ab2243b-b0fb-42ac-8f0b-4d5dae50d987   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-62s4c          28m
+820cfa05-ea72-40f3-97bf-b6f6465539ee   ax-pool          WORKER_STATE_ACTIVE   1/1000   1000/2000         512Mi/6080Mi       default/ax-pool-6686f859f-pgvn6          28m
+c1295fd3-f40e-4f58-aeb1-515b3f853be3   kagent-default   WORKER_STATE_ACTIVE   1/1000   500/4000          768Mi/16311864Ki   kagent/kagent-default-7965d96fb5-qr5jp   28m
+# exit: 0
+
+$ bash -c kubectl -n ax-system logs deploy/ax-server --since-time=2026-12-22T23:33:12Z | grep -F 'simple-task' | tail -n 40
+# 2026-12-22T23:35:16Z
+{"time":"2026-12-22T23:33:12.496728983Z","level":"INFO","msg":"suspending actor on Substrate","actor":"simple-task"}
+{"time":"2026-12-22T23:33:12.509224787Z","level":"INFO","msg":"task successfully suspended","name":"simple-task","actor":"simple-task"}
+{"time":"2026-12-22T23:33:13.38736705Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"simple-task"}
+{"time":"2026-12-22T23:33:14.332932679Z","level":"INFO","msg":"task successfully resumed","name":"simple-task","actor":"simple-task","workerIP":"10.244.1.18","workspaceReady":true}
+# exit: 0
+
+$ bash -c kubectl get events -A --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,NS:.metadata.namespace,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | awk -v s='2026-12-22T23:33:12Z' 'NR==1 || ($1 ~ /^20[0-9][0-9]-/ && $1 >= s)' | tail -n 25
+# 2026-12-22T23:35:16Z
+LAST                   NS                        TYPE      REASON                    OBJECT                                    MESSAGE
+2026-12-22T23:33:16Z   flux-system                        Normal    Progressing               releases                                                     Namespace/agentgateway-system configured
+2026-12-22T23:33:26Z   flux-system                        Normal    Progressing               releases-crds                                                Namespace/agentgateway-system configured
+2026-12-22T23:34:57Z   flux-system                        Normal    ArtifactUpToDate          releases                                                     artifact up-to-date with remote revision: '1.0.8@sha256:00fa6b035bd9c1353447500e860d10b3471457772925e5c601f5feec820ea614'
+# exit: 0
+
+#### step 4: suspended
+$ ax --context kind-abox suspend task simple-task
+# 2026-12-22T23:35:16Z
+task.ax.io/simple-task suspended
+# exit: 0
+
+================ after step: suspended (2026-12-22T23:35:16Z) ================
+$ ax --context kind-abox get tasks
+# 2026-12-22T23:35:16Z
+NAME          ATESPACE   STATE       ACTOR         AGE
+simple-task   default    Suspended   simple-task   2m
+alwayson      default    Running     alwayson      25m
+# exit: 0
+
+$ ax --context kind-abox describe task simple-task
+# 2026-12-22T23:35:16Z
+Name:         simple-task
+Atespace:     default
+UID:          fb2e1460-391f-4449-afe3-f8045bfced4a
+State:        Suspended
+Actor:        simple-task
+Actor UID:    99228377-eaae-4fe6-b933-1dd13b9a1e8e
+Template:     default/ax-20fefbd79b36d492
+Attempt:      1
+Session ID:   fb2e1460-391f-4449-afe3-f8045bfced4a
+Image:        ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947
+Commands:     [sh -c echo $ENVIRONMENT]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           False   Suspended      Actor is suspended
+# exit: 0
+
+$ kubectl ate get actor simple-task -a default -o yaml
+# 2026-12-22T23:35:16Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+actorTemplate:
+  atespace: default
+  name: ax-20fefbd79b36d492
+metadata:
+  atespace: default
+  createTime: "2026-12-22T23:33:12.494732039Z"
+  name: simple-task
+  uid: 99228377-eaae-4fe6-b933-1dd13b9a1e8e
+  updateTime: "2026-12-22T23:35:16.723706378Z"
+  version: "5"
+status:
+  assignedNode: abox-worker
+  lastAssignedGeneration: 2
+  snapshots:
+  - actorTemplateUid: 6a0f8e2d-e46a-4e49-85e5-5732d9a79e88
+    durableSnapshot:
+      object:
+        snapshotUri: gs://ate-snapshots/atespaces/default/tags/1d4673f1-790d-4981-8d34-dacb6a145101
+      state: SNAPSHOT_STORAGE_STATE_COMPLETED
+    fidelity: SNAPSHOT_FIDELITY_ROOTFS
+    generation: 1
+    owner: SNAPSHOT_OWNER_TAG
+    sandboxRuntime:
+      sandboxClass: gvisor
+      version:
+        attributes:
+        - key: architecture
+          value: amd64
+        - key: cpu_features
+          value: 102e500800004003f70000000f00400684219c07a9178bfbfffeda3203
+        - key: sandbox_bundle_hash
+          value: sha256:88e9809119d7fa2204897a60f8bb155add102018b4b4947e7876c9bc447312fa
+        schemaVersion: v1
+    uuid: 1d4673f1-790d-4981-8d34-dacb6a145101
+  - actorTemplateUid: 6a0f8e2d-e46a-4e49-85e5-5732d9a79e88
+    durableSnapshot:
+      object:
+        snapshotUri: gs://ate-snapshots/atespaces/default/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/snapshots/7a2c4d43-4223-46cf-9c33-496ffd81b5bd
+      state: SNAPSHOT_STORAGE_STATE_PENDING
+    fidelity: SNAPSHOT_FIDELITY_ROOTFS
+    generation: 2
+    locality: abox-worker
+    owner: SNAPSHOT_OWNER_ACTOR
+    sandboxRuntime:
+      sandboxClass: gvisor
+      version:
+        attributes:
+        - key: architecture
+          value: amd64
+        - key: cpu_features
+          value: 102e500800004003f70000000f00400684219c07a9178bfbfffeda3203
+        - key: sandbox_bundle_hash
+          value: sha256:88e9809119d7fa2204897a60f8bb155add102018b4b4947e7876c9bc447312fa
+        schemaVersion: v1
+    uuid: 7a2c4d43-4223-46cf-9c33-496ffd81b5bd
+  state: ACTOR_STATE_SUSPENDED
+# exit: 0
+
+$ kubectl ate logs actor simple-task -a default --source lifecycle
+# 2026-12-22T23:35:17Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+Error: actor default/simple-task is not currently running on any worker pod
+# exit: 1
+
+$ kubectl ate get worker
+# 2026-12-22T23:35:17Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+NAME                                   POOL             STATE                 ACTORS   CPU(MILLICORES)   MEMORY             POD                                      AGE
+5ab2243b-b0fb-42ac-8f0b-4d5dae50d987   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-62s4c          28m
+820cfa05-ea72-40f3-97bf-b6f6465539ee   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-pgvn6          28m
+c1295fd3-f40e-4f58-aeb1-515b3f853be3   kagent-default   WORKER_STATE_ACTIVE   1/1000   500/4000          768Mi/16311864Ki   kagent/kagent-default-7965d96fb5-qr5jp   28m
+# exit: 0
+
+$ bash -c kubectl -n ax-system logs deploy/ax-server --since-time=2026-12-22T23:33:12Z | grep -F 'simple-task' | tail -n 40
+# 2026-12-22T23:35:17Z
+{"time":"2026-12-22T23:33:12.496728983Z","level":"INFO","msg":"suspending actor on Substrate","actor":"simple-task"}
+{"time":"2026-12-22T23:33:12.509224787Z","level":"INFO","msg":"task successfully suspended","name":"simple-task","actor":"simple-task"}
+{"time":"2026-12-22T23:33:13.38736705Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"simple-task"}
+{"time":"2026-12-22T23:33:14.332932679Z","level":"INFO","msg":"task successfully resumed","name":"simple-task","actor":"simple-task","workerIP":"10.244.1.18","workspaceReady":true}
+{"time":"2026-12-22T23:35:16.598522265Z","level":"INFO","msg":"suspending actor on Substrate","actor":"simple-task"}
+{"time":"2026-12-22T23:35:16.732562276Z","level":"INFO","msg":"task successfully suspended","name":"simple-task","actor":"simple-task"}
+# exit: 0
+
+$ bash -c kubectl get events -A --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,NS:.metadata.namespace,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | awk -v s='2026-12-22T23:33:12Z' 'NR==1 || ($1 ~ /^20[0-9][0-9]-/ && $1 >= s)' | tail -n 25
+# 2026-12-22T23:35:17Z
+LAST                   NS                        TYPE      REASON                    OBJECT                                    MESSAGE
+2026-12-22T23:33:16Z   flux-system                        Normal    Progressing               releases                                                     Namespace/agentgateway-system configured
+2026-12-22T23:33:26Z   flux-system                        Normal    Progressing               releases-crds                                                Namespace/agentgateway-system configured
+2026-12-22T23:34:57Z   flux-system                        Normal    ArtifactUpToDate          releases                                                     artifact up-to-date with remote revision: '1.0.8@sha256:00fa6b035bd9c1353447500e860d10b3471457772925e5c601f5feec820ea614'
+# exit: 0
+
+#### step 5: resumed (the file written in step 2 must still be there)
+$ ax --context kind-abox resume task simple-task
+# 2026-12-22T23:35:17Z
+task.ax.io/simple-task resumed
+# exit: 0
+
+$ ax --context kind-abox ssh simple-task -- sh -c cat /workspace/marker.txt; ls -la /workspace
+# 2026-12-22T23:35:18Z
+2026-12-22T23:33:14Z
+total 1
+drwxrwxrwx 3 1000 1000  80 Dec 22 23:33 .
+drwxr-xr-x 1 root root 120 Dec 22 23:35 ..
+drwxr-xr-x 2 1000 1000  60 Dec 22 23:33 .ax
+-rw-r--r-- 1 1000 1000  21 Dec 22 23:33 marker.txt
+# exit: 0
+
+================ after step: resumed (2026-12-22T23:35:18Z) ================
+$ ax --context kind-abox get tasks
+# 2026-12-22T23:35:18Z
+NAME          ATESPACE   STATE     ACTOR         AGE
+simple-task   default    Running   simple-task   2m
+alwayson      default    Running   alwayson      25m
+# exit: 0
+
+$ ax --context kind-abox describe task simple-task
+# 2026-12-22T23:35:18Z
+Name:         simple-task
+Atespace:     default
+UID:          fb2e1460-391f-4449-afe3-f8045bfced4a
+State:        Running
+Actor:        simple-task
+Actor UID:    99228377-eaae-4fe6-b933-1dd13b9a1e8e
+Template:     default/ax-20fefbd79b36d492
+Attempt:      1
+Session ID:   fb2e1460-391f-4449-afe3-f8045bfced4a
+Image:        ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947
+Commands:     [sh -c echo $ENVIRONMENT]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+# exit: 0
+
+$ kubectl ate get actor simple-task -a default -o yaml
+# 2026-12-22T23:35:18Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+actorTemplate:
+  atespace: default
+  name: ax-20fefbd79b36d492
+metadata:
+  atespace: default
+  createTime: "2026-12-22T23:33:12.494732039Z"
+  name: simple-task
+  uid: 99228377-eaae-4fe6-b933-1dd13b9a1e8e
+  updateTime: "2026-12-22T23:35:17.797948011Z"
+  version: "7"
+status:
+  assignedNode: abox-worker
+  lastAssignedGeneration: 2
+  snapshots:
+  - actorTemplateUid: 6a0f8e2d-e46a-4e49-85e5-5732d9a79e88
+    durableSnapshot:
+      object:
+        snapshotUri: gs://ate-snapshots/atespaces/default/tags/1d4673f1-790d-4981-8d34-dacb6a145101
+      state: SNAPSHOT_STORAGE_STATE_COMPLETED
+    fidelity: SNAPSHOT_FIDELITY_ROOTFS
+    generation: 1
+    owner: SNAPSHOT_OWNER_TAG
+    sandboxRuntime:
+      sandboxClass: gvisor
+      version:
+        attributes:
+        - key: architecture
+          value: amd64
+        - key: cpu_features
+          value: 102e500800004003f70000000f00400684219c07a9178bfbfffeda3203
+        - key: sandbox_bundle_hash
+          value: sha256:88e9809119d7fa2204897a60f8bb155add102018b4b4947e7876c9bc447312fa
+        schemaVersion: v1
+    uuid: 1d4673f1-790d-4981-8d34-dacb6a145101
+  - actorTemplateUid: 6a0f8e2d-e46a-4e49-85e5-5732d9a79e88
+    durableSnapshot:
+      object:
+        snapshotUri: gs://ate-snapshots/atespaces/default/actors/99228377-eaae-4fe6-b933-1dd13b9a1e8e/snapshots/7a2c4d43-4223-46cf-9c33-496ffd81b5bd
+      state: SNAPSHOT_STORAGE_STATE_PENDING
+    fidelity: SNAPSHOT_FIDELITY_ROOTFS
+    generation: 2
+    locality: abox-worker
+    owner: SNAPSHOT_OWNER_ACTOR
+    sandboxRuntime:
+      sandboxClass: gvisor
+      version:
+        attributes:
+        - key: architecture
+          value: amd64
+        - key: cpu_features
+          value: 102e500800004003f70000000f00400684219c07a9178bfbfffeda3203
+        - key: sandbox_bundle_hash
+          value: sha256:88e9809119d7fa2204897a60f8bb155add102018b4b4947e7876c9bc447312fa
+        schemaVersion: v1
+    uuid: 7a2c4d43-4223-46cf-9c33-496ffd81b5bd
+  state: ACTOR_STATE_RUNNING
+  workerAssignment:
+    nodeName: abox-worker
+    sandboxRuntime:
+      sandboxClass: gvisor
+      version:
+        attributes:
+        - key: architecture
+          value: amd64
+        - key: cpu_features
+          value: 102e500800004003f70000000f00400684219c07a9178bfbfffeda3203
+        - key: sandbox_bundle_hash
+          value: sha256:88e9809119d7fa2204897a60f8bb155add102018b4b4947e7876c9bc447312fa
+        schemaVersion: v1
+    worker:
+      name: 820cfa05-ea72-40f3-97bf-b6f6465539ee
+    workerEpoch: "1"
+    workerNamespace: default
+    workerPod: ax-pool-6686f859f-pgvn6
+    workerPodIps:
+    - 10.244.1.18
+    workerPodUid: 820cfa05-ea72-40f3-97bf-b6f6465539ee
+    workerPool: ax-pool
+    workerSpiffeId: spiffe://cluster.local/ns/default/sa/ateworker
+# exit: 0
+
+$ kubectl ate logs actor simple-task -a default --source lifecycle
+# 2026-12-22T23:35:18Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+{"time":"2026-12-22T23:33:13.419181895Z","message":"Actor restoring","span_id":"41db8057a1c98369","trace_flags":"00","trace_id":"7567cc9acb95557157cec82e18fce86c"}
+{"time":"2026-12-22T23:33:13.744399455Z","message":"Actor restored","span_id":"41db8057a1c98369","trace_flags":"00","trace_id":"7567cc9acb95557157cec82e18fce86c"}
+{"time":"2026-12-22T23:35:16.613631855Z","message":"Actor checkpointing","span_id":"fb3ef1319dd0a35d","trace_flags":"00","trace_id":"06df10691d70de4d2a88c11b205da1d1"}
+{"time":"2026-12-22T23:35:16.713325153Z","message":"Actor checkpointed","span_id":"fb3ef1319dd0a35d","trace_flags":"00","trace_id":"06df10691d70de4d2a88c11b205da1d1"}
+{"time":"2026-12-22T23:35:17.683467174Z","message":"Actor restoring","span_id":"b5bd7f8d39ec3559","trace_flags":"00","trace_id":"88618b7e1146094ba4792c7736c7da2f"}
+{"time":"2026-12-22T23:35:17.790899892Z","message":"Actor restored","span_id":"b5bd7f8d39ec3559","trace_flags":"00","trace_id":"88618b7e1146094ba4792c7736c7da2f"}
+# exit: 0
+
+$ kubectl ate get worker
+# 2026-12-22T23:35:19Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+NAME                                   POOL             STATE                 ACTORS   CPU(MILLICORES)   MEMORY             POD                                      AGE
+5ab2243b-b0fb-42ac-8f0b-4d5dae50d987   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-62s4c          28m
+820cfa05-ea72-40f3-97bf-b6f6465539ee   ax-pool          WORKER_STATE_ACTIVE   1/1000   1000/2000         512Mi/6080Mi       default/ax-pool-6686f859f-pgvn6          28m
+c1295fd3-f40e-4f58-aeb1-515b3f853be3   kagent-default   WORKER_STATE_ACTIVE   1/1000   500/4000          768Mi/16311864Ki   kagent/kagent-default-7965d96fb5-qr5jp   28m
+# exit: 0
+
+$ bash -c kubectl -n ax-system logs deploy/ax-server --since-time=2026-12-22T23:33:12Z | grep -F 'simple-task' | tail -n 40
+# 2026-12-22T23:35:19Z
+{"time":"2026-12-22T23:33:12.496728983Z","level":"INFO","msg":"suspending actor on Substrate","actor":"simple-task"}
+{"time":"2026-12-22T23:33:12.509224787Z","level":"INFO","msg":"task successfully suspended","name":"simple-task","actor":"simple-task"}
+{"time":"2026-12-22T23:33:13.38736705Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"simple-task"}
+{"time":"2026-12-22T23:33:14.332932679Z","level":"INFO","msg":"task successfully resumed","name":"simple-task","actor":"simple-task","workerIP":"10.244.1.18","workspaceReady":true}
+{"time":"2026-12-22T23:35:16.598522265Z","level":"INFO","msg":"suspending actor on Substrate","actor":"simple-task"}
+{"time":"2026-12-22T23:35:16.732562276Z","level":"INFO","msg":"task successfully suspended","name":"simple-task","actor":"simple-task"}
+{"time":"2026-12-22T23:35:17.66561711Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"simple-task"}
+{"time":"2026-12-22T23:35:18.336912741Z","level":"INFO","msg":"task successfully resumed","name":"simple-task","actor":"simple-task","workerIP":"10.244.1.18","workspaceReady":true}
+# exit: 0
+
+$ bash -c kubectl get events -A --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,NS:.metadata.namespace,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | awk -v s='2026-12-22T23:33:12Z' 'NR==1 || ($1 ~ /^20[0-9][0-9]-/ && $1 >= s)' | tail -n 25
+# 2026-12-22T23:35:19Z
+LAST                   NS                        TYPE      REASON                    OBJECT                                    MESSAGE
+2026-12-22T23:33:16Z   flux-system                        Normal    Progressing               releases                                                     Namespace/agentgateway-system configured
+2026-12-22T23:33:26Z   flux-system                        Normal    Progressing               releases-crds                                                Namespace/agentgateway-system configured
+2026-12-22T23:34:57Z   flux-system                        Normal    ArtifactUpToDate          releases                                                     artifact up-to-date with remote revision: '1.0.8@sha256:00fa6b035bd9c1353447500e860d10b3471457772925e5c601f5feec820ea614'
+# exit: 0
+
+#### step 6: deleted
+$ ax --context kind-abox delete task simple-task
+# 2026-12-22T23:35:19Z
+task.ax.io/simple-task deleted
+# exit: 0
+
+$ ax --context kind-abox get tasks
+# 2026-12-22T23:35:19Z
+NAME       ATESPACE   STATE     ACTOR      AGE
+alwayson   default    Running   alwayson   25m
+# exit: 0
+
+$ ax --context kind-abox describe task simple-task
+# 2026-12-22T23:35:19Z
+Error: getting task "simple-task": rpc error: code = NotFound desc = task "simple-task" not found in atespace "default"
+# exit: 1
+
+$ kubectl ate get actor -A
+# 2026-12-22T23:35:19Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+ATESPACE   NAME       TEMPLATE                      STATE                 WORKER POD                               WORKER IPS    VERSION   AGE
+default    alwayson   default/ax-fdba8ef213f2bdb2   ACTOR_STATE_RUNNING   kagent/kagent-default-7965d96fb5-qr5jp   10.244.2.19   3         25m
+# exit: 0
+
+$ kubectl ate get worker
+# 2026-12-22T23:35:19Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+NAME                                   POOL             STATE                 ACTORS   CPU(MILLICORES)   MEMORY             POD                                      AGE
+5ab2243b-b0fb-42ac-8f0b-4d5dae50d987   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-62s4c          28m
+820cfa05-ea72-40f3-97bf-b6f6465539ee   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-pgvn6          28m
+c1295fd3-f40e-4f58-aeb1-515b3f853be3   kagent-default   WORKER_STATE_ACTIVE   1/1000   500/4000          768Mi/16311864Ki   kagent/kagent-default-7965d96fb5-qr5jp   28m
+# exit: 0
+
+$ bash -c kubectl -n ax-system logs deploy/ax-server --since-time=2026-12-22T23:33:12Z | grep -F 'simple-task' | tail -n 60
+# 2026-12-22T23:35:19Z
+{"time":"2026-12-22T23:33:12.496728983Z","level":"INFO","msg":"suspending actor on Substrate","actor":"simple-task"}
+{"time":"2026-12-22T23:33:12.509224787Z","level":"INFO","msg":"task successfully suspended","name":"simple-task","actor":"simple-task"}
+{"time":"2026-12-22T23:33:13.38736705Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"simple-task"}
+{"time":"2026-12-22T23:33:14.332932679Z","level":"INFO","msg":"task successfully resumed","name":"simple-task","actor":"simple-task","workerIP":"10.244.1.18","workspaceReady":true}
+{"time":"2026-12-22T23:35:16.598522265Z","level":"INFO","msg":"suspending actor on Substrate","actor":"simple-task"}
+{"time":"2026-12-22T23:35:16.732562276Z","level":"INFO","msg":"task successfully suspended","name":"simple-task","actor":"simple-task"}
+{"time":"2026-12-22T23:35:17.66561711Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"simple-task"}
+{"time":"2026-12-22T23:35:18.336912741Z","level":"INFO","msg":"task successfully resumed","name":"simple-task","actor":"simple-task","workerIP":"10.244.1.18","workspaceReady":true}
+{"time":"2026-12-22T23:35:19.523081093Z","level":"INFO","msg":"deleting Substrate actor for task","atespace":"default","task":"simple-task"}
+# exit: 0
+
+#### finished: 2026-12-22T23:35:20Z, failed step commands: 0
+# exit: 0

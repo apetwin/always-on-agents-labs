@@ -1,0 +1,89 @@
+$ ax version; ax-studio --version
+# 2026-12-22T23:31:58Z
+ax version v0.4.0-rc.2 (API v1alpha1)
+ax-studio v0.4.0-rc.2
+# exit: 0
+
+$ kubectl config current-context; kubectl get nodes
+# 2026-12-22T23:31:58Z
+kind-abox
+NAME                 STATUS   ROLES           AGE   VERSION
+abox-control-plane   Ready    control-plane   30m   v1.37.0
+abox-worker          Ready    <none>          30m   v1.37.0
+abox-worker2         Ready    <none>          30m   v1.37.0
+# exit: 0
+
+$ kubectl api-resources --no-headers | grep -E 'ax\.io|ate\.dev'
+# 2026-12-22T23:31:59Z
+csidriverconfigs                    csidriverconfig   ate.dev/v1                             false   CSIDriverConfig
+sandboxconfigs                      sandboxconfig     ate.dev/v1                             false   SandboxConfig
+workerpools                         workerpool        ate.dev/v1                             true    WorkerPool
+# exit: 0
+
+$ kubectl api-resources --api-group=ax.io --no-headers | wc -l
+# 2026-12-22T23:31:59Z
+0
+# exit: 0
+
+$ kubectl get crd -o name | grep -E 'ax\.io|ate\.dev'
+# 2026-12-22T23:31:59Z
+customresourcedefinition.apiextensions.k8s.io/csidriverconfigs.ate.dev
+customresourcedefinition.apiextensions.k8s.io/sandboxconfigs.ate.dev
+customresourcedefinition.apiextensions.k8s.io/workerpools.ate.dev
+# exit: 0
+
+$ kubectl get workerpools -A
+# 2026-12-22T23:31:59Z
+NAMESPACE   NAME             DESIRED   REPLICAS   READY   SANDBOXCONFIG    RESOLVED   AGE
+default     ax-pool          2         2          2       gvisor-default   True       28m
+kagent      kagent-default   1         1          1       gvisor-default   True       25m
+# exit: 0
+
+$ kubectl get sandboxconfigs,csidriverconfigs -A
+# 2026-12-22T23:31:59Z
+NAME                                   CLASS    DEFAULT   AGE
+sandboxconfig.ate.dev/gvisor-default   gvisor   v7        27m
+# exit: 0
+
+$ kubectl -n ax-system get deploy,sts,pods -o wide
+# 2026-12-22T23:31:59Z
+NAME                        READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                                                SELECTOR
+deployment.apps/ax-server   1/1     1            1           28m   ax-server    ghcr.io/google/ax/ax-server@sha256:0f2e31a9c6e143df613dd7cb03460b8ea48169305268022f92a96503894aefbd   app.kubernetes.io/name=ax-server
+
+NAME                           READY   AGE   CONTAINERS   IMAGES
+statefulset.apps/ax-postgres   1/1     28m   postgres     postgres:17-alpine
+
+NAME                            READY   STATUS    RESTARTS   AGE   IP           NODE           NOMINATED NODE   READINESS GATES
+pod/ax-postgres-0               1/1     Running   0          28m   10.244.2.7   abox-worker2   <none>           <none>
+pod/ax-server-89d994bf9-ptb6z   1/1     Running   0          28m   10.244.1.9   abox-worker    <none>           <none>
+# exit: 0
+
+$ for k in tasks workspaces gateways models; do echo "--- $k"; ax --context kind-abox get $k; done
+# 2026-12-22T23:32:00Z
+--- tasks
+NAME       ATESPACE   STATE     ACTOR      AGE
+alwayson   default    Running   alwayson   22m
+--- workspaces
+NAME      ATESPACE   PHASE   GIT-REPOS   MCP-SERVERS
+lab4-ws   default    Ready   0           0
+--- gateways
+NAME       ATESPACE   EGRESS-RULES
+alwayson   default    4
+--- models
+NAME          ATESPACE   PROVIDER   MODEL
+lab4-gemini   default    google     gemini-3-flash-preview
+# exit: 0
+
+$ git -C .work/ax describe --tags; git -C .work/ax rev-parse HEAD; grep -n -E 'CRDs|PostgreSQL holds resources' .work/ax/DESIGN.md | cut -c1-330
+# 2026-12-22T23:32:00Z
+v0.4.0-rc.2
+f4fe6429d4c07442cfefda27ce0d1d9f9aed5868
+5:Storing millions of short-lived tasks as Kubernetes CRDs pushes etcd past its comfort zone (single-digit GB storage limits, write-rate bottlenecks, control plane degradation). AX stores its state in PostgreSQL and reconciles directly with Agent Substrate under fine-grained distributed locks.
+7:PostgreSQL holds resources as protojson documents alongside the leases that back AX's distributed locks. Lock waiters poll; nothing depends on `LISTEN/NOTIFY`, so any connection pooler works. `ax-server` creates any missing tables when it starts; there are no versioned migrations yet. The bundled manifest runs a single-instanc
+# exit: 0
+
+$ kubectl -n ax-system get deploy ax-server -o jsonpath='{.spec.template.spec.containers[*].image}{"\n"}'
+# 2026-12-22T23:32:00Z
+ghcr.io/google/ax/ax-server@sha256:0f2e31a9c6e143df613dd7cb03460b8ea48169305268022f92a96503894aefbd
+# exit: 0
+

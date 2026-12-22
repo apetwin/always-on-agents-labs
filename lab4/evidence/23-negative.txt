@@ -1,0 +1,117 @@
+$ kubectl get task.ax.io -A
+# 2026-12-22T23:33:03Z
+error: the server doesn't have a resource type "task" in group "ax.io"
+# exit: 1
+
+$ kubectl get tasks.ax.io/simple-task -n default; kubectl explain task.ax.io
+# 2026-12-22T23:33:03Z
+error: the server doesn't have a resource type "tasks" in group "ax.io"
+the server doesn't have a resource type "task"
+# exit: 1
+
+$ kubectl get actors.ate.dev -A
+# 2026-12-22T23:33:03Z
+error: the server doesn't have a resource type "actors" in group "ate.dev"
+# exit: 1
+
+$ ax --context kind-abox describe task simple-task
+# 2026-12-22T23:33:03Z
+Error: getting task "simple-task": rpc error: code = NotFound desc = task "simple-task" not found in atespace "default"
+# exit: 1
+
+$ ax --context kind-abox describe task simple-task | grep -E "^(Name|State):|Ready"; timeout 60 ax --context kind-abox ssh simple-task -- true
+# 2026-12-22T23:33:03Z
+Name:         simple-task
+State:        Suspended
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           False   Suspended      Actor is suspended
+Error: task "simple-task" is in state "Suspended" (must be Running to ssh)
+# exit: 1
+
+$ sed 's/name: simple-task/name: simple-task-tag/; s/@sha256:[0-9a-f]*/:v0.4.0-rc.2/' lab4/src/simple-task.yaml > .work/logs/tag-task.yaml; grep image: .work/logs/tag-task.yaml; ax --context kind-abox apply -f .work/logs/tag-task.yaml; echo "apply exit: $?"; ax --context kind-abox get tasks
+# 2026-12-22T23:33:03Z
+    image: "ghcr.io/google/ax/ax-runner:v0.4.0-rc.2"
+Error: applying document 1: rpc error: code = Internal desc = provisioning task on substrate: ensuring actor template: creating actor template default/ax-b99dcfb61a557a99: rpc error: code = InvalidArgument desc = actor_template.containers[0].image: Invalid value: "ghcr.io/google/ax/ax-runner:v0.4.0-rc.2": must be pinned by digest (changing the image invalidates snapshots)
+apply exit: 1
+NAME          ATESPACE   STATE       ACTOR         AGE
+simple-task   default    Suspended   simple-task   0s
+alwayson      default    Running     alwayson      23m
+# exit: 0
+
+$ ax --context kind-abox describe task simple-task
+# 2026-12-22T23:33:12Z
+Error: getting task "simple-task": rpc error: code = NotFound desc = task "simple-task" not found in atespace "default"
+# exit: 1
+
+$ ax --context kind-abox resume task simple-task
+# 2026-12-22T23:33:12Z
+Error: resuming task: rpc error: code = NotFound desc = task "simple-task" not found in atespace "default"
+# exit: 1
+
+$ timeout 60 ax --context kind-abox ssh simple-task -- true
+# 2026-12-22T23:33:12Z
+Error: fetching task "simple-task": rpc error: code = NotFound desc = task "simple-task" not found in atespace "default"
+# exit: 1
+
+$ ax --context kind-abox get tasks; ax --context kind-abox describe task simple-task; ax --context kind-abox describe task simple-task-tag
+# 2026-12-22T23:36:38Z
+NAME       ATESPACE   STATE     ACTOR      AGE
+alwayson   default    Running   alwayson   27m
+Error: getting task "simple-task": rpc error: code = NotFound desc = task "simple-task" not found in atespace "default"
+Error: getting task "simple-task-tag": rpc error: code = NotFound desc = task "simple-task-tag" not found in atespace "default"
+# exit: 1
+
+$ kubectl ate get actor -A 2>/dev/null; kubectl ate get actor-template -a default 2>/dev/null; kubectl ate get worker 2>/dev/null
+# 2026-12-22T23:36:38Z
+ATESPACE   NAME       TEMPLATE                      STATE                 WORKER POD                               WORKER IPS    VERSION   AGE
+default    alwayson   default/ax-fdba8ef213f2bdb2   ACTOR_STATE_RUNNING   kagent/kagent-default-7965d96fb5-qr5jp   10.244.2.19   3         27m
+ATESPACE   NAME                  GOLDEN TAG                             ERROR   AGE
+default    ax-20fefbd79b36d492   6a0f8e2d-e46a-4e49-85e5-5732d9a79e88           10m
+default    ax-fdba8ef213f2bdb2   00147318-a912-45de-8683-22052861bea8           29m
+NAME                                   POOL             STATE                 ACTORS   CPU(MILLICORES)   MEMORY             POD                                      AGE
+5ab2243b-b0fb-42ac-8f0b-4d5dae50d987   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-62s4c          29m
+820cfa05-ea72-40f3-97bf-b6f6465539ee   ax-pool          WORKER_STATE_ACTIVE   0/1000   0/2000            0/6080Mi           default/ax-pool-6686f859f-pgvn6          29m
+c1295fd3-f40e-4f58-aeb1-515b3f853be3   kagent-default   WORKER_STATE_ACTIVE   1/1000   500/4000          768Mi/16311864Ki   kagent/kagent-default-7965d96fb5-qr5jp   30m
+# exit: 0
+
+$ for k in workspaces models gateways; do ax --context kind-abox get $k; done
+# 2026-12-22T23:36:38Z
+NAME      ATESPACE   PHASE   GIT-REPOS   MCP-SERVERS
+lab4-ws   default    Ready   0           0
+NAME          ATESPACE   PROVIDER   MODEL
+lab4-gemini   default    google     gemini-3-flash-preview
+NAME       ATESPACE   EGRESS-RULES
+alwayson   default    4
+# exit: 0
+
+$ ax --context kind-abox describe task alwayson | grep -v ^Commands
+# 2026-12-22T23:36:38Z
+Name:         alwayson
+Atespace:     default
+UID:          a3108e4c-d272-4118-b2b2-1394fac21211
+State:        Running
+Actor:        alwayson
+Actor UID:    8a07b8ef-4cdf-42aa-89a7-44b0f8350c5f
+Template:     default/ax-fdba8ef213f2bdb2
+Attempt:      1
+Session ID:   a3108e4c-d272-4118-b2b2-1394fac21211
+Gateway:      alwayson
+Image:        ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04
+Resources:    cpu=500m memory=768Mi
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+# exit: 0
+
+$ timeout 60 kubectl ate logs actor alwayson -a default --source containers 2>/dev/null | sed 's/^[^{]*//' | grep -E 'mcp server (connect|disconnect)' | jq -r '"\(.time) \(.server): \(.message): \(.tools|length) tools \(.error//"")"'
+# 2026-12-22T23:36:38Z
+2026-12-22T23:07:25Z xray: mcp server connect failed: 0 tools calling "initialize": sending "initialize": Unauthorized
+2026-12-22T23:07:25Z k8s: mcp server connected: 15 tools 
+2026-12-22T23:07:26Z gh: mcp server connected: 27 tools 
+2026-12-22T23:09:31Z xray: mcp server connected: 12 tools 
+2026-12-22T23:09:31Z k8s: mcp server connected: 15 tools 
+2026-12-22T23:09:32Z gh: mcp server connected: 27 tools 
+# exit: 0
+

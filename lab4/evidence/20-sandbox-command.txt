@@ -1,0 +1,139 @@
+$ diff <(grep -v '^#' .work/ax/examples/simple.yaml) <(grep -v '^#' lab4/src/simple-task.yaml)
+# 2026-12-22T23:32:49Z
+1d0
+< 
+9c8
+<     image: "gcr.io/ax-substrate/ate-images/ax-task-runner@sha256:3a0dea6ad8b55278685db58aca6e37dc4ba04056831d45bef3aaeafdca43cac6"
+---
+>     image: "ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947"
+# exit: 1
+
+$ git -C .work/ax describe --tags; git -C .work/ax status --short -- examples | wc -l; sed -n '84,92p' .work/ax/docs/runner.md
+# 2026-12-22T23:32:49Z
+v0.4.0-rc.2
+0
+If the runner behavior is fine and you only need different tools in the sandbox, build on top of the default image and keep its entrypoint:
+
+The image below is private. Build and push your own runner from the same AX
+checkout as the CLI and control plane, then replace `FROM` with its digest
+reference. The [installation guide](installation.md) shows the build steps for
+its pinned baseline.
+
+```dockerfile
+# Replace this with the digest of the runner built from the same AX checkout.
+# exit: 0
+
+$ curl -sS -o /dev/null -w "gcr.io token endpoint, anonymous: HTTP %{http_code}\n" "https://gcr.io/v2/token?service=gcr.io&scope=repository:ax-substrate/ate-images/ax-task-runner:pull"; T=$(curl -sS "https://gcr.io/v2/token?service=gcr.io&scope=repository:ax-substrate/ate-images/ax-task-runner:pull" | jq -r ".token // empty"); curl -sS -o /dev/null -w "gcr.io manifest of the documented image, anonymous: HTTP %{http_code}\n" ${T:+-H "Authorization: Bearer $T"} -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json" https://gcr.io/v2/ax-substrate/ate-images/ax-task-runner/manifests/sha256:3a0dea6ad8b55278685db58aca6e37dc4ba04056831d45bef3aaeafdca43cac6
+# 2026-12-22T23:32:49Z
+gcr.io token endpoint, anonymous: HTTP 403
+gcr.io manifest of the documented image, anonymous: HTTP 401
+# exit: 0
+
+$ T=$(curl -sS "https://ghcr.io/token?service=ghcr.io&scope=repository:google/ax/ax-runner:pull" | jq -r ".token // empty"); curl -sS -o /dev/null -w "ghcr.io manifest of the used image, anonymous: HTTP %{http_code}\n" ${T:+-H "Authorization: Bearer $T"} -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json" https://ghcr.io/v2/google/ax/ax-runner/manifests/sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947
+# 2026-12-22T23:32:51Z
+ghcr.io manifest of the used image, anonymous: HTTP 200
+# exit: 0
+
+$ curl -sS https://api.github.com/repos/google/ax/releases/tags/v0.4.0-rc.2 | jq -r ".tag_name, .published_at, (.body | split(\"\n\")[] | select(test(\"ax-runner\")))"
+# 2026-12-22T23:32:52Z
+v0.4.0-rc.2
+2026-11-25T19:55:02Z
+| ax-runner (for `spec.profile.image`) | `ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947` |
+| ax-runner-volume (mounted into every task by this release's ax-server.yaml) | `ghcr.io/google/ax/ax-runner-volume@sha256:a85dc4ac3e4b060d9157e3f80c01463544e79a0e92106bacad1e4f3f3cf5e4d5` |
+* release: publish ax-runner-volume, with a switch to mount it by default by @MushuEE in https://github.com/google/ax/pull/626
+* all: rename ax-task-runner to ax-runner by @rakyll in https://github.com/google/ax/pull/677
+* hack: use the ax-runner image in the local install smoke test by @aojea in https://github.com/google/ax/pull/682
+# exit: 0
+
+$ ax --context kind-abox apply -f lab4/src/simple-task.yaml
+# 2026-12-22T23:33:03Z
+task.ax.io/simple-task created
+# exit: 0
+
+$ ax --context kind-abox get tasks
+# 2026-12-22T23:33:03Z
+NAME          ATESPACE   STATE       ACTOR         AGE
+simple-task   default    Suspended   simple-task   0s
+alwayson      default    Running     alwayson      23m
+# exit: 0
+
+$ ax --context kind-abox resume task simple-task
+# 2026-12-22T23:33:04Z
+task.ax.io/simple-task resumed
+# exit: 0
+
+$ ax --context kind-abox ssh simple-task -- sh -c 'echo "hello from $(hostname)"; id; uname -a; head -2 /etc/os-release; ls -la /workspace; echo $((6*7))'
+# 2026-12-22T23:33:04Z
+hello from actor
+uid=0(root) gid=0(root) groups=0(root)
+Linux actor 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+total 0
+drwxrwxrwx 3 1000 1000  60 Dec 22 23:33 .
+drwxr-xr-x 1 root root 120 Dec 22 23:33 ..
+drwxr-xr-x 2 1000 1000  60 Dec 22 23:33 .ax
+42
+# exit: 0
+
+$ ax --context kind-abox ssh simple-task -- sh -c "exit 7"
+# 2026-12-22T23:33:05Z
+# exit: 7
+
+$ ax --context kind-abox describe task simple-task
+# 2026-12-22T23:33:05Z
+Name:         simple-task
+Atespace:     default
+UID:          2bf6fe28-fbbe-4249-a482-2aeb31b14be2
+State:        Running
+Actor:        simple-task
+Actor UID:    f6fe81e9-843d-444a-9a26-fcef66ea153e
+Template:     default/ax-20fefbd79b36d492
+Attempt:      1
+Session ID:   2bf6fe28-fbbe-4249-a482-2aeb31b14be2
+Image:        ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947
+Commands:     [sh -c echo $ENVIRONMENT]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+# exit: 0
+
+$ kubectl ate logs actor simple-task -a default --source containers 2>/dev/null | tail -20
+# 2026-12-22T23:33:05Z
+{"time":"2026-12-22T23:33:04.251642692Z","message":"W1222 23:33:04.251327     364 container.go:2097] gVisor startup is slower if `--root` (or `--shared-root`) is not reused across multiple sandboxes. You can speed up sandbox startup by setting `--shared-root` to a shared system-wide directory so that the null gofer network namespace is reused across sandboxes."}
+{"time":"2026-12-22T23:33:04.251666726Z","message":"I1222 23:33:04.251363     364 namespace.go:201] Mapping host uid 0 to container uid 0 (size=4294967295)"}
+{"time":"2026-12-22T23:33:04.251729203Z","message":"I1222 23:33:04.251373     364 namespace.go:209] Mapping host gid 0 to container gid 0 (size=4294967295)"}
+{"time":"2026-12-22T23:33:04.251795316Z","message":"I1222 23:33:04.251400     364 container.go:2024] Starting gofer with command: [runsc-gofer --allow-suid=true --allow-connected-on-save=true --root=/var/lib/ate/actors/f6fe81e9-843d-444a-9a26-fcef66ea153e/runsc-state --log-format=json --host-settings=ignore --enable-core-tags=true --alsologtostderr=true gofer --bundle /var/lib/ate/actors/f6fe81e9-843d-444a-9a26-fcef66ea153e/bundles/guest --gofer-mount-confs=lisafs:self,none:self,lisafs:none,lisafs:none --spec-fd=3 --mounts-fd=4 --io-fds=5 --io-fds=6 --io-fds=7 --sync-chroot-fd=8 guest]"}
+{"time":"2026-12-22T23:33:04.253215822Z","message":"I1222 23:33:04.253137     364 container.go:2033] Gofer started, PID: 372"}
+{"time":"2026-12-22T23:33:04.253544677Z","message":"I1222 23:33:04.253275     364 container.go:2047] Pinned null network namespace at \"/var/lib/ate/actors/f6fe81e9-843d-444a-9a26-fcef66ea153e/runsc-state/null-netns\""}
+{"time":"2026-12-22T23:33:04.287858841Z","message":"I1222 23:33:04.287427     364 cpulimits.go:159] [Lifecycle CPU] Applied application CPU limit: quota=100000 period=100000"}
+{"time":"2026-12-22T23:33:04.290807576Z","message":"I1222 23:33:04.290406     364 cli.go:323] Exiting with status: 0"}
+{"time":"2026-12-22T23:33:04.327212157Z","message":"time=2026-12-22T23:33:04.326Z level=INFO msg=\"initializing AX task runner; waiting for work from ax-server\" port=80"}
+{"time":"2026-12-22T23:33:04.32746463Z","message":"time=2026-12-22T23:33:04.327Z level=INFO msg=\"guest services disabled; set spec.debug: true on the Task to enable ax ssh\""}
+{"time":"2026-12-22T23:33:04.329811214Z","message":"time=2026-12-22T23:33:04.329Z level=INFO msg=\"probe and guest server started\" addr=[::]:80"}
+{"time":"2026-12-22T23:33:04.330094064Z","message":"time=2026-12-22T23:33:04.330Z level=INFO msg=\"metadata server started\" addr=127.0.0.1:8099"}
+{"time":"2026-12-22T23:33:04.362580366Z","message":"time=2026-12-22T23:33:04.362Z level=INFO msg=\"running pushed task\" task=simple-task"}
+{"time":"2026-12-22T23:33:04.364688451Z","message":"time=2026-12-22T23:33:04.364Z level=INFO msg=\"guest services enabled (spec.debug is true)\""}
+{"time":"2026-12-22T23:33:04.364716934Z","message":"time=2026-12-22T23:33:04.364Z level=INFO msg=\"executing workspace maiden run setup\" path=/workspace"}
+{"time":"2026-12-22T23:33:04.366032146Z","message":"time=2026-12-22T23:33:04.365Z level=INFO msg=\"maiden run workspace setup completed successfully\" path=/workspace"}
+{"time":"2026-12-22T23:33:04.374197643Z","message":"time=2026-12-22T23:33:04.374Z level=INFO msg=\"started task command\" pid=9 command=\"[sh -c echo $ENVIRONMENT]\""}
+{"time":"2026-12-22T23:33:04.374877651Z","message":"time=2026-12-22T23:33:04.374Z level=INFO msg=\"workspace maiden run setup marked ready\" path=/workspace"}
+{"time":"2026-12-22T23:33:04.381803715Z","message":"test"}
+{"time":"2026-12-22T23:33:04.382964359Z","message":"time=2026-12-22T23:33:04.382Z level=INFO msg=\"task command completed successfully\" pid=9"}
+# exit: 0
+
+$ ax --context kind-abox delete task simple-task
+# 2026-12-22T23:33:11Z
+task.ax.io/simple-task deleted
+# exit: 0
+
+$ ax --context kind-abox get tasks; kubectl ate get actor -a default 2>/dev/null
+# 2026-12-22T23:33:11Z
+NAME       ATESPACE   STATE     ACTOR      AGE
+alwayson   default    Running   alwayson   23m
+ATESPACE   NAME       TEMPLATE                      STATE                 WORKER POD                               WORKER IPS    VERSION   AGE
+default    alwayson   default/ax-fdba8ef213f2bdb2   ACTOR_STATE_RUNNING   kagent/kagent-default-7965d96fb5-qr5jp   10.244.2.19   3         23m
+# exit: 0
+
