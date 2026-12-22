@@ -1,0 +1,12 @@
+.work/
+.env
+.env.*
+!.env.example
+*.kubeconfig
+kubeconfig
+*.pem
+*.key
+*.tfstate
+*.tfstate.*
+bin/
+.DS_Store
