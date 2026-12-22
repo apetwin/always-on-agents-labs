@@ -1,0 +1,219 @@
+# T=lab3-12222216
+# --- before ---
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/xray-admin.token tools/call '{"name":"tenant_list","arguments":{}}'
+# 2026-12-22T22:16:58Z
+POST /mcp/admin initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"tenant_list","arguments":{}}}
+POST /mcp/admin tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "count": 1,
+          "tenants": [
+            {
+              "key": "alwayson",
+              "name": "alwayson agent memory",
+              "created_at": "2026-12-22T21:16:54.937190549Z"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/xray-admin.token tools/call '{"name":"agent_list","arguments":{}}'
+# 2026-12-22T22:16:58Z
+POST /mcp/admin initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"agent_list","arguments":{}}}
+POST /mcp/admin tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "agents": [
+            {
+              "admin": true,
+              "created_at": "2026-12-22T21:10:14.306212155Z",
+              "expired": false,
+              "expires_at": "2027-03-22T21:10:14Z",
+              "name": "admin",
+              "tenants": [
+                "*"
+              ]
+            },
+            {
+              "admin": false,
+              "created_at": "2026-12-22T21:16:56.932831876Z",
+              "expired": false,
+              "expires_at": "2027-03-22T21:16:56Z",
+              "name": "alwayson",
+              "tenants": [
+                "alwayson"
+              ]
+            }
+          ],
+          "count": 2
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+# --- the two calls ---
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/xray-admin.token tools/call "$(jq -cn --arg t "$T" '{name:"tenant_create",arguments:{tenant:$t}}')"
+# 2026-12-22T22:16:58Z
+POST /mcp/admin initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"tenant_create","arguments":{"tenant":"lab3-12222216"}}}
+POST /mcp/admin tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "created": {
+            "key": "lab3-12222216",
+            "created_at": "2026-12-22T22:16:59.224493913Z"
+          },
+          "endpoint": "/mcp/t/lab3-12222216"
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh --save-token .work/secrets/mcp-xray-b.token /mcp/admin .work/secrets/xray-admin.token tools/call "$(jq -cn --arg t "$T" '{name:"agent_create",arguments:{agent:$t,tenants:$t}}')"
+# 2026-12-22T22:16:59Z
+POST /mcp/admin initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"agent_create","arguments":{"agent":"lab3-12222216","tenants":"lab3-12222216"}}}
+POST /mcp/admin tools/call -> HTTP 200
+token written to .work/secrets/mcp-xray-b.token (48 bytes, value not shown)
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "agent": "lab3-12222216",
+          "expires": "2027-03-22T22:16:59Z",
+          "note": "shown once; X-Ray keeps only its hash",
+          "token": "<redacted>"
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+# --- after ---
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/xray-admin.token tools/call '{"name":"tenant_list","arguments":{}}'
+# 2026-12-22T22:16:59Z
+POST /mcp/admin initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"tenant_list","arguments":{}}}
+POST /mcp/admin tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "count": 2,
+          "tenants": [
+            {
+              "key": "alwayson",
+              "name": "alwayson agent memory",
+              "created_at": "2026-12-22T21:16:54.937190549Z"
+            },
+            {
+              "key": "lab3-12222216",
+              "created_at": "2026-12-22T22:16:59.224493913Z"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/xray-admin.token tools/call '{"name":"agent_list","arguments":{}}'
+# 2026-12-22T22:16:59Z
+POST /mcp/admin initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"agent_list","arguments":{}}}
+POST /mcp/admin tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "agents": [
+            {
+              "admin": true,
+              "created_at": "2026-12-22T21:10:14.306212155Z",
+              "expired": false,
+              "expires_at": "2027-03-22T21:10:14Z",
+              "name": "admin",
+              "tenants": [
+                "*"
+              ]
+            },
+            {
+              "admin": false,
+              "created_at": "2026-12-22T21:16:56.932831876Z",
+              "expired": false,
+              "expires_at": "2027-03-22T21:16:56Z",
+              "name": "alwayson",
+              "tenants": [
+                "alwayson"
+              ]
+            },
+            {
+              "admin": false,
+              "created_at": "2026-12-22T22:16:59.516406353Z",
+              "expired": false,
+              "expires_at": "2027-03-22T22:16:59Z",
+              "name": "lab3-12222216",
+              "tenants": [
+                "lab3-12222216"
+              ]
+            }
+          ],
+          "count": 3
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ stat -c '%a %n' .work/secrets .work/secrets/xray-admin.token .work/secrets/mcp-xray.token .work/secrets/mcp-xray-b.token; git check-ignore .work/secrets/mcp-xray-b.token
+# 2026-12-22T22:17:00Z
+700 .work/secrets
+600 .work/secrets/xray-admin.token
+600 .work/secrets/mcp-xray.token
+600 .work/secrets/mcp-xray-b.token
+.work/secrets/mcp-xray-b.token
+# exit: 0
+

@@ -1,0 +1,301 @@
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/xray-admin.token tools/list
+# 2026-12-22T22:16:50Z
+POST /mcp/admin initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+POST /mcp/admin tools/list -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "tools": [
+      {
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": true
+        },
+        "description": "Create an agent and return its bearer token, shown once and never again. The agent may use the tenants listed (they must exist; * means all). Give the token to the agent as 'Authorization: Bearer <token>' on /mcp/t/<tenant>.",
+        "inputSchema": {
+          "properties": {
+            "admin": {
+              "description": "Let this agent use the admin endpoint too (default false)",
+              "type": "boolean"
+            },
+            "agent": {
+              "description": "The agent name, e.g. antigravity",
+              "type": "string"
+            },
+            "tenants": {
+              "description": "Comma-separated tenant keys, or *",
+              "type": "string"
+            },
+            "ttl": {
+              "description": "How long the token lasts: 30d, 24h, 90m, or never. Empty uses the server's default.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "agent",
+            "tenants"
+          ],
+          "type": "object"
+        },
+        "name": "agent_create"
+      },
+      {
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": true
+        },
+        "description": "Delete an agent; its token stops working at once. The last admin cannot be deleted.",
+        "inputSchema": {
+          "properties": {
+            "agent": {
+              "description": "The agent name",
+              "type": "string"
+            }
+          },
+          "required": [
+            "agent"
+          ],
+          "type": "object"
+        },
+        "name": "agent_delete"
+      },
+      {
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": true
+        },
+        "description": "Let an agent use a tenant.",
+        "inputSchema": {
+          "properties": {
+            "agent": {
+              "description": "The agent name",
+              "type": "string"
+            },
+            "tenant": {
+              "description": "The tenant key (it must exist)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "agent",
+            "tenant"
+          ],
+          "type": "object"
+        },
+        "name": "agent_grant"
+      },
+      {
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "List the agents: name, the tenants each may use, whether it is an admin, when it was created, and when its token expires (expires_at, \"never\" when it does not; expired is true once it has). Tokens are never shown.",
+        "inputSchema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "agent_list"
+      },
+      {
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": true
+        },
+        "description": "Stop an agent using a tenant. It takes effect on the agent's next request.",
+        "inputSchema": {
+          "properties": {
+            "agent": {
+              "description": "The agent name",
+              "type": "string"
+            },
+            "tenant": {
+              "description": "The tenant key",
+              "type": "string"
+            }
+          },
+          "required": [
+            "agent",
+            "tenant"
+          ],
+          "type": "object"
+        },
+        "name": "agent_revoke_grant"
+      },
+      {
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": true
+        },
+        "description": "Give an agent a new token; the old one stops working at once. The new token is shown once.",
+        "inputSchema": {
+          "properties": {
+            "agent": {
+              "description": "The agent name",
+              "type": "string"
+            },
+            "ttl": {
+              "description": "How long the new token lasts: 30d, 24h, 90m, or never. Empty uses the server's default.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "agent"
+          ],
+          "type": "object"
+        },
+        "name": "agent_rotate"
+      },
+      {
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": true
+        },
+        "description": "Change when an agent's current token expires, without changing the token: 30d, 24h or 90m from now, or never. To end a token now, delete the agent or rotate it.",
+        "inputSchema": {
+          "properties": {
+            "agent": {
+              "description": "The agent name",
+              "type": "string"
+            },
+            "ttl": {
+              "description": "30d, 24h, 90m, or never",
+              "type": "string"
+            }
+          },
+          "required": [
+            "agent",
+            "ttl"
+          ],
+          "type": "object"
+        },
+        "name": "agent_set_ttl"
+      },
+      {
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": true
+        },
+        "description": "Create a tenant: an isolated memory, reached at /mcp/t/<tenant> by the agents granted it. The key is lowercase letters, digits, '.', '_' and '-'. It takes effect at once; nothing restarts.",
+        "inputSchema": {
+          "properties": {
+            "flush_dir": {
+              "description": "Optional absolute path of the folder holding Claude Code's project directories; the tenant's memories are then written there as Markdown files and read back. Leave empty for a tenant that has no files (a server in a cluster).",
+              "type": "string"
+            },
+            "name": {
+              "description": "A display name",
+              "type": "string"
+            },
+            "tenant": {
+              "description": "The tenant key, e.g. acme",
+              "type": "string"
+            }
+          },
+          "required": [
+            "tenant"
+          ],
+          "type": "object"
+        },
+        "name": "tenant_create"
+      },
+      {
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": true
+        },
+        "description": "Delete a tenant: its grants and its memory map are removed. The Markdown files already written to its flush_dir are not touched. This cannot be undone; confirm must repeat the tenant key.",
+        "inputSchema": {
+          "properties": {
+            "confirm": {
+              "description": "The same tenant key, to confirm",
+              "type": "string"
+            },
+            "tenant": {
+              "description": "The tenant key",
+              "type": "string"
+            }
+          },
+          "required": [
+            "tenant",
+            "confirm"
+          ],
+          "type": "object"
+        },
+        "name": "tenant_delete"
+      },
+      {
+        "annotations": {
+          "readOnlyHint": true
+        },
+        "description": "List the tenants: key, name, the directory its memories are written to (flush_dir, empty when none) and when it was created.",
+        "inputSchema": {
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "tenant_list"
+      },
+      {
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": true,
+          "idempotentHint": false,
+          "openWorldHint": true
+        },
+        "description": "Set, or clear with an empty value, the folder a tenant's memories are written to as Markdown files.",
+        "inputSchema": {
+          "properties": {
+            "flush_dir": {
+              "description": "Absolute path, or empty to stop writing files",
+              "type": "string"
+            },
+            "tenant": {
+              "description": "The tenant key",
+              "type": "string"
+            }
+          },
+          "required": [
+            "tenant"
+          ],
+          "type": "object"
+        },
+        "name": "tenant_set_flush_dir"
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/xray-admin.token tools/list | sed -n '/^{/,$p' | jq -r '.result.tools[].name'
+# 2026-12-22T22:16:51Z
+agent_create
+agent_delete
+agent_grant
+agent_list
+agent_revoke_grant
+agent_rotate
+agent_set_ttl
+tenant_create
+tenant_delete
+tenant_list
+tenant_set_flush_dir
+# exit: 0
+

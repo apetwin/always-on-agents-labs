@@ -1,0 +1,53 @@
+# --- no token: expected HTTP 401, exit 22 ---
+$ bash lab2/src/xray-mcp.sh /mcp/admin - tools/list
+# 2026-12-22T22:17:11Z
+POST /mcp/admin initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson - tools/list
+# 2026-12-22T22:17:11Z
+POST /mcp/t/alwayson initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+# --- the same with their tokens: expected HTTP 200 ---
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/xray-admin.token tools/list | sed -n '1,3p'
+# 2026-12-22T22:17:11Z
+POST /mcp/admin initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+POST /mcp/admin tools/list -> HTTP 200
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/list | sed -n '1,3p'
+# 2026-12-22T22:17:11Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+POST /mcp/t/alwayson tools/list -> HTTP 200
+# exit: 0
+
+# --- no token and no initialize step first; also a made-up token ---
+$ kubectl -n xray port-forward svc/xray 18085:80 >/dev/null 2>&1 & p=$!; sleep 3
+for path in /mcp/admin /mcp/t/alwayson /mcp; do
+  for h in "X-None: 1" "Authorization: Bearer not-a-token"; do
+    printf "%-16s %-34s " "$path" "[$h]"
+    curl -sS --max-time 20 -w " -> HTTP %{http_code}\n" -H "$h" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" --data "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"recall\",\"arguments\":{}}}" "http://127.0.0.1:18085$path" | head -c 400
+  done
+done; kill $p
+# 2026-12-22T22:17:12Z
+/mcp/admin       [X-None: 1]                        unauthorized
+ -> HTTP 401
+/mcp/admin       [Authorization: Bearer not-a-token] unauthorized
+ -> HTTP 401
+/mcp/t/alwayson  [X-None: 1]                        unauthorized
+ -> HTTP 401
+/mcp/t/alwayson  [Authorization: Bearer not-a-token] unauthorized
+ -> HTTP 401
+/mcp             [X-None: 1]                        unauthorized
+ -> HTTP 401
+/mcp             [Authorization: Bearer not-a-token] unauthorized
+ -> HTTP 401
+# exit: 0
+

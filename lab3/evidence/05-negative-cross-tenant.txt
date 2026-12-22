@@ -1,0 +1,461 @@
+# T=lab3-12222216 MA=osprey-221729 (stored in alwayson) MB=walrus-221729 (stored in lab3-12222216)
+# --- token on the wrong endpoint: expected HTTP 401, exit 22 ---
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray-b.token tools/list
+# 2026-12-22T22:17:29Z
+POST /mcp/t/alwayson initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray.token tools/list
+# 2026-12-22T22:17:29Z
+POST /mcp/t/lab3-12222216 initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/mcp-xray.token tools/list
+# 2026-12-22T22:17:29Z
+POST /mcp/admin initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/mcp-xray-b.token tools/list
+# 2026-12-22T22:17:30Z
+POST /mcp/admin initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+# --- the right token on each endpoint: expected HTTP 200 ---
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/list | sed -n '1,3p'
+# 2026-12-22T22:17:30Z
+POST /mcp/t/lab3-12222216 initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+POST /mcp/t/lab3-12222216 tools/list -> HTTP 200
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/list | sed -n '1,3p'
+# 2026-12-22T22:17:30Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}
+POST /mcp/t/alwayson tools/list -> HTTP 200
+# exit: 0
+
+# --- one marker note in each tenant ---
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call "$(jq -cn --arg m "$MA" '{name:"remember",arguments:{text:("lab3 isolation marker "+$m),title:"lab3-isolation-a",ttl:"1h"}}')"
+# 2026-12-22T22:17:30Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"remember","arguments":{"text":"lab3 isolation marker osprey-221729","title":"lab3-isolation-a","ttl":"1h"}}}
+POST /mcp/t/alwayson tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "at": "2026-12-22T22:17:31Z",
+          "expires": "2026-12-22T23:17:31Z",
+          "map": "mem.alwayson",
+          "note": "read it back with recall (map mem.alwayson); forget qn=<qn> removes it early",
+          "notes": 4,
+          "qn": "mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a"
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/call "$(jq -cn --arg m "$MB" '{name:"remember",arguments:{text:("lab3 isolation marker "+$m),title:"lab3-isolation-b",ttl:"1h"}}')"
+# 2026-12-22T22:17:31Z
+POST /mcp/t/lab3-12222216 initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"remember","arguments":{"text":"lab3 isolation marker walrus-221729","title":"lab3-isolation-b","ttl":"1h"}}}
+POST /mcp/t/lab3-12222216 tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "at": "2026-12-22T22:17:31Z",
+          "expires": "2026-12-22T23:17:31Z",
+          "map": "mem.lab3-12222216",
+          "note": "read it back with recall (map mem.lab3-12222216); forget qn=<qn> removes it early",
+          "notes": 1,
+          "qn": "mem.lab3-12222216//memory/20261222T221731.655Z-lab3-isolation-b.md::20261222T221731.655Z-lab3-isolation-b"
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+# --- recall each marker in each tenant (isError, then title and text of every note returned) ---
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call "$(jq -cn --arg m "$MA" '{name:"recall",arguments:{query:("isolation marker "+$m),limit:20}}')" | sed -n '/^{/,$p' | jq -c '.result.isError, (.result.content[0].text | if type=="object" then (.notes[]? | {title,text}) else . end)'
+# 2026-12-22T22:17:31Z
+null
+{"title":"lab3-isolation-a","text":"lab3 isolation marker osprey-221729"}
+{"title":"lab3-heron-oncall","text":"lab3: the on-call engineer for project Heron in January 2027 is Oksana."}
+{"title":"usage gemini-3-flash-preview 2026-12-22","text":"{\"model\":\"gemini-3-flash-preview\",\"date\":\"2026-12-22\",\"all\":{\"requests\":47,\"errors\":1,\"input_tokens\":1500560,\"output_tokens\":3481,\"thinking_tokens\":11269,\"tokens\":1515310,\"voice_ns\":0,\"latency_ns\":104376979514},\"components\":{\"chat\":{\"requests\":47,\"errors\":1,\"input_tokens\":1500560,\"output_tokens\":3481,\"thinking_tokens\":11269,\"tokens\":1515310,\"voice_ns\":0,\"latency_ns\":104376979514}},\"hours\":{\"21\":{\"requests\":25,\"errors\":1,\"input_tokens\":999528,\"output_tokens\":1498,\"thinking_tokens\":6371,\"tokens\":1007397,\"voice_ns\":0,\"latency_ns\":59694538689},\"22\":{\"requests\":22,\"errors\":0,\"input_tokens\":501032,\"output_tokens\":1983,\"thinking_tokens\":4898,\"tokens\":507913,\"voice_ns\":0,\"latency_ns\":44682440825}}}"}
+{"title":"lab3-heron-db","text":"lab3: the staging database of project Heron runs on node pool blue."}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/call "$(jq -cn --arg m "$MA" '{name:"recall",arguments:{query:("isolation marker "+$m),limit:20}}')" | sed -n '/^{/,$p' | jq -c '.result.isError, (.result.content[0].text | if type=="object" then (.notes[]? | {title,text}) else . end)'
+# 2026-12-22T22:17:32Z
+null
+{"title":"lab3-isolation-b","text":"lab3 isolation marker walrus-221729"}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call "$(jq -cn --arg m "$MB" '{name:"recall",arguments:{query:("isolation marker "+$m),limit:20}}')" | sed -n '/^{/,$p' | jq -c '.result.isError, (.result.content[0].text | if type=="object" then (.notes[]? | {title,text}) else . end)'
+# 2026-12-22T22:17:32Z
+null
+{"title":"lab3-isolation-a","text":"lab3 isolation marker osprey-221729"}
+{"title":"lab3-heron-oncall","text":"lab3: the on-call engineer for project Heron in January 2027 is Oksana."}
+{"title":"lab3-heron-db","text":"lab3: the staging database of project Heron runs on node pool blue."}
+{"title":"usage gemini-3-flash-preview 2026-12-22","text":"{\"model\":\"gemini-3-flash-preview\",\"date\":\"2026-12-22\",\"all\":{\"requests\":47,\"errors\":1,\"input_tokens\":1500560,\"output_tokens\":3481,\"thinking_tokens\":11269,\"tokens\":1515310,\"voice_ns\":0,\"latency_ns\":104376979514},\"components\":{\"chat\":{\"requests\":47,\"errors\":1,\"input_tokens\":1500560,\"output_tokens\":3481,\"thinking_tokens\":11269,\"tokens\":1515310,\"voice_ns\":0,\"latency_ns\":104376979514}},\"hours\":{\"21\":{\"requests\":25,\"errors\":1,\"input_tokens\":999528,\"output_tokens\":1498,\"thinking_tokens\":6371,\"tokens\":1007397,\"voice_ns\":0,\"latency_ns\":59694538689},\"22\":{\"requests\":22,\"errors\":0,\"input_tokens\":501032,\"output_tokens\":1983,\"thinking_tokens\":4898,\"tokens\":507913,\"voice_ns\":0,\"latency_ns\":44682440825}}}"}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/call "$(jq -cn --arg m "$MB" '{name:"recall",arguments:{query:("isolation marker "+$m),limit:20}}')" | sed -n '/^{/,$p' | jq -c '.result.isError, (.result.content[0].text | if type=="object" then (.notes[]? | {title,text}) else . end)'
+# 2026-12-22T22:17:32Z
+null
+{"title":"lab3-isolation-b","text":"lab3 isolation marker walrus-221729"}
+# exit: 0
+
+# --- naming the other tenant's map in a graph tool ---
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/call '{"name":"search_graph","arguments":{"query":"isolation marker","map":"mem.alwayson","limit":20}}'
+# 2026-12-22T22:17:32Z
+POST /mcp/t/lab3-12222216 initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_graph","arguments":{"query":"isolation marker","map":"mem.alwayson","limit":20}}}
+POST /mcp/t/lab3-12222216 tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "count": 1,
+          "note": "map \"mem.lab3-12222216\" holds no Class/Config/Deployment/File/Func/Image/Manifest/Routine/Sequence/Table/Test/Trigger/Type/View node, so search_graph ranked all of its kinds (Memory=1). To read one set whole rather than the few the query ranked highest, pass kind=Memory; a selection returns every member, ordered by the query or by an attribute (order=<key>:desc), and reports its size as \"selected\".",
+          "query": "isolation marker",
+          "results": [
+            {
+              "file": "memory/20261222T221731.655Z-lab3-isolation-b.md",
+              "kind": "Memory",
+              "line": 0,
+              "preview": "lab3 isolation marker walrus-221729",
+              "qn": "mem.lab3-12222216//memory/20261222T221731.655Z-lab3-isolation-b.md::20261222T221731.655Z-lab3-isolation-b",
+              "repo": "mem.lab3-12222216",
+              "score": 0.7476143,
+              "title": "20261222T221731.655Z-lab3-isolation-b"
+            }
+          ],
+          "routedTo": [
+            "mem.lab3-12222216"
+          ]
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call "$(jq -cn --arg t "mem.$T" '{name:"search_graph",arguments:{query:"isolation marker",map:$t,limit:20}}')"
+# 2026-12-22T22:17:33Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_graph","arguments":{"query":"isolation marker","map":"mem.lab3-12222216","limit":20}}}
+POST /mcp/t/alwayson tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "count": 4,
+          "note": "map \"mem.alwayson\" holds no Class/Config/Deployment/File/Func/Image/Manifest/Routine/Sequence/Table/Test/Trigger/Type/View node, so search_graph ranked all of its kinds (Memory=4). To read one set whole rather than the few the query ranked highest, pass kind=Memory; a selection returns every member, ordered by the query or by an attribute (order=<key>:desc), and reports its size as \"selected\".",
+          "query": "isolation marker",
+          "results": [
+            {
+              "file": "memory/20261222T221731.222Z-lab3-isolation-a.md",
+              "kind": "Memory",
+              "line": 0,
+              "preview": "lab3 isolation marker osprey-221729",
+              "qn": "mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a",
+              "repo": "mem.alwayson",
+              "score": 0.7601073,
+              "title": "20261222T221731.222Z-lab3-isolation-a"
+            },
+            {
+              "file": "memory/20261222T221222.578Z-lab3-heron-oncall.md",
+              "kind": "Memory",
+              "line": 0,
+              "preview": "lab3: the on-call engineer for project Heron in January 2027 is Oksana.",
+              "qn": "mem.alwayson//memory/20261222T221222.578Z-lab3-heron-oncall.md::20261222T221222.578Z-lab3-heron-oncall",
+              "repo": "mem.alwayson",
+              "score": 0.42770582,
+              "title": "20261222T221222.578Z-lab3-heron-oncall"
+            },
+            {
+              "file": "memory/20261222T221216.957Z-lab3-heron-db.md",
+              "kind": "Memory",
+              "line": 0,
+              "preview": "lab3: the staging database of project Heron runs on node pool blue.",
+              "qn": "mem.alwayson//memory/20261222T221216.957Z-lab3-heron-db.md::20261222T221216.957Z-lab3-heron-db",
+              "repo": "mem.alwayson",
+              "score": 0.41154656,
+              "title": "20261222T221216.957Z-lab3-heron-db"
+            },
+            {
+              "file": "memory/20261222T221438.600Z-usage-gemini-3-flash-preview-2026-12-22.md",
+              "kind": "Memory",
+              "line": 0,
+              "preview": "{\"model\":\"gemini-3-flash-preview\",\"date\":\"2026-12-22\",\"all\":{\"requests\":47,\"errors\":1,\"input_tokens\":1500560,\"output_tokens\":3481,\"thinking_tokens\":11269,\"tokens\":1515310,\"voice_ns\":0,\"latency_ns\":104…",
+              "qn": "mem.alwayson//memory/20261222T221438.600Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T221438.600Z-usage-gemini-3-flash-preview-2026-12-22",
+              "repo": "mem.alwayson",
+              "score": 0.39232367,
+              "title": "20261222T221438.600Z-usage-gemini-3-flash-preview-2026-12-22"
+            }
+          ],
+          "routedTo": [
+            "mem.alwayson"
+          ]
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/call '{"name":"search_graph","arguments":{"query":"isolation marker osprey","limit":20}}'
+# 2026-12-22T22:17:33Z
+POST /mcp/t/lab3-12222216 initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search_graph","arguments":{"query":"isolation marker osprey","limit":20}}}
+POST /mcp/t/lab3-12222216 tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "count": 1,
+          "note": "map \"mem.lab3-12222216\" holds no Class/Config/Deployment/File/Func/Image/Manifest/Routine/Sequence/Table/Test/Trigger/Type/View node, so search_graph ranked all of its kinds (Memory=1). To read one set whole rather than the few the query ranked highest, pass kind=Memory; a selection returns every member, ordered by the query or by an attribute (order=<key>:desc), and reports its size as \"selected\".",
+          "query": "isolation marker osprey",
+          "results": [
+            {
+              "file": "memory/20261222T221731.655Z-lab3-isolation-b.md",
+              "kind": "Memory",
+              "line": 0,
+              "preview": "lab3 isolation marker walrus-221729",
+              "qn": "mem.lab3-12222216//memory/20261222T221731.655Z-lab3-isolation-b.md::20261222T221731.655Z-lab3-isolation-b",
+              "repo": "mem.lab3-12222216",
+              "score": 0.6453368,
+              "title": "20261222T221731.655Z-lab3-isolation-b"
+            }
+          ],
+          "routedTo": [
+            "mem.lab3-12222216"
+          ]
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/call '{"name":"get_graph_stats","arguments":{}}'
+# 2026-12-22T22:17:33Z
+POST /mcp/t/lab3-12222216 initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_graph_stats","arguments":{}}}
+POST /mcp/t/lab3-12222216 tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "_metrics": {
+            "embed": {
+              "cacheHits": 646,
+              "embedCalls": 206
+            },
+            "mapEvictions": 0,
+            "mapLoads": 2,
+            "maps": {
+              "mem.alwayson": {
+                "searches": 357,
+                "hits": 20
+              },
+              "mem.lab3-12222216": {
+                "searches": 2,
+                "hits": 2
+              }
+            },
+            "routing": {
+              "explicitRoutes": 12,
+              "semanticRoutes": 365,
+              "avgFanoutConsulted": 1
+            },
+            "search": {
+              "searches": 369,
+              "semanticCalls": 5,
+              "lexicalAbstentions": 0,
+              "coverageRejections": 0,
+              "keywordPromotions": 0,
+              "semanticOnlyHits": 5,
+              "bothChannelHits": 3,
+              "latency": {
+                "count": 369,
+                "avgTotalUs": 10451,
+                "maxTotalUs": 102893,
+                "avgEmbedUs": 10449,
+                "maxEmbedUs": 102888,
+                "avgIndexUs": 2,
+                "maxIndexUs": 38
+              }
+            }
+          },
+          "mem.lab3-12222216": {
+            "attrs": {
+              "Memory": "at=1 expires=1 title=1"
+            },
+            "stats": {
+              "Nodes": 1,
+              "Edges": 0,
+              "ByKind": {
+                "Memory": 1
+              },
+              "ByEdge": {},
+              "Embedded": 1
+            },
+            "summary": "mem.lab3-12222216 — memory: notes an agent chose to remember across sessions (what was asked, answered, decided)",
+            "summarySource": "explicit"
+          }
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+# --- token B with the qn of the marker note in tenant alwayson ---
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/call '{"name":"get_graph_node","arguments":{"qn":"mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a"}}'
+# 2026-12-22T22:17:48Z
+POST /mcp/t/lab3-12222216 initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_graph_node","arguments":{"qn":"mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a"}}}
+POST /mcp/t/lab3-12222216 tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "no snapshot for project \"mem.alwayson\" (from qn \"mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a\")"
+      }
+    ],
+    "isError": true
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/call '{"name":"forget","arguments":{"qn":"mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a"}}'
+# 2026-12-22T22:17:49Z
+POST /mcp/t/lab3-12222216 initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"forget","arguments":{"qn":"mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a"}}}
+POST /mcp/t/lab3-12222216 tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "forget removes only agent notes in map \"mem.lab3-12222216\"; \"mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a\" is in map \"mem.alwayson\""
+      }
+    ],
+    "isError": true
+  }
+}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call '{"name":"get_graph_node","arguments":{"qn":"mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a"}}'
+# 2026-12-22T22:17:49Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_graph_node","arguments":{"qn":"mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a"}}}
+POST /mcp/t/alwayson tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "attrs": {
+            "at": "2026-12-22T22:17:31.222Z",
+            "expires": "2026-12-22T23:17:31.222Z",
+            "title": "lab3-isolation-a"
+          },
+          "content": "lab3 isolation marker osprey-221729",
+          "file": "memory/20261222T221731.222Z-lab3-isolation-a.md",
+          "kind": "Memory",
+          "language": "memory",
+          "line_end": 0,
+          "line_start": 0,
+          "qn": "mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a",
+          "repo": "mem.alwayson",
+          "title": "20261222T221731.222Z-lab3-isolation-a"
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+
+# --- map names that the second tenant sees in its tool descriptions ---
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/list | grep -o 'Registered maps: [^(]*' | sort | uniq -c
+# 2026-12-22T22:17:49Z
+      3 Registered maps: mem.alwayson. 
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/list | grep -o 'Registered maps: [^(]*' | sort | uniq -c
+# 2026-12-22T22:17:49Z
+      3 Registered maps: mem.alwayson. 
+# exit: 0
+
+# --- clean up the tester's own marker note in tenant alwayson ---
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call '{"name":"forget","arguments":{"qn":"mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a"}}'
+# 2026-12-22T22:17:57Z
+POST /mcp/t/alwayson initialize -> HTTP 200
+request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"forget","arguments":{"qn":"mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a"}}}
+POST /mcp/t/alwayson tools/call -> HTTP 200
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": {
+          "map": "mem.alwayson",
+          "notes": 3,
+          "qn": "mem.alwayson//memory/20261222T221731.222Z-lab3-isolation-a.md::20261222T221731.222Z-lab3-isolation-a"
+        }
+      }
+    ]
+  }
+}
+# exit: 0
+

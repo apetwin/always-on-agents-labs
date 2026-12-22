@@ -1,0 +1,161 @@
+$ git -C .work/abox rev-parse --abbrev-ref HEAD
+# 2026-12-22T22:16:49Z
+kagent-1.0
+# exit: 0
+
+$ git -C .work/abox log -1 --format='%H %cI %s'
+# 2026-12-22T22:16:49Z
+b29cb3beda905af1594107a5eadd5c197cf3ea29 2026-12-06T00:49:46Z alwayson: run the agent as a Deployment or an Agent Substrate actor
+# exit: 0
+
+$ git -C .work/abox status -sb
+# 2026-12-22T22:16:49Z
+## kagent-1.0...origin/kagent-1.0
+?? bootstrap/abox-config
+# exit: 0
+
+$ git -C .work/abox ls-remote origin refs/heads/kagent-1.0
+# 2026-12-22T22:16:49Z
+b29cb3beda905af1594107a5eadd5c197cf3ea29	refs/heads/kagent-1.0
+# exit: 0
+
+$ kubectl -n flux-system get ocirepository releases -o jsonpath='{.spec.url}{"\n"}{.status.artifact.revision}{"\n"}'
+# 2026-12-22T22:16:49Z
+oci://ghcr.io/den-vasyliev/abox/releases-kagent-1.0
+1.0.1@sha256:a9a8f9de27f03243115eaa09dc03ab1a7d1c37b2e0243aa23db5a3fd5c12cea4
+# exit: 0
+
+$ kubectl get gateway,httproute -A
+# 2026-12-22T22:16:49Z
+NAMESPACE             NAME                                                      CLASS          ADDRESS      PROGRAMMED   AGE
+agentgateway-system   gateway.gateway.networking.k8s.io/agentgateway-external   agentgateway   172.18.0.5   True         67m
+
+NAMESPACE   NAME                                         HOSTNAMES               AGE
+kagent      httproute.gateway.networking.k8s.io/kagent                           67m
+xray        httproute.gateway.networking.k8s.io/xray     ["xray.localtest.me"]   67m
+# exit: 0
+
+$ kubectl get pods -n ate-system
+# 2026-12-22T22:16:50Z
+NAME                                       READY   STATUS      RESTARTS   AGE
+ate-api-server-6f4f64fb98-2qzph            2/2     Running     0          65m
+ate-api-server-6f4f64fb98-4h7tl            2/2     Running     0          65m
+ate-controller-88d8cf4b9-zxf8h             1/1     Running     0          65m
+ate-idp-server-9fc74464c-qmkp2             1/1     Running     0          65m
+ate-idp-server-9fc74464c-wmppq             1/1     Running     0          65m
+atelet-2wgzn                               2/2     Running     0          66m
+atelet-scl6r                               2/2     Running     0          66m
+atenet-egress-7f9686cdd6-9hn2j             1/1     Running     0          65m
+atenet-router-556c5ff957-6sw5m             1/1     Running     0          65m
+k8s-credential-provider-866b5f6bb6-49bw9   1/1     Running     0          65m
+rustfs-545745bdf6-cljj6                    1/1     Running     0          65m
+rustfs-bucket-init-jtv57                   0/1     Completed   0          65m
+# exit: 0
+
+$ kubectl get workerpools,harnesses -n kagent
+# 2026-12-22T22:16:50Z
+NAME                                DESIRED   REPLICAS   READY   SANDBOXCONFIG    RESOLVED   AGE
+workerpool.ate.dev/kagent-default   1         1          1       gvisor-default   True       64m
+
+NAME                                    AGE
+harness.api.kagent.dev/claude-default   64m
+harness.api.kagent.dev/codex-default    64m
+harness.api.kagent.dev/kagent-default   64m
+# exit: 0
+
+$ kubectl get pods -n ego
+# 2026-12-22T22:16:50Z
+NAME                   READY   STATUS    RESTARTS   AGE
+ego-694c4779cf-g5zdj   1/1     Running   0          55m
+# exit: 0
+
+$ kubectl get pods -n xray
+# 2026-12-22T22:16:50Z
+NAME                    READY   STATUS    RESTARTS   AGE
+xray-6969888797-td22b   2/2     Running   0          67m
+# exit: 0
+
+$ kubectl get svc -n agentgateway-system
+# 2026-12-22T22:16:50Z
+NAME                    TYPE           CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE
+agentgateway            ClusterIP      10.96.170.146   <none>        9978/TCP,9093/TCP,9092/TCP   67m
+agentgateway-external   LoadBalancer   10.96.56.195    172.18.0.5    80:31621/TCP                 66m
+# exit: 0
+
+$ kubectl get helmrelease -A
+# 2026-12-22T22:16:50Z
+NAMESPACE                          NAME                AGE   READY   STATUS
+agentgateway-system                agentgateway        67m   True    Helm install succeeded for release agentgateway-system/agentgateway.v1 with chart agentgateway@1.8.1+3ad5431a1b83
+agentgateway-system                agentgateway-crds   67m   True    Helm install succeeded for release agentgateway-system/agentgateway-crds.v1 with chart agentgateway-crds@1.8.1+34274cfca7f1
+ate-system                         substrate           67m   True    Helm install succeeded for release ate-system/substrate.v1 with chart substrate@1.0.1+336c12f7f265
+ate-system                         substrate-atelet    67m   True    Helm install succeeded for release ate-system/substrate-atelet.v1 with chart substrate-atelet@1.0.1+233e1ed8f74a
+ate-system                         substrate-crds      67m   True    Helm install succeeded for release ate-system/substrate-crds.v1 with chart substrate-crds@1.0.1+3ed670bacd56
+ego                                ego                 67m   True    Helm install succeeded for release ego/ego.v1 with chart ego@0.9.3
+kagent                             kagent              67m   True    Helm install succeeded for release kagent/kagent.v1 with chart kagent@1.0.1+1c491dde742b
+kagent                             kagent-crds         67m   True    Helm install succeeded for release kagent/kagent-crds.v1 with chart kagent-crds@1.0.1+6fda1c3d10eb
+podcertificate-controller-system   substrate-podcert   67m   True    Helm install succeeded for release podcertificate-controller-system/substrate-podcert.v1 with chart substrate-podcert@1.0.1+366b0431ed99
+xray                               xray                67m   True    Helm install succeeded for release xray/xray.v1 with chart xray@2.12.0
+# exit: 0
+
+$ nproc; free -g
+# 2026-12-22T22:16:50Z
+4
+               total        used        free      shared  buff/cache   available
+Mem:              15           6           0           0           9           9
+Swap:              0           0           0
+# exit: 0
+
+# --- same cluster as L2.1? ---
+$ kubectl config current-context; kind get clusters
+# 2026-12-22T22:16:50Z
+kind-abox
+abox
+# exit: 0
+
+$ kubectl get ns kube-system -o jsonpath='{.metadata.uid} {.metadata.creationTimestamp}{"\n"}'
+# 2026-12-22T22:16:50Z
+6267e4d0-6b27-4588-88e5-ada89ab22e1e 2026-12-22T21:07:34Z
+# exit: 0
+
+$ kubectl get nodes -o custom-columns=NAME:.metadata.name,CREATED:.metadata.creationTimestamp,VERSION:.status.nodeInfo.kubeletVersion
+# 2026-12-22T22:16:50Z
+NAME                 CREATED                VERSION
+abox-control-plane   2026-12-22T21:07:34Z   v1.37.0
+abox-worker          2026-12-22T21:07:47Z   v1.37.0
+abox-worker2         2026-12-22T21:07:47Z   v1.37.0
+# exit: 0
+
+$ kubectl get pods -A -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,CREATED:.metadata.creationTimestamp | grep -E 'ate-api-server|ego-|xray-'
+# 2026-12-22T22:16:50Z
+ate-system                         ate-api-server-6f4f64fb98-2qzph              2026-12-22T21:11:17Z
+ate-system                         ate-api-server-6f4f64fb98-4h7tl              2026-12-22T21:11:17Z
+ego                                ego-694c4779cf-g5zdj                         2026-12-22T21:21:43Z
+xray                               xray-6969888797-td22b                        2026-12-22T21:09:48Z
+# exit: 0
+
+$ grep -E '^# 2026|ate-api-server|^ego-|^xray-|^abox-' lab2/evidence/01-abox-health.txt
+# 2026-12-22T22:16:50Z
+# 2026-12-22T21:27:08Z
+# 2026-12-22T21:27:08Z
+ate-api-server-6f4f64fb98-2qzph            2/2     Running     0          15m
+ate-api-server-6f4f64fb98-4h7tl            2/2     Running     0          15m
+# 2026-12-22T21:27:08Z
+# 2026-12-22T21:27:08Z
+ego-694c4779cf-g5zdj   1/1     Running   0          5m25s
+# 2026-12-22T21:27:08Z
+xray-6969888797-td22b   2/2     Running   0          17m
+# 2026-12-22T21:27:09Z
+# 2026-12-22T21:27:09Z
+# 2026-12-22T21:27:09Z
+abox-control-plane   Ready    control-plane   19m   v1.37.0
+abox-worker          Ready    <none>          19m   v1.37.0
+abox-worker2         Ready    <none>          19m   v1.37.0
+# 2026-12-22T21:27:09Z
+# 2026-12-22T21:27:09Z
+# 2026-12-22T21:27:09Z
+# 2026-12-22T21:27:09Z
+# 2026-12-22T21:27:09Z
+# 2026-12-22T21:27:10Z
+# 2026-12-22T21:27:47Z
+# exit: 0
+

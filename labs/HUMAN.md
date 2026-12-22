@@ -4,7 +4,10 @@ Only the lead writes this file. Entries here do not stop the factory unless they
 
 ## Open
 
-Nothing open.
+### L3.5 — comparison with your own memory tool (optional)
+- needed: a few sentences on a memory tool you already use, compared with x-ray, for the L3.5 section of `lab3/README.md`
+- why: only Andriy can write this. Nothing else waits for it, and lab 3 is not required for the certificate
+- then: nothing to run; edit the section, or leave the placeholder
 
 ## Closed
 

@@ -1,0 +1,70 @@
+$ kubectl -n alwayson get deploy alwayson -o json | jq -r '.spec.template.spec.containers[0] | (.args[] | select(test("xray"))), (.envFrom[].secretRef.name)'
+# 2026-12-22T22:17:50Z
+--mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson
+--mcp-header=xray:Authorization=Bearer $(MCP_XRAY_TOKEN)
+--xray-map=trial-triage-services
+alwayson-gemini
+alwayson-xray
+alwayson-github
+# exit: 0
+
+$ kubectl -n alwayson get deploy alwayson -o json | jq -r '.spec.template.spec.containers[0] | (.args[] | select(test("^--(mcp-|x)|memory|remember|recall";"i"))), (.env[]? | [.name, (.value // "valueFrom")] | join("="))'
+# 2026-12-22T22:17:50Z
+--mcp-listen=:8090
+--mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson
+--mcp-header=xray:Authorization=Bearer $(MCP_XRAY_TOKEN)
+--mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+--mcp-server=github=cmd:github-mcp-server stdio --read-only
+--xray-map=trial-triage-services
+# exit: 0
+
+$ kubectl -n alwayson get pods -o custom-columns=NAME:.metadata.name,CREATED:.metadata.creationTimestamp,RESTARTS:.status.containerStatuses[0].restartCount
+# 2026-12-22T22:17:50Z
+NAME                        CREATED                RESTARTS
+alwayson-76758b5d89-5bbn4   2026-12-22T21:47:37Z   0
+# exit: 0
+
+# --- does the live Deployment equal the file in the report? ---
+$ diff <(kubectl -n alwayson get deploy alwayson -o json | jq -r '.spec.template.spec.containers[0].args[] | select(test("xray"))' | sort) <(grep -oE '\-\-[a-z-]*(xray|=xray)[^"]*' lab2/src/alwayson/deployment-args.yaml | sed "s/['\"]*$//" | sort) && echo same
+# 2026-12-22T22:17:50Z
+same
+# exit: 0
+
+$ grep -n 'xray' lab2/src/alwayson/deployment-args.yaml .work/abox/alwayson/standalone/deployment.yaml
+# 2026-12-22T22:17:50Z
+lab2/src/alwayson/deployment-args.yaml:3:# Secret alwayson-xray (envFrom in the base Deployment), which `make seed` writes.
+lab2/src/alwayson/deployment-args.yaml:22:            - --mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson
+lab2/src/alwayson/deployment-args.yaml:23:            - --mcp-header=xray:Authorization=Bearer $(MCP_XRAY_TOKEN)
+lab2/src/alwayson/deployment-args.yaml:28:            - --xray-map=trial-triage-services
+.work/abox/alwayson/standalone/deployment.yaml:3:#   alwayson-xray    key MCP_XRAY_TOKEN                -> x-ray agent token for tenant "alwayson"
+.work/abox/alwayson/standalone/deployment.yaml:40:            - --mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson
+.work/abox/alwayson/standalone/deployment.yaml:43:            - --xray-map=trial-triage-services
+.work/abox/alwayson/standalone/deployment.yaml:48:                name: alwayson-xray
+# exit: 0
+
+# --- what --xray-map and --xray-memory-map are (alwayson docs/flags.md) ---
+$ grep -nE '^\| .--xray-' .work/alwayson/docs/flags.md
+# 2026-12-22T22:17:50Z
+78:| `--xray-map` | (empty) | x-ray graph map to search for services (search_graph map parameter). Empty (default) omits map and searches the server default. Example: trial-triage-services. get_graph_node does not send map; the qn already starts with the map name. |
+79:| `--xray-memory-map` | `session` | x-ray map used to look up saved history before remember (search_graph map, default session). recall does not send map. Service details still use --xray-map. |
+80:| `--xray-server` | `xray` | Name of the --mcp-server that exposes x-ray tools (search_graph, remember, recall, ...). Default xray. The ingest pipeline is enabled only when this name is configured as an --mcp-server. |
+# exit: 0
+
+# --- the tenant in the parameter is one made with the two admin calls ---
+$ bash lab2/src/xray-mcp.sh /mcp/admin .work/secrets/xray-admin.token tools/call '{"name":"agent_list","arguments":{}}' | sed -n '/^{/,$p' | jq -c '.result.content[0].text.agents[] | {name,tenants,created_at,expires_at}'
+# 2026-12-22T22:17:50Z
+{"name":"admin","tenants":["*"],"created_at":"2026-12-22T21:10:14.306212155Z","expires_at":"2027-03-22T21:10:14Z"}
+{"name":"alwayson","tenants":["alwayson"],"created_at":"2026-12-22T21:16:56.932831876Z","expires_at":"2027-03-22T21:16:56Z"}
+{"name":"lab3-12222216","tenants":["lab3-12222216"],"created_at":"2026-12-22T22:16:59.516406353Z","expires_at":"2027-03-22T22:16:59Z"}
+# exit: 0
+
+$ grep -nE 'tenant_create|agent_create|HTTP|^# 2026|exit' lab2/evidence/04e-tenant-and-agent-create.txt
+# 2026-12-22T22:17:50Z
+3:POST /mcp/admin initialize -> HTTP 200
+4:request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"tenant_create","arguments":{"tenant":"alwayson","name":"alwayson agent memory"}}}
+5:POST /mcp/admin tools/call -> HTTP 200
+26:POST /mcp/admin initialize -> HTTP 200
+27:request: {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"agent_create","arguments":{"agent":"alwayson","tenants":"alwayson"}}}
+28:POST /mcp/admin tools/call -> HTTP 200
+# exit: 0
+

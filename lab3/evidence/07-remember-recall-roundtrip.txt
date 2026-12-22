@@ -1,0 +1,94 @@
+$ kubectl -n alwayson logs deploy/alwayson | grep 'mcp server connected' | grep '"server":"xray"'
+# 2026-12-22T22:17:57Z
+{"level":"info","component":"mcp-client","server":"xray","serverName":"recall-mcp","serverVersion":"0.1.0","tools":["forget","get_graph_impact","get_graph_node","get_graph_risk","get_graph_stats","get_skill","list_skills","recall","remember","search_graph","search_graph_docs","update_code_graph"],"time":"2026-12-22T21:47:38Z","message":"mcp server connected"}
+# exit: 0
+
+$ bash lab2/src/chat.sh "Save a memory note with the title lab3-roundtrip and a ttl of 24h: 'lab3 round trip marker: kingfisher-$(date -u +%H%M%S)'. Tell me the qn the tool returned."
+# 2026-12-22T22:17:58Z
+request: {"messages":[{"role":"user","text":"Save a memory note with the title lab3-roundtrip and a ttl of 24h: 'lab3 round trip marker: kingfisher-221758'. Tell me the qn the tool returned."}]}
+sent: 2026-12-22T22:17:58Z
+event: tool
+data: {"type":"tool","tool":"xray_remember","args":{"text":"lab3 round trip marker: kingfisher-221758","title":"lab3-roundtrip","ttl":"24h"}}
+
+event: text
+data: {"type":"text","text":"I've saved the memory note \"lab3-roundtrip\" with a 24h TTL. The tool returned the qualified name: `mem.alwayson//memory/20261222T221800.639Z-lab3-roundtrip.md::20261222T221800.639Z-lab3-roundtrip`","model":"gemini-3-flash-preview"}
+
+event: done
+data: {"type":"done","model":"gemini-3-flash-preview"}
+
+
+received: 2026-12-22T22:18:02Z
+tools called: xray_remember
+# exit: 0
+
+$ sleep 60
+# 2026-12-22T22:18:02Z
+# exit: 0
+
+$ bash lab2/src/chat.sh 'Recall the memory note about the lab3 round trip marker and quote its text.'
+# 2026-12-22T22:19:02Z
+request: {"messages":[{"role":"user","text":"Recall the memory note about the lab3 round trip marker and quote its text."}]}
+sent: 2026-12-22T22:19:02Z
+event: tool
+data: {"type":"tool","tool":"xray_recall","args":{"query":"lab3 round trip marker"}}
+
+event: text
+data: {"type":"text","text":"The memory note for the **lab3 round trip marker** (titled `lab3-roundtrip`) contains the following text:\n\n\u003e \"lab3 round trip marker: kingfisher-221758\"","model":"gemini-3-flash-preview"}
+
+event: done
+data: {"type":"done","model":"gemini-3-flash-preview"}
+
+
+received: 2026-12-22T22:19:05Z
+tools called: xray_recall
+# exit: 0
+
+# --- direct recall, not through the agent: tenant alwayson with its token, then the second tenant with its own ---
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson .work/secrets/mcp-xray.token tools/call '{"name":"recall","arguments":{"query":"lab3 round trip marker","limit":20}}' | sed -n '/^{/,$p' | jq -c '.result.content[0].text.notes[] | {at,title,qn,text:(.text[0:120])}'
+# 2026-12-22T22:19:14Z
+{"at":"2026-12-22T22:18:00.639Z","title":"lab3-roundtrip","qn":"mem.alwayson//memory/20261222T221800.639Z-lab3-roundtrip.md::20261222T221800.639Z-lab3-roundtrip","text":"lab3 round trip marker: kingfisher-221758"}
+{"at":"2026-12-22T22:12:16.957Z","title":"lab3-heron-db","qn":"mem.alwayson//memory/20261222T221216.957Z-lab3-heron-db.md::20261222T221216.957Z-lab3-heron-db","text":"lab3: the staging database of project Heron runs on node pool blue."}
+{"at":"2026-12-22T22:12:22.578Z","title":"lab3-heron-oncall","qn":"mem.alwayson//memory/20261222T221222.578Z-lab3-heron-oncall.md::20261222T221222.578Z-lab3-heron-oncall","text":"lab3: the on-call engineer for project Heron in January 2027 is Oksana."}
+{"at":"2026-12-22T22:18:38.599Z","title":"usage gemini-3-flash-preview 2026-12-22","qn":"mem.alwayson//memory/20261222T221838.599Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T221838.599Z-usage-gemini-3-flash-preview-2026-12-22","text":"{\"model\":\"gemini-3-flash-preview\",\"date\":\"2026-12-22\",\"all\":{\"requests\":49,\"errors\":1,\"input_tokens\":1539280,\"output_tok"}
+# exit: 0
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/$T .work/secrets/mcp-xray-b.token tools/call '{"name":"recall","arguments":{"query":"lab3 round trip marker","limit":20}}' | sed -n '/^{/,$p' | jq -c '.result.content[0].text.notes[] | {at,title,qn,text:(.text[0:120])}'
+# 2026-12-22T22:19:15Z
+{"at":"2026-12-22T22:17:31.655Z","title":"lab3-isolation-b","qn":"mem.lab3-12222216//memory/20261222T221731.655Z-lab3-isolation-b.md::20261222T221731.655Z-lab3-isolation-b","text":"lab3 isolation marker walrus-221729"}
+# exit: 0
+
+# --- alwayson's log lines about memory since the start ---
+$ kubectl -n alwayson logs deploy/alwayson | grep -iE 'memory|system prompt|recall|remember' | cut -c1-400 | sort | uniq -c | sort -rn | head -20
+# 2026-12-22T22:19:15Z
+      1 {"level":"warn","error":"system prompt not found in x-ray memory (memory_key prompt:reflection-system-prompt in the memory map)","component":"reflection","prompt":"prompt:reflection-system-prompt","memory_map":"session","time":"2026-12-22T21:47:38Z","message":"reflection system prompt not loaded; passes fail until it exists in x-ray memory"}
+      1 {"level":"warn","error":"system prompt not found in x-ray memory (memory_key prompt:chat-system-prompt in the memory map)","component":"chat","time":"2026-12-22T22:12:15Z","message":"chat system prompt not loaded from x-ray; using built-in prompt"}
+      1 {"level":"warn","error":"system prompt not found in x-ray memory (memory_key prompt:chat-system-prompt in the memory map)","component":"chat","time":"2026-12-22T22:00:21Z","message":"chat system prompt not loaded from x-ray; using built-in prompt"}
+      1 {"level":"warn","error":"system prompt not found in x-ray memory (memory_key prompt:chat-system-prompt in the memory map)","component":"chat","time":"2026-12-22T21:48:09Z","message":"chat system prompt not loaded from x-ray; using built-in prompt"}
+      1 {"level":"info","pipeline":true,"xrayConfigured":true,"xrayConnected":true,"xrayServer":"xray","xrayMap":"trial-triage-services","xrayMemoryMap":"session","workspace":"abox","decisions.severity":true,"decisions.flag":true,"gemini":true,"thresholdWarning":0.2,"thresholdCritical":0.5,"decisionTimeout":20000,"time":"2026-12-22T21:47:38Z","message":"event pipeline"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T221438.600Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T221438.600Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T22:18:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T221338.599Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T221338.599Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T22:14:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T221238.604Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T221238.604Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T22:13:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T220638.599Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T220638.599Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T22:12:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T220538.599Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T220538.599Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T22:06:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T220438.599Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T220438.599Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T22:05:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T220038.599Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T220038.599Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T22:04:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T215238.599Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T215238.599Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T22:00:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T215038.598Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T215038.598Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T21:52:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T214838.600Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T214838.600Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T21:50:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"xray","component":"xray","type":"usage","workspace":"abox","old_qn":["mem.alwayson//memory/20261222T212914.200Z-usage-gemini-3-flash-preview-2026-12-22.md::20261222T212914.200Z-usage-gemini-3-flash-preview-2026-12-22"],"time":"2026-12-22T21:48:39Z","message":"replaced memory notes"}
+      1 {"level":"info","component":"usage","buckets":1,"workspace":"abox","time":"2026-12-22T21:47:38Z","message":"loaded usage buckets from x-ray memory"}
+      1 {"level":"info","component":"reflection","model":"gemini-3.8-flash","backend":"Gemini Developer API","interval":10800000,"checkInterval":600000,"minEarlyGap":1800000,"issueDebounce":45000,"criticalBypass":true,"staleAfter":21600000,"passTimeout":300000,"callTimeout":120000,"maxMemoryWrites":3,"issueActions":false,"rules":false,"dryRun":false,"prompt":"prompt:reflection-system-prompt","predictions"
+      1 {"level":"info","component":"mcp-client","server":"xray","serverName":"recall-mcp","serverVersion":"0.1.0","tools":["forget","get_graph_impact","get_graph_node","get_graph_risk","get_graph_stats","get_skill","list_skills","recall","remember","search_graph","search_graph_docs","update_code_graph"],"time":"2026-12-22T21:47:38Z","message":"mcp server connected"}
+      1 {"level":"error","component":"reflection","error":"reflection prompt: system prompt not found in x-ray memory (memory_key prompt:reflection-system-prompt in the memory map)","workspace":"abox","trigger":"scheduled","time":"2026-12-22T21:48:38Z","message":"reflection pass failed"}
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | grep -c 'memory lookup failed'
+# 2026-12-22T22:22:34Z
+0
+# exit: 1
+
+$ kubectl -n alwayson logs deploy/alwayson | grep -c 'reflection pass failed'
+# 2026-12-22T22:22:34Z
+1
+# exit: 0
+
