@@ -1,0 +1,43 @@
+$ kubectl -n ate-system get deploy ate-controller -o jsonpath="{.spec.template.spec.containers[*].image}{\"\n\"}"; kubectl -n ate-system get pods -l app=ate-controller -o wide; kubectl -n ate-system get pods -l app=ate-controller -o jsonpath="{range .items[*]}{.metadata.name}{\" Ready=\"}{.status.conditions[?(@.type==\"Ready\")].status}{\" created=\"}{.metadata.creationTimestamp}{\"\n\"}{end}"
+# 2026-12-22T21:53:48Z
+ghcr.io/kagent-dev/substrate/atecontroller:v1.0.1
+NAME                             READY   STATUS    RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+ate-controller-88d8cf4b9-zxf8h   1/1     Running   0          42m   10.244.2.12   abox-worker   <none>           <none>
+ate-controller-88d8cf4b9-zxf8h Ready=True created=2026-12-22T21:11:17Z
+# exit: 0
+
+$ kubectl -n ate-system get rs -l app=ate-controller; kubectl -n ate-system rollout history deploy/ate-controller; kubectl -n flux-system get ocirepository substrate -o jsonpath="{.spec.url}{\" tag=\"}{.spec.ref.tag}{\"\n\"}"
+# 2026-12-22T21:53:48Z
+NAME                       DESIRED   CURRENT   READY   AGE
+ate-controller-88d8cf4b9   1         1         1       42m
+deployment.apps/ate-controller 
+REVISION  CHANGE-CAUSE
+1         <none>
+
+oci://ghcr.io/kagent-dev/substrate/helm/substrate tag=1.0.1
+# exit: 0
+
+$ cat .work/logs/l2.2-before.txt
+# 2026-12-22T21:53:49Z
+ghcr.io/kagent-dev/substrate/atecontroller:v1.0.1
+NAME                             READY   STATUS    RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+ate-controller-88d8cf4b9-zxf8h   1/1     Running   0          36m   10.244.2.12   abox-worker   <none>           <none>
+oci://ghcr.io/kagent-dev/substrate/helm/substrate tag=1.0.1
+# exit: 0
+
+$ R=$(kubectl -n ate-system get deploy ate-controller -o jsonpath="{.spec.template.spec.containers[0].image}"); P="ghcr.io/kagent-dev/substrate/atecontroller:v[0-9.]*[0-9]"; echo "running image:                 $R"; echo "tester run 1+2 answers (06):    $(grep "^data:.*\"type\":\"text\"" lab2/evidence/06-chat-image-version.txt | grep -o "$P" | sort -u | paste -sd, - | sed "s/^$/none, both attempts ended in an error/")"; echo "implementor run answer (06b):   $(grep "^data:.*\"type\":\"text\"" lab2/evidence/06b-chat-image-version-first-run.txt | grep -o "$P" | sort -u | paste -sd, -)"
+# 2026-12-22T21:53:49Z
+running image:                 ghcr.io/kagent-dev/substrate/atecontroller:v1.0.1
+tester run 1+2 answers (06):    none, both attempts ended in an error
+implementor run answer (06b):   ghcr.io/kagent-dev/substrate/atecontroller:v1.0.1
+# exit: 0
+
+$ echo "running image:                      $(kubectl -n ate-system get deploy ate-controller -o jsonpath="{.spec.template.spec.containers[0].image}")"; kubectl -n ate-system get pods -l app=ate-controller; echo "tags in the tester's answers (06d): "; grep "^data:.*\"type\":\"text\"" lab2/evidence/06d-chat-image-version-new-prompt.txt | grep -o "ghcr.io/kagent-dev/substrate/atecontroller:v[0-9.]*[0-9]" | sort | uniq -c
+# 2026-12-22T22:06:40Z
+running image:                      ghcr.io/kagent-dev/substrate/atecontroller:v1.0.1
+NAME                             READY   STATUS    RESTARTS   AGE
+ate-controller-88d8cf4b9-zxf8h   1/1     Running   0          55m
+tags in the tester's answers (06d): 
+      6 ghcr.io/kagent-dev/substrate/atecontroller:v1.0.1
+# exit: 0
+

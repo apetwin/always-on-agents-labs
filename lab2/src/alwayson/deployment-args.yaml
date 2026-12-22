@@ -24,6 +24,7 @@ spec:
             # Kubernetes and GitHub MCP servers over stdio, both read-only.
             - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
             - --mcp-server=github=cmd:github-mcp-server stdio --read-only
+            - --github-allow-owners=triageagent-dev,kagent-dev,agent-substrate,den-vasyliev
             - --xray-map=trial-triage-services
             # Usage caps. "default" must come before the per-model entries.
             - --model-limit=default=rpm:10,rpd:200

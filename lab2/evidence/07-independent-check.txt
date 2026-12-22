@@ -1,0 +1,297 @@
+$ kubectl -n flux-system get ocirepository substrate -o jsonpath='{.spec.url}{" tag="}{.spec.ref.tag}{" ready="}{.status.conditions[?(@.type=="Ready")].status}{" revision="}{.status.artifact.revision}{"\n"}'; kubectl get helmrelease -A | grep -Ei 'NAME|substrate'
+# 2026-12-22T21:50:42Z
+oci://ghcr.io/kagent-dev/substrate/helm/substrate tag=1.0.1 ready=True revision=1.0.1@sha256:336c12f7f265e1b6400529eb1ef69c8d0765872d810f18f97525c66d2ba90f86
+NAMESPACE                          NAME                AGE   READY   STATUS
+ate-system                         substrate           41m   True    Helm install succeeded for release ate-system/substrate.v1 with chart substrate@1.0.1+336c12f7f265
+ate-system                         substrate-atelet    41m   True    Helm install succeeded for release ate-system/substrate-atelet.v1 with chart substrate-atelet@1.0.1+233e1ed8f74a
+ate-system                         substrate-crds      41m   True    Helm install succeeded for release ate-system/substrate-crds.v1 with chart substrate-crds@1.0.1+3ed670bacd56
+podcertificate-controller-system   substrate-podcert   41m   True    Helm install succeeded for release podcertificate-controller-system/substrate-podcert.v1 with chart substrate-podcert@1.0.1+366b0431ed99
+# exit: 0
+
+$ V=$(kubectl -n flux-system get ocirepository substrate -o jsonpath="{.spec.ref.tag}"); echo "installed chart version: $V"; helm show chart oci://ghcr.io/kagent-dev/substrate/helm/substrate --version "$V" | grep -E "^(version|appVersion)"
+# 2026-12-22T21:50:43Z
+installed chart version: 1.0.1
+Pulled: ghcr.io/kagent-dev/substrate/helm/substrate:1.0.1
+Digest: sha256:336c12f7f265e1b6400529eb1ef69c8d0765872d810f18f97525c66d2ba90f86
+appVersion: v1.0.1
+version: 1.0.1
+# exit: 0
+
+$ V=$(kubectl -n flux-system get ocirepository substrate -o jsonpath="{.spec.ref.tag}"); helm template substrate oci://ghcr.io/kagent-dev/substrate/helm/substrate --version "$V" -n ate-system --set atelet.enabled=false | grep "image:.*atecontroller"
+# 2026-12-22T21:50:44Z
+Pulled: ghcr.io/kagent-dev/substrate/helm/substrate:1.0.1
+Digest: sha256:336c12f7f265e1b6400529eb1ef69c8d0765872d810f18f97525c66d2ba90f86
+        image: ghcr.io/kagent-dev/substrate/atecontroller:v1.0.1
+# exit: 0
+
+$ gh api repos/kagent-dev/substrate/releases/tags/v1.0.1 --jq "{tag_name,name,draft,prerelease,published_at,target_commitish}"
+# 2026-12-22T21:50:45Z
+{"draft":false,"name":"v1.0.1","prerelease":false,"published_at":"2026-11-08T00:49:11Z","tag_name":"v1.0.1","target_commitish":"main"}
+# exit: 0
+
+$ gh api repos/kagent-dev/substrate/releases/tags/v1.0.1 --jq .body
+# 2026-12-22T21:50:45Z
+<!-- Release notes generated using configuration in .github/release.yml at v1.0.1 -->
+
+## What's Changed
+### Other Changes
+* [release-1.0] Backport kubectl ate install, upgrade and uninstall by @EItanya in https://github.com/kagent-dev/substrate/pull/148
+* [release-1.0] Skip third-party images in the upgrade e2e image check by @EItanya in https://github.com/kagent-dev/substrate/pull/150
+
+
+**Full Changelog**: https://github.com/kagent-dev/substrate/compare/v1.0.0...v1.0.1
+
+## Images
+
+Container images for this release are published as `ghcr.io/kagent-dev/substrate/<image>:v1.0.1` for `linux/amd64` and `linux/arm64`. The images a release publishes are listed in [Release images](https://github.com/kagent-dev/substrate/blob/v1.0.1/docs/dev/releasing.md#release-images).
+
+## Install
+
+From a checkout of `v1.0.1`, with Go, install the release images into the current kubectl context. On GKE, the default `--sandbox-classes=gvisor,microvm` downloads microVM guest assets from GitHub and uploads them with `gcloud` to `gs://<bucket>-assets` (created with atelet read access by `tools/setup-gcp create bucket` and `create iam` in https://github.com/ai-on-gke/substrate-gke). Add `--kind` for a kind cluster, or `--sandbox-classes=gvisor` to skip microVM staging.
+
+```sh
+git clone --depth 1 --branch v1.0.1 https://github.com/kagent-dev/substrate.git
+cd substrate
+go run ./cmd/ate-setup deploy ate-system \
+  --image-repo ghcr.io/kagent-dev/substrate --image-tag v1.0.1 \
+  --storage-bucket-name=<bucket> \
+  --credential-provider='{"name":"k8s.io"}' \
+  --ingress-allowed-spiffe-ids=<SPIFFE IDs of your ingress clients>
+```
+
+See [Installing pre-built images](https://github.com/kagent-dev/substrate/blob/v1.0.1/cmd/ate-setup/commands.md#installing-pre-built-images) for the flags.
+
+## kubectl-ate
+
+`kubectl-ate` is attached for Linux and macOS on amd64 and arm64. Download the binary for your platform and its `.sha256` file, check it, and put it on your `PATH` as `kubectl-ate`:
+
+```sh
+shasum -a 256 -c kubectl-ate-linux-amd64.sha256
+install -m 0755 kubectl-ate-linux-amd64 ~/.local/bin/kubectl-ate
+```
+
+## Helm charts
+
+Charts are published at `oci://ghcr.io/kagent-dev/substrate/helm` with version `1.0.1`:
+
+- `substrate-crds`
+- `substrate`
+- `substrate-podcert`
+- `substrate-atelet`
+
+## Committers in this release
+
+- @EItanya
+- @TarasLykhenko
+
+# exit: 0
+
+$ gh api "repos/kagent-dev/substrate/releases?per_page=10" --jq ".[] | [.tag_name,.published_at,(.prerelease|tostring)] | @tsv"; echo "latest:"; gh api repos/kagent-dev/substrate/releases/latest --jq .tag_name
+# 2026-12-22T21:50:46Z
+v1.1.0	2026-12-18T14:04:20Z	false
+v1.1.0-rc.6	2026-12-17T18:03:12Z	true
+v1.1.0-rc.4	2026-12-15T15:09:25Z	true
+v1.1.0-rc.3	2026-12-14T17:45:21Z	true
+v1.1.0-rc.2	2026-12-14T17:45:19Z	true
+v1.1.0-rc.1	2026-12-10T16:24:43Z	true
+v1.1.0-alpha2	2026-12-04T21:34:37Z	true
+v1.1.0-alpha1	2026-11-23T14:56:29Z	false
+v1.0.1	2026-11-08T00:49:11Z	false
+v1.0.0	2026-11-06T17:05:26Z	false
+latest:
+v1.1.0
+# exit: 0
+
+$ gh api -H "Accept: application/vnd.github.raw" "repos/kagent-dev/substrate/contents/docs/dev/releasing.md?ref=refs/tags/v1.0.1"
+# 2026-12-22T21:50:47Z
+# Releasing Substrate
+
+A release is a `vX.Y.Z` tag, or `vX.Y.Z-rc.N` for a release candidate, with container images in `ghcr.io/<owner>/<repository>` and a GitHub release whose notes are generated from the merged pull requests. The workflow publishes artifacts for `agent-substrate/substrate` and `kagent-dev/substrate`. How the notes are generated, and how to label and title a pull request for them, is in [Release notes](release-notes.md).
+
+## Who may release
+
+Pushing a `vX.Y.Z` or `vX.Y.Z-PRERELEASE` tag publishes that commit's images to the repository's GHCR namespace and creates a draft release, under the repository's token. Whoever can push such a tag can therefore publish images for any commit. Only release managers may push one.
+
+A tag ruleset on `agent-substrate/substrate` that restricts creating, updating, and deleting `v[0-9]*` tags to release managers enforces this for tag pushes. An organization admin maintains it, and it has to be in place before the first release that publishes images.
+
+The ruleset limits tag pushes only. Anyone with write access can still publish images: they can start this workflow from the Actions tab, from any branch, and publish or overwrite the images of a tag whose release is still a draft, and a workflow on a branch they push can request `packages: write` as well. Once a tag's release is published, this workflow publishes nothing for it.
+
+## Release branches
+
+Releases should always be made from a release branch, named `release-X.Y`.
+
+## Cut a release
+
+1. Tag the tested commit on the intended release branch and push the tag. Both tag pushes and manual runs of the [`release`](../../.github/workflows/release.yaml) workflow check out that tag:
+   1. The `images` job runs `ate-setup publish release-images`, which builds every release image for `linux/amd64` and `linux/arm64`, pushes it to `ghcr.io/<owner>/<repository>/<image>:<tag>`, and then checks that every tag names the image just pushed, for both platforms. The ko images and `envoy-dataplane`, built from its Dockerfile with `docker buildx`, all cross-compile for arm64 without emulation.
+   2. In `kagent-dev/substrate`, the `charts` job publishes all three Helm charts after the images succeed. See [Fork Helm charts](#fork-helm-charts).
+   3. Once artifact publishing succeeds, the `draft` job builds the `kubectl-ate` binaries with `ate-setup publish release-binaries`, then runs [`hack/release/draft-release.sh`](../../hack/release/draft-release.sh), which creates a draft release, and attaches the binaries to it. The notes cover every change since the previous `vX.Y.Z` release, say where the release images are published and link to the list below, give the command that installs them, give the steps to check and install `kubectl-ate`, and end with a list of committers. A release candidate is marked as a prerelease.
+
+   If images, charts, or the binary build fails, no new draft is created. If attaching the binaries fails, the draft exists without them. Either way, fix the cause and run the workflow again from the Actions tab with the tag as input.
+2. Edit the draft:
+   - Write a summary at the top.
+   - Rewrite each breaking change with its upgrade step.
+   - Optionally, group the feature sections under one `## Features` heading.
+   - Remove Other Changes entries users do not need, and move entries that landed in the wrong section.
+3. Publish the release.
+
+If the workflow did not run, start it from the Actions tab with the tag as input, or run the script with an authenticated `gh` that has write access to the repository:
+
+```sh
+hack/release/draft-release.sh --dry-run v0.3.0   # print the notes only
+hack/release/draft-release.sh v0.3.0             # create the draft
+```
+
+The script never modifies a release that already exists.
+
+To preview the notes before tagging, run the dry run with the tag you plan to push. If the tag does not exist yet, the notes run up to `origin/main` in your clone, which must already be in the repository.
+
+## Release images
+
+A release publishes `ate-idp-server`, `ateapi`, `atecontroller`, `atelet`, `atenet`, `ateworker-gvisor`, `ateworker-microvm`, `kubernetes-secrets` (the Kubernetes Secrets credential provider), `objectstore-plugin`, and `podcertcontroller` (`images.ReleaseComponents` in [`cmd/ate-setup/internal/images`](../../cmd/ate-setup/internal/images/images.go)), plus `envoy-dataplane` from [`cmd/dataplane/envoy`](../../cmd/dataplane/envoy), as `ghcr.io/<owner>/<repository>/<image>:<tag>`. The object storage plugin ships with releases until it moves out of this repository.
+
+Both lists are allowlists in `images.go`: `released` for the ko images and `releasedDockerfiles` for the images built from a Dockerfile. A new image is not published until a pull request adds it there, so publishing an image is always an explicit, reviewed change.
+
+It leaves out the demos and the benchmarking fakes, which an install deploys only when asked to. An install that needs them has to take them from another registry, or build them from source. `ate-setup --image-repo` looks those images up like any other; if one is missing, the error says releases do not publish it.
+
+Tags that begin `vX.Y.Z` start the workflow. `ate-setup` refuses any version that is not `vX.Y.Z` or `vX.Y.Z-PRERELEASE` before building, so a tag like `v1.2.3foo` publishes nothing.
+
+`agent-substrate/substrate` and `kagent-dev/substrate` publish images and binaries.
+Other forks create a draft without artifacts, since GitHub bills package storage
+to the fork's owner. The image publisher accepts `--source-url` or
+`ATE_PUBLISH_SOURCE_URL` to set the OCI source label. The workflow sets it to the
+repository's GitHub URL so GHCR links packages to the correct repository.
+
+The kagent-dev fork uses this workflow for every maintained release branch.
+The previous `release-fork` workflow has been removed. Manual runs now require
+an existing release tag and create a draft after publishing artifacts; they do
+not generate branch-and-commit image tags. Image tags are versioned, and the
+workflow does not move `latest`. Do not copy upstream tags into the fork as part
+of branch synchronization: matching tag pushes trigger publishing. The workflow
+and publisher changes must be present in a release's tagged commit.
+
+Keep downstream tags on downstream commits and record their upstream base in the
+release notes. Suffixed tags are prereleases; the notes start at the newest
+unsuffixed `vX.Y.Z` tag below the release's version. Check that baseline when
+releasing from multiple branches.
+
+The separate [`agentgateway-image`](../../.github/workflows/agentgateway-image.yaml)
+workflow builds AgentGateway from a selected source revision. The Substrate
+release workflow does not rebuild that dependency or change the chart's image pin.
+
+A rerun builds nothing if every image already exists for the tag on both platforms. An incomplete set, left by a failed run, is rebuilt in full. To rebuild and replace a complete set, run the workflow manually with `overwrite` checked. Replacing images changes their digests, so once the tag has a published (non-draft) release the `images` job publishes nothing and fails, with or without `overwrite`.
+
+To test the image build without publishing anything, for example in a fork, run the workflow manually with `dry_run_images` checked. The images are pushed to a registry that exists only inside the job and are checked there. No draft is created.
+
+GitHub creates a new package as private. After the first release that adds an image, an owner of the publishing organization must make the package public in its package settings, otherwise `ate-setup --image-repo` cannot read it without credentials.
+
+To publish images by hand, check out the tag in a clean clone, log in to the registry with `docker login`, and run:
+
+```sh
+VERSION=v0.3.0 KO_DEFAULTPLATFORMS=linux/amd64,linux/arm64 \
+  go run ./cmd/ate-setup publish release-images --ko-docker-repo <registry path>
+```
+
+For a fork, also pass `--source-url https://github.com/<owner>/<repository>`.
+It defaults to the upstream URL for local builds.
+
+The images are built from the work tree, so it must hold the tag and nothing else. The build needs Go, `ko` (which `ate-setup` runs from `hack/tools/ko`), and `docker buildx` for `envoy-dataplane`. A multi-platform push needs a builder that supports it, such as one made with `docker buildx create --driver docker-container --use`; the default `docker` driver supports it only with the containerd image store.
+
+## Release binaries
+
+The `draft` job attaches `kubectl-ate` for `linux/amd64`, `linux/arm64`, `darwin/amd64`, and `darwin/arm64`, as raw binaries named `kubectl-ate-<os>-<arch>`, each with a `<name>.sha256` file. There is no Windows build. The binaries are static (`CGO_ENABLED=0`) and stamped with the tag, the commit, and the commit time, which `kubectl ate --version` prints.
+
+`agent-substrate/substrate` and `kagent-dev/substrate` attach binaries. A rerun replaces the binaries only while the release is still a draft.
+
+To check and install one:
+
+```sh
+shasum -a 256 -c kubectl-ate-linux-amd64.sha256
+install -m 0755 kubectl-ate-linux-amd64 ~/.local/bin/kubectl-ate
+```
+
+To build them by hand, check out the tag in a clean clone and run:
+
+```sh
+VERSION=v0.3.0 go run ./cmd/ate-setup publish release-binaries
+```
+
+## Fork Helm charts
+
+The fork publishes `substrate-crds`, `substrate`, and `substrate-podcert` to
+`oci://ghcr.io/kagent-dev/substrate/helm`. Their chart version is the release tag
+without `v`; their `appVersion` is the full tag, which selects the matching
+component images. All charts are packaged before any chart is pushed. A failed
+push may leave a partial set; rerun the workflow while the release is a draft.
+The chart publisher refuses writes once the release is published, including
+when `overwrite` is set for images.
+# exit: 0
+
+$ gh api -H "Accept: application/vnd.github.raw" "repos/kagent-dev/substrate/contents/charts/substrate/Chart.yaml?ref=refs/tags/v1.0.1"
+# 2026-12-22T21:50:47Z
+# Copyright 2026 The Agent Substrate Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+apiVersion: v2
+name: substrate
+description: Agent Substrate — actor runtime, control plane, and data-plane router.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/agent-substrate/substrate
+sources:
+- https://github.com/agent-substrate/substrate
+keywords:
+- agent
+- actor
+- substrate
+# exit: 0
+
+$ T=$(curl -sS "https://ghcr.io/token?scope=repository:kagent-dev/substrate/atecontroller:pull" | jq -r .token); A="Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"; U=https://ghcr.io/v2/kagent-dev/substrate/atecontroller/manifests; curl -sSI -H "Authorization: Bearer $T" -H "$A" $U/v1.0.1 | grep -iE "^(HTTP|content-type|docker-content-digest)"
+# 2026-12-22T21:52:05Z
+HTTP/2 200 
+content-type: application/vnd.oci.image.index.v1+json
+docker-content-digest: sha256:7a535bc5fe22e4db18d7444ecb2d4da9c5d344e69383ca79347932790b724829
+# exit: 0
+
+$ T=$(curl -sS "https://ghcr.io/token?scope=repository:kagent-dev/substrate/atecontroller:pull" | jq -r .token); A="Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"; U=https://ghcr.io/v2/kagent-dev/substrate/atecontroller/manifests; echo "index -> per-platform digests of v1.0.1:"; curl -sS -H "Authorization: Bearer $T" -H "$A" $U/v1.0.1 | jq -r ".manifests[]? | [.digest,.platform.os,.platform.architecture] | @tsv"; echo "running pod:"; kubectl -n ate-system get pods -l app=ate-controller -o jsonpath="{range .items[*].status.containerStatuses[*]}{.image}{\" \"}{.imageID}{\" ready=\"}{.ready}{\"\\n\"}{end}"
+# 2026-12-22T21:52:05Z
+index -> per-platform digests of v1.0.1:
+sha256:f8c097fe4c545569b23373193b598815fbbf15f80f953703fac4497169f90927	linux	amd64
+sha256:606c137e233b85a1b3825ba25b1b1961bcd791d7003e481a64d842fc45a4f245	linux	arm64
+running pod:
+ghcr.io/kagent-dev/substrate/atecontroller:v1.0.1 ghcr.io/kagent-dev/substrate/atecontroller@sha256:7a535bc5fe22e4db18d7444ecb2d4da9c5d344e69383ca79347932790b724829 ready=true
+# exit: 0
+
+$ for v in 1.0.1 1.1.0; do echo "chart $v:"; helm show chart oci://ghcr.io/kagent-dev/substrate/helm/substrate --version $v 2>/dev/null | grep -E "^(version|appVersion)"; helm template substrate oci://ghcr.io/kagent-dev/substrate/helm/substrate --version $v -n ate-system --set atelet.enabled=false 2>/dev/null | grep "image:.*atecontroller"; done; echo "chart installed by Flux: $(kubectl -n flux-system get ocirepository substrate -o jsonpath="{.spec.ref.tag}")"; kubectl -n ate-system get deploy -o custom-columns=NAME:.metadata.name,IMAGES:.spec.template.spec.containers[*].image
+# 2026-12-22T21:56:52Z
+chart 1.0.1:
+appVersion: v1.0.1
+version: 1.0.1
+        image: ghcr.io/kagent-dev/substrate/atecontroller:v1.0.1
+chart 1.1.0:
+appVersion: v1.1.0
+version: 1.1.0
+        image: ghcr.io/kagent-dev/substrate/atecontroller:v1.1.0
+chart installed by Flux: 1.0.1
+NAME                      IMAGES
+ate-api-server            ghcr.io/kagent-dev/substrate/ateapi:v1.0.1
+ate-controller            ghcr.io/kagent-dev/substrate/atecontroller:v1.0.1
+ate-idp-server            ghcr.io/kagent-dev/substrate/ate-idp-server:v1.0.1
+atenet-egress             cr.agentgateway.dev/agentgateway:v1.7.0@sha256:60216aafb03d37f94e952ff3d51d2f630a65b10ecaebdc0a864882f92610c45b
+atenet-router             cr.agentgateway.dev/agentgateway:v1.7.0@sha256:60216aafb03d37f94e952ff3d51d2f630a65b10ecaebdc0a864882f92610c45b
+k8s-credential-provider   ghcr.io/kagent-dev/substrate/kubernetes-secrets:v1.0.1
+rustfs                    rustfs/rustfs:1.0.3@sha256:9ca9559533b537d10482fe923288b676ad08f92a7069d9a17327fbae3cab688b
+# exit: 0
+

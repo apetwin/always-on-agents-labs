@@ -1,0 +1,95 @@
+$ kubectl -n alwayson get pods; kubectl -n alwayson logs deploy/alwayson | grep 'mcp server connect'
+# 2026-12-22T21:53:21Z
+NAME                        READY   STATUS    RESTARTS   AGE
+alwayson-76758b5d89-5bbn4   1/1     Running   0          5m44s
+{"level":"info","component":"mcp-client","server":"xray","serverName":"recall-mcp","serverVersion":"0.1.0","tools":["forget","get_graph_impact","get_graph_node","get_graph_risk","get_graph_stats","get_skill","list_skills","recall","remember","search_graph","search_graph_docs","update_code_graph"],"time":"2026-12-22T21:47:38Z","message":"mcp server connected"}
+{"level":"info","component":"mcp-client","server":"k8s","serverName":"kubernetes-mcp-server","serverVersion":"","tools":["api_resources_list","configuration_view","events_list","namespaces_list","nodes_log","nodes_stats_summary","nodes_top","pods_get","pods_list","pods_list_in_namespace","pods_log","pods_top","projects_list","resources_get","resources_list"],"time":"2026-12-22T21:47:38Z","message":"mcp server connected"}
+{"level":"info","component":"mcp-client","server":"github","serverName":"github-mcp-server","serverVersion":"v2.3.0","tools":["get_commit","get_file_contents","get_label","get_latest_release","get_me","get_release_by_tag","get_tag","get_team_members","get_teams","issue_read","list_branches","list_commits","list_issue_fields","list_issue_types","list_issues","list_pull_requests","list_releases","list_repository_collaborators","list_tags","pull_request_read","search_code","search_commits","search_issues","search_pull_requests","search_repositories","search_users","ui_get"],"time":"2026-12-22T21:47:38Z","message":"mcp server connected"}
+# exit: 0
+
+$ kubectl -n alwayson get deploy alwayson -o jsonpath='{.spec.template.spec.containers[0].args}' | jq -r '.[]'
+# 2026-12-22T21:53:21Z
+--log-format=json
+--log-level=debug
+--gemini
+--gemini-auth=apikey
+--workspace=abox
+--mcp-listen=:8090
+--mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson
+--mcp-header=xray:Authorization=Bearer $(MCP_XRAY_TOKEN)
+--mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+--mcp-server=github=cmd:github-mcp-server stdio --read-only
+--github-allow-owners=triageagent-dev,kagent-dev,agent-substrate,den-vasyliev
+--xray-map=trial-triage-services
+--model-limit=default=rpm:10,rpd:200
+--model-limit=gemini-3.8-flash=rpm:10,rpd:500
+# exit: 0
+
+$ kubectl -n alwayson exec deploy/alwayson -- cat /etc/alwayson/k8s-mcp.toml
+# 2026-12-22T21:53:21Z
+# kubernetes-mcp-server: only tools annotated readOnlyHint=true.
+read_only = true
+# exit: 0
+
+$ kubectl -n alwayson exec deploy/alwayson -- sh -c 'sha256sum $(which alwayson); ps'
+# 2026-12-22T21:53:22Z
+d98352f7616b2cdf19e520343decf6da27da3de2a2368f649a95067d5d5b9bf6  /usr/local/bin/alwayson
+PID   USER     TIME  COMMAND
+    1 65532     0:00 /usr/local/bin/alwayson --log-format=json --log-level=debug --gemini --gemini-auth=apikey --workspace=abox --mcp-listen=:8090 --mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson --mcp-header=xray:Authorization=Bearer <redacted:MCP_XRAY_TOKEN> --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml --mcp-server=github=cmd:github-mcp-server stdio --read-only --github-allow-owners=triageagent-dev,kagent-dev,agent-substrate,den-vasyliev --xray-map=trial-triage-services --model-limit=default=rpm:10,rpd:200 --model-limit=gemini-3.8-flash=rpm:10,rpd:500
+   23 65532     0:00 kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+   32 65532     0:00 github-mcp-server stdio --read-only
+   58 65532     0:00 ps
+# exit: 0
+
+$ SA=system:serviceaccount:alwayson:alwayson; for v in 'delete pods' 'get secrets' 'create deployments.apps' 'patch deployments.apps' 'update configmaps' 'create pods --subresource=exec' 'list pods' 'list deployments.apps'; do printf '%s: ' "$v"; kubectl auth can-i $v -A --as=$SA; done; true
+# 2026-12-22T21:53:22Z
+delete pods: no
+get secrets: no
+create deployments.apps: no
+patch deployments.apps: no
+update configmaps: no
+create pods --subresource=exec: no
+list pods: yes
+list deployments.apps: yes
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | grep 'mcp server connected' | jq -r 'select(.server!="xray") | .server as $s | .tools[] | $s + " " + .' | tee /dev/stderr 2>/dev/null | grep -iE ' (.*_)?(create|update|delete|patch|apply|scale|exec|run|write|merge|push|fork|add|remove|install|uninstall|rerun|cancel|assign|request|mark|dismiss|submit|star|unstar)(_|$)' && echo 'WRITE-LIKE TOOL FOUND' || echo 'no write-like tool name in the k8s or github list'
+# 2026-12-22T21:53:22Z
+github pull_request_read
+WRITE-LIKE TOOL FOUND
+# exit: 0
+
+$ sed -n 151,155p .work/alwayson/internal/mcp/server/gateway.go; sed -n 110,126p .work/alwayson/internal/mcp/client/client.go
+# 2026-12-22T21:53:23Z
+// UpstreamToolName is the name advertised to models: <server>_<tool>.
+func UpstreamToolName(server, tool string) string {
+	return sanitizeIdent(server) + "_" + sanitizeIdent(tool)
+}
+
+	}
+	m.mu.Lock()
+	if prev, ok := m.conns[spec.Name]; ok {
+		m.mu.Unlock()
+		_ = session.Close()
+		_ = prev
+		return fmt.Errorf("duplicate mcp server name %q", spec.Name)
+	}
+	m.conns[spec.Name] = &conn{name: spec.Name, session: session, info: info, tools: out}
+	m.mu.Unlock()
+	m.log.Info().
+		Str("server", spec.Name).
+		Str("serverName", info.Name).
+		Str("serverVersion", info.Version).
+		Strs("tools", names).
+		Msg("mcp server connected")
+	return nil
+# exit: 0
+
+# note by the tester: the name filter above is wrong: it matched the word 'request' in the read tool pull_request_read. The corrected filter looks for write verbs only.
+
+$ kubectl -n alwayson logs deploy/alwayson | grep 'mcp server connected' | jq -r 'select(.server!="xray") | .server as $s | .tools[] | $s + " " + .' > .work/l22-tools.txt; echo "k8s: $(grep -c '^k8s ' .work/l22-tools.txt) tools, github: $(grep -c '^github ' .work/l22-tools.txt) tools"; grep -vE '_(list|get|log|top|read|view|summary|by_tag|in_namespace)$|^(k8s|github) (get|list|search)_' .work/l22-tools.txt | sed 's/^/not matched by a read pattern: /'; if grep -iE '(^| |_)(create|update|delete|patch|apply|scale|exec|run|write|merge|push|fork|add|remove|install|uninstall|rerun|cancel|assign|dismiss|submit)(_|$)' .work/l22-tools.txt; then echo 'WRITE TOOL FOUND'; else echo 'no write verb in any k8s or github tool name'; fi; rm -f .work/l22-tools.txt
+# 2026-12-22T21:53:48Z
+k8s: 15 tools, github: 27 tools
+no write verb in any k8s or github tool name
+# exit: 0
+

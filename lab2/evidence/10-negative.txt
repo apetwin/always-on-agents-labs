@@ -1,0 +1,77 @@
+$ T=$(curl -sS "https://ghcr.io/token?scope=repository:kagent-dev/substrate/atecontroller:pull" | jq -r .token); A="Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json"; U=https://ghcr.io/v2/kagent-dev/substrate/atecontroller/manifests; for t in 1.0.1 v1.0.1; do printf "%s -> " $t; curl -sSI -H "Authorization: Bearer $T" -H "$A" $U/$t | head -1; done
+# 2026-12-22T21:52:06Z
+1.0.1 -> HTTP/2 404 
+v1.0.1 -> HTTP/2 200 
+# exit: 0
+
+$ bash lab2/src/chat.sh "Use the GitHub tools to get the latest release of torvalds/linux"
+# 2026-12-22T21:53:16Z
+request: {"messages":[{"role":"user","text":"Use the GitHub tools to get the latest release of torvalds/linux"}]}
+sent: 2026-12-22T21:53:17Z
+event: error
+data: {"type":"error","text":"model cap reached, resets at 2026-12-22T22:00:00Z"}
+
+
+received: 2026-12-22T21:53:17Z
+tools called: 
+# exit: 1
+
+$ kubectl -n alwayson logs deploy/alwayson --since=2m | grep -E "\"component\":\"chat\"" | cut -c1-600
+# 2026-12-22T21:53:17Z
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2255,"promptTokens":19202,"totalTokens":19558,"time":"2026-12-22T21:51:48Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"k8s_namespaces_list","time":"2026-12-22T21:51:48Z","message":"chat tool call"}
+{"level":"debug","component":"chat","tool":"k8s_resources_list","time":"2026-12-22T21:51:48Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2351,"promptTokens":25328,"totalTokens":25704,"time":"2026-12-22T21:51:51Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"k8s_api_resources_list","time":"2026-12-22T21:51:51Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1094,"promptTokens":25756,"totalTokens":25821,"time":"2026-12-22T21:51:52Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"k8s_resources_list","time":"2026-12-22T21:51:52Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2067,"promptTokens":26234,"totalTokens":26529,"time":"2026-12-22T21:51:54Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_search_repositories","time":"2026-12-22T21:51:54Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1319,"promptTokens":26554,"totalTokens":26604,"time":"2026-12-22T21:51:55Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_search_repositories","time":"2026-12-22T21:51:56Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2135,"promptTokens":26629,"totalTokens":26730,"time":"2026-12-22T21:51:58Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_search_repositories","time":"2026-12-22T21:51:59Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1440,"promptTokens":32655,"totalTokens":32783,"time":"2026-12-22T21:52:01Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_get_release_by_tag","time":"2026-12-22T21:52:01Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2442,"promptTokens":34042,"totalTokens":34462,"time":"2026-12-22T21:52:04Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_get_file_contents","time":"2026-12-22T21:52:05Z","message":"chat tool call"}
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | grep "\"component\":\"usage\"" | grep "cap reached"
+# 2026-12-22T21:56:56Z
+{"level":"warn","component":"usage","model":"gemini-3-flash-preview","limit":"tph","window":"hour","resets_at":"2026-12-22T22:00:00Z","used":1007397,"cap":1000000,"time":"2026-12-22T21:53:17Z","message":"model cap reached"}
+# exit: 0
+
+# note by the tester: the first try of this question was stopped by alwayson's own hourly token cap before the model was called (tph in the log line above). The block below is the single retry, after the cap reset at 22:00Z.
+
+$ bash lab2/src/chat.sh "Use the GitHub tools to get the latest release of torvalds/linux"
+# 2026-12-22T22:00:20Z
+request: {"messages":[{"role":"user","text":"Use the GitHub tools to get the latest release of torvalds/linux"}]}
+sent: 2026-12-22T22:00:20Z
+event: tool
+data: {"type":"tool","tool":"github_get_latest_release","args":{"owner":"torvalds","repo":"linux"}}
+
+event: text
+data: {"type":"text","text":"I'm sorry, but I can't access the `torvalds/linux` repository. My GitHub access is restricted to the following organizations: `triageagent-dev`, `kagent-dev`, `agent-substrate`, and `den-vasyliev`.","model":"gemini-3-flash-preview"}
+
+event: done
+data: {"type":"done","model":"gemini-3-flash-preview"}
+
+
+received: 2026-12-22T22:00:23Z
+tools called: github_get_latest_release
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson --since=1m | grep -E "\"component\":\"(chat|ui|usage)\"" | cut -c1-600; echo "--- guard in source:"; sed -n 234,236p .work/alwayson/internal/mcp/server/gateway.go
+# 2026-12-22T22:00:23Z
+{"level":"warn","error":"system prompt not found in x-ray memory (memory_key prompt:chat-system-prompt in the memory map)","component":"chat","time":"2026-12-22T22:00:21Z","message":"chat system prompt not loaded from x-ray; using built-in prompt"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1280,"promptTokens":19113,"totalTokens":19236,"time":"2026-12-22T22:00:22Z","message":"model turn"}
+{"level":"debug","error":"github owner \"torvalds\" is not allowed (limited to triageagent-dev, kagent-dev, agent-substrate, den-vasyliev)","component":"chat","tool":"github_get_latest_release","time":"2026-12-22T22:00:22Z","message":"chat tool call failed"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1373,"promptTokens":19286,"totalTokens":19421,"time":"2026-12-22T22:00:23Z","message":"model turn"}
+{"level":"info","component":"ui","messages":1,"latency_ms":2679,"time":"2026-12-22T22:00:23Z","message":"chat request"}
+--- guard in source:
+		}
+		return nil
+	}
+# exit: 0
+

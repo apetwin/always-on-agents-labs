@@ -1,0 +1,158 @@
+$ export GOMODCACHE=/tmp/lab-go/mod GOCACHE=/tmp/lab-go/cache GOFLAGS=-modcacherw; cd .work/alwayson && git log --oneline -2 && git status --short && go test -count=1 -v -run 'GitHubAllowOwners|Owner' ./internal/config/ ./internal/mcp/server/
+# 2026-12-22T21:53:51Z
+22ae458 Add --github-allow-owners for the github MCP owner guard
+62aaf8a Add --mcp-allow-tools, force reflection submit on last turn, sync chat prompt seed
+=== RUN   TestGitHubAllowOwnersFlag
+--- PASS: TestGitHubAllowOwnersFlag (0.00s)
+PASS
+ok  	github.com/triageagent-dev/alwayson/internal/config	0.005s
+=== RUN   TestCheckGitHubOwner
+--- PASS: TestCheckGitHubOwner (0.00s)
+PASS
+ok  	github.com/triageagent-dev/alwayson/internal/mcp/server	0.004s
+# exit: 0
+
+$ export GOMODCACHE=/tmp/lab-go/mod GOCACHE=/tmp/lab-go/cache GOFLAGS=-modcacherw; cd .work/alwayson && go test -count=1 ./internal/config/ ./internal/mcp/server/
+# 2026-12-22T21:53:52Z
+ok  	github.com/triageagent-dev/alwayson/internal/config	0.009s
+ok  	github.com/triageagent-dev/alwayson/internal/mcp/server	0.092s
+# exit: 0
+
+$ export GOMODCACHE=/tmp/lab-go/mod GOCACHE=/tmp/lab-go/cache GOFLAGS=-modcacherw; cd .work/alwayson && go vet ./cmd/alwayson/ ./internal/config/ && go test -count=1 ./... 2>&1 | tail -50
+# 2026-12-22T21:53:53Z
+go: downloading google.golang.org/genai v1.79.1
+go: downloading k8s.io/api v0.37.3
+go: downloading k8s.io/client-go v0.37.3
+go: downloading github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
+go: downloading cloud.google.com/go/auth v0.18.2
+go: downloading cloud.google.com/go v0.116.0
+go: downloading github.com/google/go-cmp v0.7.0
+go: downloading k8s.io/apimachinery v0.37.3
+go: downloading github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822
+go: downloading k8s.io/klog/v2 v2.140.0
+go: downloading k8s.io/utils v0.0.0-20260626114624-be93311217bd
+go: downloading golang.org/x/net v0.60.0
+go: downloading github.com/spf13/pflag v1.0.10
+go: downloading golang.org/x/term v0.46.0
+go: downloading github.com/googleapis/gax-go/v2 v2.17.0
+go: downloading cloud.google.com/go/compute/metadata v0.9.0
+go: downloading go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp v0.61.0
+go: downloading sigs.k8s.io/randfill v1.0.0
+go: downloading k8s.io/kube-openapi v0.0.0-20260721132016-d427ff9ee9ad
+go: downloading sigs.k8s.io/structured-merge-diff/v6 v6.4.2
+go: downloading github.com/google/gnostic-models v0.7.0
+go: downloading google.golang.org/protobuf v1.36.12-0.20260120151049-f2248ac996af
+go: downloading github.com/fxamacker/cbor/v2 v2.9.1
+go: downloading github.com/go-logr/logr v1.4.4
+go: downloading github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2
+go: downloading github.com/google/s2a-go v0.1.9
+go: downloading google.golang.org/grpc v1.83.1
+go: downloading github.com/googleapis/enterprise-certificate-proxy v0.3.11
+go: downloading gopkg.in/inf.v0 v0.9.1
+go: downloading sigs.k8s.io/json v0.0.0-20250730193827-2d320260d730
+go: downloading github.com/felixge/httpsnoop v1.0.4
+go: downloading go.opentelemetry.io/otel v1.47.0
+go: downloading go.opentelemetry.io/otel/metric v1.47.0
+go: downloading go.opentelemetry.io/otel/trace v1.47.0
+go: downloading github.com/json-iterator/go v1.1.12
+go: downloading go.yaml.in/yaml/v2 v2.4.4
+go: downloading go.yaml.in/yaml/v3 v3.0.5
+go: downloading sigs.k8s.io/yaml v1.6.0
+go: downloading github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc
+go: downloading github.com/x448/float16 v0.8.4
+go: downloading go.opentelemetry.io/otel/log v1.47.0
+go: downloading golang.org/x/text v0.42.0
+go: downloading gopkg.in/evanphx/json-patch.v4 v4.13.0
+go: downloading github.com/google/uuid v1.6.0
+go: downloading github.com/go-openapi/swag v0.27.1
+go: downloading github.com/go-openapi/jsonreference v1.0.0
+go: downloading github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd
+go: downloading github.com/modern-go/reflect2 v1.0.3-0.20250322232337-35a7c28c31ee
+go: downloading github.com/go-logr/stdr v1.2.2
+go: downloading go.opentelemetry.io/auto/sdk v1.2.1
+go: downloading github.com/cespare/xxhash/v2 v2.3.0
+go: downloading github.com/emicklei/go-restful/v3 v3.13.0
+go: downloading github.com/go-openapi/jsonpointer v1.0.0
+go: downloading github.com/go-openapi/swag/cmdutils v0.27.1
+go: downloading github.com/go-openapi/swag/conv v0.27.1
+go: downloading github.com/go-openapi/swag/fileutils v0.27.1
+go: downloading github.com/go-openapi/swag/jsonutils v0.27.1
+go: downloading github.com/go-openapi/swag/loading v0.27.1
+go: downloading github.com/go-openapi/swag/mangling v0.27.1
+go: downloading github.com/go-openapi/swag/netutils v0.27.1
+go: downloading github.com/go-openapi/swag/stringutils v0.27.1
+go: downloading github.com/go-openapi/swag/typeutils v0.27.1
+go: downloading github.com/go-openapi/swag/yamlutils v0.27.1
+go: downloading google.golang.org/genproto/googleapis/rpc v0.0.0-20260526163538-3dc84a4a5aaa
+go: downloading golang.org/x/crypto v0.57.0
+go: downloading github.com/go-openapi/swag/pools v0.27.1
+?   	github.com/triageagent-dev/alwayson/cmd/alwayson	[no test files]
+ok  	github.com/triageagent-dev/alwayson/internal/analyzer	0.082s
+ok  	github.com/triageagent-dev/alwayson/internal/chat	0.037s
+ok  	github.com/triageagent-dev/alwayson/internal/config	0.029s
+ok  	github.com/triageagent-dev/alwayson/internal/controller	1.411s
+ok  	github.com/triageagent-dev/alwayson/internal/filter	0.007s
+ok  	github.com/triageagent-dev/alwayson/internal/gemini	0.656s
+ok  	github.com/triageagent-dev/alwayson/internal/issue	0.003s
+ok  	github.com/triageagent-dev/alwayson/internal/kube	0.012s
+ok  	github.com/triageagent-dev/alwayson/internal/llm	0.008s
+?   	github.com/triageagent-dev/alwayson/internal/logger	[no test files]
+ok  	github.com/triageagent-dev/alwayson/internal/mcp/client	0.024s
+ok  	github.com/triageagent-dev/alwayson/internal/mcp/server	0.158s
+ok  	github.com/triageagent-dev/alwayson/internal/observe	0.004s
+?   	github.com/triageagent-dev/alwayson/internal/prompt	[no test files]
+ok  	github.com/triageagent-dev/alwayson/internal/reflection	0.276s
+ok  	github.com/triageagent-dev/alwayson/internal/rules	0.016s
+ok  	github.com/triageagent-dev/alwayson/internal/ui	0.182s
+ok  	github.com/triageagent-dev/alwayson/internal/usage	0.006s
+ok  	github.com/triageagent-dev/alwayson/internal/version	0.003s
+ok  	github.com/triageagent-dev/alwayson/internal/xray	0.007s
+# exit: 0
+
+$ cd .work/alwayson && git worktree add --detach ../wt-l22 62aaf8a03bf51bdeebd91e55744934779d35d4ca && cd ../wt-l22 && git apply --check -v ../../lab2/patches/0001-*.patch && git apply --index ../../lab2/patches/0001-*.patch && echo "tree after patch: $(git write-tree)"; echo "tree of 22ae458:  $(git rev-parse 22ae458^{tree})"; git diff --cached 22ae458 --stat && echo "diff to 22ae458: empty if nothing is listed above"
+# 2026-12-22T21:56:35Z
+Preparing worktree (detached HEAD 62aaf8a)
+HEAD is now at 62aaf8a Add --mcp-allow-tools, force reflection submit on last turn, sync chat prompt seed
+Checking patch cmd/alwayson/main.go...
+Checking patch docs/flags.md...
+Checking patch internal/config/config.go...
+Checking patch internal/config/config_test.go...
+tree after patch: 5f8cc5d1d8f3b4fe884f0092fdcff5fb4543587a
+tree of 22ae458:  5f8cc5d1d8f3b4fe884f0092fdcff5fb4543587a
+diff to 22ae458: empty if nothing is listed above
+# exit: 0
+
+$ export GOMODCACHE=/tmp/lab-go/mod GOCACHE=/tmp/lab-go/cache GOFLAGS=-modcacherw; cd .work/wt-l22 && git checkout 62aaf8a -- cmd internal/config/config.go docs && git status --short && go test -count=1 -run GitHubAllowOwners ./internal/config/
+# 2026-12-22T21:56:36Z
+M  internal/config/config_test.go
+# github.com/triageagent-dev/alwayson/internal/config [github.com/triageagent-dev/alwayson/internal/config.test]
+internal/config/config_test.go:393:22: Default().GitHubOwners undefined (type Config has no field or method GitHubOwners)
+internal/config/config_test.go:405:11: c.GitHubOwners undefined (type Config has no field or method GitHubOwners)
+internal/config/config_test.go:415:14: c.GitHubOwners undefined (type Config has no field or method GitHubOwners)
+FAIL	github.com/triageagent-dev/alwayson/internal/config [build failed]
+FAIL
+# exit: 1
+
+$ export GOMODCACHE=/tmp/lab-go/mod GOCACHE=/tmp/lab-go/cache GOFLAGS=-modcacherw; cd .work/wt-l22 && git apply --index --include='internal/config/config.go' --include='docs/*' --include='cmd/*' ../../lab2/patches/0001-*.patch && sed -i 's/if o == "" || seen\[o\] {/if o == "" {/' internal/config/config.go && go test -count=1 -run GitHubAllowOwners ./internal/config/
+# 2026-12-22T21:56:37Z
+--- FAIL: TestGitHubAllowOwnersFlag (0.00s)
+    config_test.go:407: owners = [triageagent-dev kagent-dev kagent-dev], want [triageagent-dev kagent-dev]
+FAIL
+FAIL	github.com/triageagent-dev/alwayson/internal/config	0.004s
+FAIL
+# exit: 1
+
+$ git -C .work/alwayson worktree remove --force ../wt-l22; git -C .work/alwayson worktree list; git -C .work/alwayson status --short --branch; ls -d .work/wt-l22
+# 2026-12-22T21:56:37Z
+/workspaces/always-on-agents-labs/.work/alwayson 22ae458 [lab2]
+## lab2
+ls: cannot access '.work/wt-l22': No such file or directory
+# exit: 2
+
+$ export GOMODCACHE=/tmp/lab-go/mod GOCACHE=/tmp/lab-go/cache GOFLAGS=-modcacherw; git -C .work/alwayson worktree add -q --detach ../wt-l22 62aaf8a03bf51bdeebd91e55744934779d35d4ca; (cd .work/wt-l22 && timeout 90 go run ./cmd/alwayson --github-allow-owners=kagent-dev 2>&1 | grep -iE "flag provided|not defined|exit status" | head -3); git -C .work/alwayson worktree remove --force ../wt-l22; git -C .work/alwayson worktree list
+# 2026-12-22T22:01:01Z
+flag provided but not defined: -github-allow-owners
+exit status 2
+/workspaces/always-on-agents-labs/.work/alwayson 22ae458 [lab2]
+# exit: 0
+

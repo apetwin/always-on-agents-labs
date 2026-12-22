@@ -1,0 +1,128 @@
+From 22ae458428140c21cce15eae7546523f5c15dc0f Mon Sep 17 00:00:00 2001
+From: apetwin <apetwin@users.noreply.github.com>
+Date: Tue, 22 Dec 2026 21:43:08 +0000
+Subject: [PATCH] Add --github-allow-owners for the github MCP owner guard
+
+---
+ cmd/alwayson/main.go           |  2 +-
+ docs/flags.md                  |  1 +
+ internal/config/config.go      | 20 ++++++++++++++++++++
+ internal/config/config_test.go | 28 ++++++++++++++++++++++++++++
+ 4 files changed, 50 insertions(+), 1 deletion(-)
+
+diff --git a/cmd/alwayson/main.go b/cmd/alwayson/main.go
+index ce494a5..7301550 100644
+--- a/cmd/alwayson/main.go
++++ b/cmd/alwayson/main.go
+@@ -264,7 +264,7 @@ func run() error {
+ 	}
+ 	tools := mcpserver.NewGateway(mcpserver.NewInternal(sources, log), mcpMgr, mcpserver.GatewayOptions{
+ 		AllowTools:  cfg.AllowToolsFor(),
+-		AllowOwners: []string{"triageagent-dev"},
++		AllowOwners: cfg.GitHubOwners(),
+ 		KubeContext: cluster.Context,
+ 		Log:         log,
+ 	})
+diff --git a/docs/flags.md b/docs/flags.md
+index b709105..cfc139f 100644
+--- a/docs/flags.md
++++ b/docs/flags.md
+@@ -32,6 +32,7 @@ Environment variables used by some flags (set them in the shell, never in the re
+ | `--gemini-location` | `global` | Vertex AI location for ADC auth. Defaults to global (use us-central1 if a model requires a regional endpoint). |
+ | `--gemini-project` | (empty) | Google Cloud project for ADC/Vertex. Defaults to $GOOGLE_CLOUD_PROJECT, then the current gcloud project. |
+ | `--gemini-timeout` | `30s` | Timeout for each Gemini request (default 30s). |
++| `--github-allow-owners` | `triageagent-dev` | Comma-separated GitHub owners (orgs or users) that chat, voice and reflection may name in calls to a github MCP server. Default triageagent-dev. A call that names another owner is refused. Empty means no owner limit. |
+ | `--kubeconfig` | (empty) | Path to a kubeconfig file. Defaults to $KUBECONFIG or ~/.kube/config. If no file is found, in-cluster config is used. |
+ | `--log-format` | `console` | Log format: json or console. |
+ | `--log-level` | `info` | Log level: trace, debug, info, warn, or error. |
+diff --git a/internal/config/config.go b/internal/config/config.go
+index cc61797..45c855c 100644
+--- a/internal/config/config.go
++++ b/internal/config/config.go
+@@ -33,6 +33,7 @@ type Config struct {
+ 	MCPServers          []MCPServer
+ 	MCPHeaders          []MCPHeader
+ 	MCPAllowTools       []MCPToolAllow
++	GitHubAllowOwners   string
+ 	MCPListen           string
+ 	EventsBuffer        int
+ 	XRayServer          string
+@@ -101,6 +102,7 @@ func Default() Config {
+ 		GeminiFastModel:     "gemini-3.5-flash-lite",
+ 		GeminiLiveModel:     "gemini-3.8-live",
+ 		GeminiTimeout:       30 * time.Second,
++		GitHubAllowOwners:   "triageagent-dev",
+ 		EventsBuffer:        1000,
+ 		XRayServer:          "xray",
+ 		XRayMemoryMap:       "session",
+@@ -184,6 +186,8 @@ func (c *Config) AddFlags(fs *flag.FlagSet) {
+ 		"Extra HTTP header for an upstream MCP server, repeatable. Format name:Key=Value. A bearer token can also come from MCP_<NAME>_TOKEN.")
+ 	fs.Var((*mcpToolAllowList)(&c.MCPAllowTools), "mcp-allow-tools",
+ 		"Limit which tools of an upstream MCP server chat, voice and reflection may use, repeatable. Format server=tool,tool,prefix_* (names as the server reports them, * wildcards allowed, bare * means all). A server without this flag exposes all its tools.")
++	fs.StringVar(&c.GitHubAllowOwners, "github-allow-owners", c.GitHubAllowOwners,
++		"Comma-separated GitHub owners (orgs or users) that chat, voice and reflection may name in calls to a github MCP server. Default triageagent-dev. A call that names another owner is refused. Empty means no owner limit.")
+ 	fs.StringVar(&c.MCPListen, "mcp-listen", c.MCPListen,
+ 		"Listen address for the alwayson MCP server (Streamable HTTP at /mcp). Empty (default) disables it. Example: :8090.")
+ 	fs.IntVar(&c.EventsBuffer, "events-buffer", c.EventsBuffer,
+@@ -417,6 +421,22 @@ func (c *Config) Validate() error {
+ 	return nil
+ }
+ 
++// GitHubOwners returns the --github-allow-owners list: trimmed, lower-cased,
++// without empty entries or repeats. Nil means no owner limit.
++func (c Config) GitHubOwners() []string {
++	var out []string
++	seen := map[string]bool{}
++	for _, o := range strings.Split(c.GitHubAllowOwners, ",") {
++		o = strings.ToLower(strings.TrimSpace(o))
++		if o == "" || seen[o] {
++			continue
++		}
++		seen[o] = true
++		out = append(out, o)
++	}
++	return out
++}
++
+ // AllowToolsFor returns the --mcp-allow-tools patterns keyed by lower-cased
+ // server name. A server missing from the map exposes all its tools.
+ func (c Config) AllowToolsFor() map[string][]string {
+diff --git a/internal/config/config_test.go b/internal/config/config_test.go
+index 6401f05..c477e5d 100644
+--- a/internal/config/config_test.go
++++ b/internal/config/config_test.go
+@@ -388,3 +388,31 @@ func TestMCPAllowToolsRejectsBadValues(t *testing.T) {
+ 		t.Fatal("duplicate server must fail")
+ 	}
+ }
++
++func TestGitHubAllowOwnersFlag(t *testing.T) {
++	if got := Default().GitHubOwners(); len(got) != 1 || got[0] != "triageagent-dev" {
++		t.Fatalf("default owners = %v, want [triageagent-dev]", got)
++	}
++	c := Default()
++	fs := flag.NewFlagSet("test", flag.ContinueOnError)
++	c.AddFlags(fs)
++	if err := fs.Parse([]string{"--github-allow-owners=triageagent-dev, Kagent-Dev,,kagent-dev"}); err != nil {
++		t.Fatal(err)
++	}
++	if err := c.Validate(); err != nil {
++		t.Fatal(err)
++	}
++	got := c.GitHubOwners()
++	if len(got) != 2 || got[0] != "triageagent-dev" || got[1] != "kagent-dev" {
++		t.Fatalf("owners = %v, want [triageagent-dev kagent-dev]", got)
++	}
++	c = Default()
++	fs = flag.NewFlagSet("test", flag.ContinueOnError)
++	c.AddFlags(fs)
++	if err := fs.Parse([]string{"--github-allow-owners="}); err != nil {
++		t.Fatal(err)
++	}
++	if got := c.GitHubOwners(); got != nil {
++		t.Fatalf("empty flag must mean no owner limit (nil), got %v", got)
++	}
++}
+-- 
+2.56.0
+

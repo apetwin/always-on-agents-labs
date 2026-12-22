@@ -5,8 +5,8 @@ Only the lead writes this file. States: `todo`, `planned`, `built`, `tested`, `a
 
 | item | state | round | evidence | commit | note |
 |---|---|---|---|---|---|
-| L2.1 | committed | 2 | [lab2/evidence](../lab2/evidence) 01-04 | | stage A, required; ego chart overridden to 0.9.3, CA bundle added to the image |
-| L2.2 | planned | 0 | | | stage A, required |
+| L2.1 | committed | 2 | [lab2/evidence](../lab2/evidence) 01-04 | a7e7020 | stage A, required; ego chart overridden to 0.9.3, CA bundle added to the image |
+| L2.2 | committed | 2 | [lab2/evidence](../lab2/evidence) 05-11 | | stage A, required; alwayson patched with --github-allow-owners; first prompt answered in 1 of 3 runs, new prompt in 3 of 3 |
 | L3.1 | planned | 0 | | | stage A |
 | L3.2 | planned | 0 | | | stage A |
 | L3.3 | planned | 0 | | | stage A |

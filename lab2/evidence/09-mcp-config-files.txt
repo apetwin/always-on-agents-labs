@@ -1,0 +1,55 @@
+$ ls -R lab2/src lab2/patches
+# 2026-12-22T21:53:49Z
+lab2/patches:
+0001-Add-github-allow-owners-for-the-github-MCP-owner-gua.patch
+
+lab2/src:
+alwayson
+chat.sh
+ego-chart-version.json
+load-tokens.sh
+mcp
+save-admin-token.sh
+xray-mcp.sh
+
+lab2/src/alwayson:
+Dockerfile.ca
+deployment-args.yaml
+kustomization.yaml
+
+lab2/src/mcp:
+k8s-mcp.toml
+# exit: 0
+
+$ kubectl -n alwayson exec deploy/alwayson -- cat /etc/alwayson/k8s-mcp.toml | diff - lab2/src/mcp/k8s-mcp.toml && echo "toml: pod and lab2/src are identical"
+# 2026-12-22T21:53:49Z
+toml: pod and lab2/src are identical
+# exit: 0
+
+$ diff <(kubectl -n alwayson get deploy alwayson -o jsonpath="{.spec.template.spec.containers[0].args}" | jq -r ".[]") <(kubectl kustomize lab2/src/alwayson | kubectl create --dry-run=client -f - -o json | jq -r "select(.kind==\"Deployment\") | .spec.template.spec.containers[0].args[]") && echo "args: live Deployment and overlay are identical"; kubectl diff -k lab2/src/alwayson && echo "kubectl diff: no difference"
+# 2026-12-22T21:53:49Z
+args: live Deployment and overlay are identical
+kubectl diff: no difference
+# exit: 0
+
+$ git ls-files -o --exclude-standard lab2; bash scripts/scan-secrets.sh
+# 2026-12-22T21:53:50Z
+lab2/evidence/05-mcp-servers-read-only.txt
+lab2/evidence/06-chat-image-version.txt
+lab2/evidence/06b-chat-image-version-first-run.txt
+lab2/evidence/06c-why-no-answer.txt
+lab2/evidence/07-independent-check.txt
+lab2/evidence/08-running-image-vs-answer.txt
+lab2/evidence/09-mcp-config-files.txt
+lab2/evidence/10-negative.txt
+lab2/patches/0001-Add-github-allow-owners-for-the-github-MCP-owner-gua.patch
+scan-secrets: clean
+# exit: 0
+
+$ find .work/abox/alwayson -name "k8s-mcp.toml" -exec diff -s {} lab2/src/mcp/k8s-mcp.toml \;; git -C .work/alwayson show 62aaf8a:cmd/alwayson/main.go | grep -n AllowOwners; grep -rnE "v2\.3\.0" .work/abox/alwayson/image/Dockerfile
+# 2026-12-22T21:56:56Z
+Files .work/abox/alwayson/image/k8s-mcp.toml and lab2/src/mcp/k8s-mcp.toml are identical
+267:		AllowOwners: []string{"triageagent-dev"},
+13:FROM ghcr.io/github/github-mcp-server:v2.3.0 AS github
+# exit: 0
+

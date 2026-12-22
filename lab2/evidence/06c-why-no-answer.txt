@@ -1,0 +1,92 @@
+$ kubectl -n alwayson logs deploy/alwayson | grep -E "\"component\":\"(chat|ui)\"" | grep -E "T21:5[0-2]:"
+# 2026-12-22T21:53:17Z
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2366,"promptTokens":19202,"totalTokens":19528,"time":"2026-12-22T21:50:12Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"k8s_pods_list","time":"2026-12-22T21:50:12Z","message":"chat tool call"}
+{"level":"debug","component":"chat","tool":"k8s_pods_list","time":"2026-12-22T21:50:12Z","message":"chat tool call"}
+{"level":"debug","component":"chat","tool":"k8s_pods_list","time":"2026-12-22T21:50:12Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1444,"promptTokens":19659,"totalTokens":19754,"time":"2026-12-22T21:50:14Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"k8s_resources_list","time":"2026-12-22T21:50:14Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2266,"promptTokens":24454,"totalTokens":24783,"time":"2026-12-22T21:50:16Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_search_repositories","time":"2026-12-22T21:50:16Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1576,"promptTokens":24808,"totalTokens":24916,"time":"2026-12-22T21:50:18Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_search_repositories","time":"2026-12-22T21:50:18Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1318,"promptTokens":24941,"totalTokens":25003,"time":"2026-12-22T21:50:20Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_search_repositories","time":"2026-12-22T21:50:21Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2534,"promptTokens":31862,"totalTokens":32198,"time":"2026-12-22T21:50:24Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_search_users","time":"2026-12-22T21:50:24Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1903,"promptTokens":32223,"totalTokens":32385,"time":"2026-12-22T21:50:26Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_list_releases","time":"2026-12-22T21:50:27Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":4147,"promptTokens":255719,"totalTokens":256150,"time":"2026-12-22T21:50:31Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_get_file_contents","time":"2026-12-22T21:50:32Z","message":"chat tool call"}
+{"level":"warn","component":"ui","error":"no answer after 8 model turns","messages":1,"time":"2026-12-22T21:50:32Z","message":"chat request"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2255,"promptTokens":19202,"totalTokens":19558,"time":"2026-12-22T21:51:48Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"k8s_namespaces_list","time":"2026-12-22T21:51:48Z","message":"chat tool call"}
+{"level":"debug","component":"chat","tool":"k8s_resources_list","time":"2026-12-22T21:51:48Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2351,"promptTokens":25328,"totalTokens":25704,"time":"2026-12-22T21:51:51Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"k8s_api_resources_list","time":"2026-12-22T21:51:51Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1094,"promptTokens":25756,"totalTokens":25821,"time":"2026-12-22T21:51:52Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"k8s_resources_list","time":"2026-12-22T21:51:52Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2067,"promptTokens":26234,"totalTokens":26529,"time":"2026-12-22T21:51:54Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_search_repositories","time":"2026-12-22T21:51:54Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1319,"promptTokens":26554,"totalTokens":26604,"time":"2026-12-22T21:51:55Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_search_repositories","time":"2026-12-22T21:51:56Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2135,"promptTokens":26629,"totalTokens":26730,"time":"2026-12-22T21:51:58Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_search_repositories","time":"2026-12-22T21:51:59Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1440,"promptTokens":32655,"totalTokens":32783,"time":"2026-12-22T21:52:01Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_get_release_by_tag","time":"2026-12-22T21:52:01Z","message":"chat tool call"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":2442,"promptTokens":34042,"totalTokens":34462,"time":"2026-12-22T21:52:04Z","message":"model turn"}
+{"level":"debug","component":"chat","tool":"github_get_file_contents","time":"2026-12-22T21:52:05Z","message":"chat tool call"}
+{"level":"warn","component":"ui","error":"no answer after 8 model turns","messages":1,"time":"2026-12-22T21:52:05Z","message":"chat request"}
+# exit: 0
+
+$ gh api repos/kagent-dev/substrate --jq "{full_name,fork,parent:.parent.full_name}"
+# 2026-12-22T21:53:17Z
+{"fork":true,"full_name":"kagent-dev/substrate","parent":"agent-substrate/substrate"}
+# exit: 0
+
+$ for q in "kagent-dev/substrate" "substrate user:kagent-dev" "org:kagent-dev substrate" "org:kagent-dev substrate fork:true"; do echo "search: $q"; gh api -X GET search/repositories -f q="$q" --jq "{total_count, first:[.items[:3][].full_name]}"; done
+# 2026-12-22T21:53:18Z
+search: kagent-dev/substrate
+{"first":[],"total_count":0}
+search: substrate user:kagent-dev
+{"first":[],"total_count":0}
+search: org:kagent-dev substrate
+{"first":[],"total_count":0}
+search: org:kagent-dev substrate fork:true
+{"first":["kagent-dev/substrate"],"total_count":1}
+# exit: 0
+
+$ gh api "repos/agent-substrate/substrate/releases?per_page=100" --jq "[.[].tag_name]"; gh api repos/agent-substrate/substrate/releases/tags/v1.0.1 --jq .tag_name
+# 2026-12-22T21:53:20Z
+["v1.1.0","v1.1.0-rc.3","v1.1.0-rc.2","v1.1.0-rc.1","v1.0.1","v1.0.0-rc.3","v1.0.0","v1.0.0-rc.2","v1.0.0-rc.1","v0.6.0","v0.5.0","v0.4.0","v0.3.0","v0.2.0","v0.1.0","v0.0.0"]
+v1.0.1
+# exit: 0
+
+$ grep -n -i "maxturns" -r .work/alwayson/internal/chat/chat.go .work/alwayson/internal/config/config.go .work/alwayson/cmd/alwayson/main.go; sed -n 245,262p .work/alwayson/internal/chat/chat.go
+# 2026-12-22T21:53:21Z
+.work/alwayson/internal/chat/chat.go:69:	MaxTurns     int // model turns per request, default 8
+.work/alwayson/internal/chat/chat.go:203:	maxTurns := e.MaxTurns
+.work/alwayson/internal/chat/chat.go:204:	if maxTurns <= 0 {
+.work/alwayson/internal/chat/chat.go:205:		maxTurns = 8
+.work/alwayson/internal/chat/chat.go:221:	for turn := 0; turn < maxTurns; turn++ {
+.work/alwayson/internal/chat/chat.go:256:	err := fmt.Errorf("no answer after %d model turns", maxTurns)
+			calls++
+			if calls > maxCalls {
+				results = append(results, llm.ToolResult{ID: c.ID, Name: c.Name, Response: map[string]any{"error": "tool budget exhausted; answer now with what you have"}})
+				force = "none"
+				continue
+			}
+			emit(Event{Type: "tool", Tool: c.Name, Args: c.Args})
+			results = append(results, llm.ToolResult{ID: c.ID, Name: c.Name, Response: e.CallTool(ctx, c.Name, c.Args)})
+		}
+		turns = append(turns, llm.Turn{Role: "tool", Results: results})
+	}
+	err := fmt.Errorf("no answer after %d model turns", maxTurns)
+	emit(Event{Type: "error", Text: err.Error()})
+	return err
+}
+
+func historyTurns(history []Message, max int) []llm.Turn {
+	if len(history) > max {
+# exit: 0
+
