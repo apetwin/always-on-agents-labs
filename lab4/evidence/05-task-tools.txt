@@ -1,0 +1,45 @@
+$ kubectl -n alwayson get job alwayson-task-lab4 -o jsonpath='{.status.startTime} {.status.completionTime} {.status.succeeded}{"\n"}'
+# 2026-12-22T23:14:36Z
+2026-12-22T23:09:30Z 2026-12-22T23:09:34Z 1
+# exit: 0
+
+$ ax --context kind-abox describe task alwayson
+# 2026-12-22T23:14:36Z
+Name:         alwayson
+Atespace:     default
+UID:          a3108e4c-d272-4118-b2b2-1394fac21211
+State:        Running
+Actor:        alwayson
+Actor UID:    8a07b8ef-4cdf-42aa-89a7-44b0f8350c5f
+Template:     default/ax-fdba8ef213f2bdb2
+Attempt:      1
+Session ID:   a3108e4c-d272-4118-b2b2-1394fac21211
+Gateway:      alwayson
+Image:        ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04
+Resources:    cpu=500m memory=768Mi
+Commands:     [/entrypoint.sh --log-format=json --gemini --gemini-auth=apikey --workspace=abox --mcp-listen=:8090 --mcp-server=xray=https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson-ate --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml --mcp-server=gh=cmd:github-mcp-server stdio --read-only --xray-map=trial-triage-services --log-level=debug --model-limit=default=rpm:10,rpd:200 --model-limit=gemini-3.8-flash=rpm:10,rpd:500]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+# exit: 0
+
+$ kubectl ate get actor alwayson -a default 2>/dev/null
+# 2026-12-22T23:14:36Z
+ATESPACE   NAME       TEMPLATE                      STATE                 WORKER POD                               WORKER IPS    VERSION   AGE
+default    alwayson   default/ax-fdba8ef213f2bdb2   ACTOR_STATE_RUNNING   kagent/kagent-default-7965d96fb5-qr5jp   10.244.2.19   3         5m5s
+# exit: 0
+
+$ timeout 60 kubectl ate logs actor alwayson -a default --source containers 2>/dev/null | sed 's/^[^{]*//' | grep 'mcp server connect' | jq -r --arg t '2026-12-22T23:09:30Z' 'select(.time>=$t) | "\(.time) \(.server): \(.message): \(.tools|length) tools: \((.tools//[])|join(",")) \(.error//"")"'
+# 2026-12-22T23:14:36Z
+2026-12-22T23:09:31Z xray: mcp server connected: 12 tools: forget,get_graph_impact,get_graph_node,get_graph_risk,get_graph_stats,get_skill,list_skills,recall,remember,search_graph,search_graph_docs,update_code_graph 
+2026-12-22T23:09:31Z k8s: mcp server connected: 15 tools: api_resources_list,configuration_view,events_list,namespaces_list,nodes_log,nodes_stats_summary,nodes_top,pods_get,pods_list,pods_list_in_namespace,pods_log,pods_top,projects_list,resources_get,resources_list 
+2026-12-22T23:09:32Z gh: mcp server connected: 27 tools: get_commit,get_file_contents,get_label,get_latest_release,get_me,get_release_by_tag,get_tag,get_team_members,get_teams,issue_read,list_branches,list_commits,list_issue_fields,list_issue_types,list_issues,list_pull_requests,list_releases,list_repository_collaborators,list_tags,pull_request_read,search_code,search_commits,search_issues,search_pull_requests,search_repositories,search_users,ui_get 
+# exit: 0
+
+$ timeout 60 kubectl ate logs actor alwayson -a default --source containers 2>/dev/null | sed 's/^[^{]*//' | jq -rc --arg t '2026-12-22T23:09:30Z' 'select(.time>=$t) | select((.message//"")+(.error//"") | test("x509|Unauthorized|connect failed")) | {time,message,error}' | wc -l
+# 2026-12-22T23:14:36Z
+0
+# exit: 0
+

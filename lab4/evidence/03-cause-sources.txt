@@ -1,0 +1,121 @@
+$ sed -n '200,228p' .work/abox-ax/scripts/seed.sh
+# 2026-12-22T23:13:38Z
+# envFrom and by the actor's egress policy. Replaced when the variable is set.
+alwayson_secret() { # secret key
+  if [ -n "${!2:-}" ]; then
+    printf '%s' "${!2}" > "$tmp/v"
+    kubectl -n alwayson create secret generic "$1" --from-file="$2=$tmp/v" \
+      --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+    log "$1 set from $2"
+  elif ! have alwayson "$1"; then
+    printf 'unset' > "$tmp/v"
+    kubectl -n alwayson create secret generic "$1" --from-file="$2=$tmp/v"
+    log "WARNING: $2 is not set; $1 holds a placeholder"
+  fi
+}
+alwayson_secret alwayson-gemini GEMINI_API_KEY
+alwayson_secret alwayson-xray   MCP_XRAY_TOKEN
+alwayson_secret alwayson-github GITHUB_PERSONAL_ACCESS_TOKEN
+
+# The keys the egress gateway adds for the alwayson AX Task: copies in
+# ax-system, labelled so Substrate may hand them out.
+for s in alwayson-gemini alwayson-github; do
+  kubectl -n alwayson get secret "$s" -o json \
+    | jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name, namespace: "ax-system", labels: {"ax.io/credential": "true"}}}' \
+    | kubectl apply -f - >/dev/null
+done
+if ! have ax-system alwayson-ate-xray; then
+  printf 'unset' > "$tmp/ate-xray"
+  kubectl -n ax-system create secret generic alwayson-ate-xray --from-file=MCP_XRAY_TOKEN="$tmp/ate-xray" >/dev/null
+  kubectl -n ax-system label secret alwayson-ate-xray ax.io/credential=true >/dev/null
+fi
+# exit: 0
+
+$ sed -n '/^FROM busybox/,$p' .work/abox-ax/alwayson/image/Dockerfile
+# 2026-12-22T23:13:38Z
+FROM busybox:1.37-musl
+COPY --from=build /alwayson /usr/local/bin/alwayson
+COPY --from=ax /ax /usr/local/bin/ax
+COPY --from=github /server/github-mcp-server /usr/local/bin/github-mcp-server
+COPY --from=kubernetes /app/kubernetes-mcp-server /usr/local/bin/kubernetes-mcp-server
+COPY --chmod=0644 k8s-mcp.toml /etc/alwayson/k8s-mcp.toml
+# the mode of the checkout depends on the umask: set it here
+COPY --chmod=0755 entrypoint.sh /entrypoint.sh
+USER 65532:65532
+ENV HOME=/tmp
+ENTRYPOINT ["/entrypoint.sh"]
+# exit: 0
+
+$ grep -n 'SSL_CERT\|/etc/ssl\|mountPath' .work/abox-ax/alwayson/chart/templates/deployment.yaml .work/abox-ax/alwayson/chart/templates/task.yaml
+# 2026-12-22T23:13:38Z
+.work/abox-ax/alwayson/chart/templates/deployment.yaml:73:              mountPath: /tmp
+.work/abox-ax/alwayson/chart/templates/task.yaml:91:                - {name: SSL_CERT_FILE, value: /run/ate/egress-trust-bundle/trust-bundle.pem}
+.work/abox-ax/alwayson/chart/templates/task.yaml:105:            - {name: kube, mountPath: /kube, readOnly: true}
+.work/abox-ax/alwayson/chart/templates/task.yaml:106:            - {name: tmp, mountPath: /tmp}
+# exit: 0
+
+$ grep -n 'debug' .work/abox-ax/alwayson/chart/templates/task.yaml
+# 2026-12-22T23:13:38Z
+# exit: 1
+
+$ cat .work/abox-ax/scripts/alwayson-xray.sh
+# 2026-12-22T23:13:38Z
+#!/usr/bin/env bash
+# Give the alwayson pod and the alwayson AX Task their own x-ray tenant, agent
+# and key (make alwayson-xray). Needs an x-ray admin token in XRAY_ADMIN_TOKEN:
+# x-ray prints it once, at its first start (releases/xray.yaml). Running it
+# again replaces both keys.
+set -euo pipefail
+: "${XRAY_ADMIN_TOKEN:?export XRAY_ADMIN_TOKEN first}"
+export KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}"
+python3 "$(dirname "$0")/alwayson-xray.py"
+kubectl -n alwayson rollout restart deploy/alwayson
+kubectl -n alwayson rollout status deploy/alwayson --timeout=3m
+# exit: 0
+
+$ docker run --rm --entrypoint sh ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04 -c 'ls -la /etc/ssl/certs; find / -xdev \( -name "*.pem" -o -name "*.crt" \) 2>/dev/null; echo find done; echo SSL_CERT_FILE=${SSL_CERT_FILE:-not set}'
+# 2026-12-22T23:13:38Z
+Unable to find image 'ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04' locally
+ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04: Pulling from triageagent-dev/alwayson
+c5d667da52f4: Pulling fs layer
+bbdfa5ae4765: Pulling fs layer
+6e143233746d: Pulling fs layer
+6ea9fa875be1: Pulling fs layer
+8deaccad9f11: Pulling fs layer
+04f85b0e407a: Pulling fs layer
+7e5f747be4b4: Pulling fs layer
+f88e6bf74571: Pulling fs layer
+c5d667da52f4: Already exists
+bbdfa5ae4765: Download complete
+f88e6bf74571: Download complete
+6e143233746d: Download complete
+8deaccad9f11: Download complete
+7e5f747be4b4: Download complete
+6ea9fa875be1: Download complete
+6e143233746d: Pull complete
+6ea9fa875be1: Pull complete
+f88e6bf74571: Pull complete
+04f85b0e407a: Download complete
+bbdfa5ae4765: Pull complete
+8deaccad9f11: Pull complete
+bbdfa5ae4765: Pull complete
+8deaccad9f11: Pull complete
+7e5f747be4b4: Pull complete
+04f85b0e407a: Pull complete
+Digest: sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04
+Status: Downloaded newer image for ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04
+ls: /etc/ssl/certs: No such file or directory
+find done
+SSL_CERT_FILE=not set
+# exit: 0
+
+$ { cat /tmp/claude-1000/-workspaces-always-on-agents-labs/72d0d4db-b4e7-4d05-8451-77d7ad5962fd/scratchpad/calls.jsonl; sleep 12; } | docker run --rm -i -e GITHUB_PERSONAL_ACCESS_TOKEN=dummy --entrypoint github-mcp-server ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04 stdio --read-only 2>/dev/null | jq -c 'select(.id==2) | (.result.content[0].text // .error)'
+# 2026-12-22T23:13:46Z
+"failed to resolve git reference: failed to get repository info: Get \"https://api.github.com/repos/triageagent-dev/alwayson\": tls: failed to verify certificate: x509: certificate signed by unknown authority"
+# exit: 0
+
+$ { cat /tmp/claude-1000/-workspaces-always-on-agents-labs/72d0d4db-b4e7-4d05-8451-77d7ad5962fd/scratchpad/calls.jsonl; sleep 12; } | docker run --rm -i -e GITHUB_PERSONAL_ACCESS_TOKEN=dummy -v /etc/ssl/certs/ca-certificates.crt:/etc/ssl/certs/ca-certificates.crt:ro --entrypoint github-mcp-server ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04 stdio --read-only 2>/dev/null | jq -c 'select(.id==2) | (.result.content[0].text // .error)'
+# 2026-12-22T23:13:58Z
+"failed to resolve git reference: failed to get repository info: GET https://api.github.com/repos/triageagent-dev/alwayson: 401 Bad credentials []"
+# exit: 0
+

@@ -1,0 +1,114 @@
+# copy of the implementor's capture .work/logs/l4.1-before-pod.log, made before the fix; copied 2026-12-22T23:13:17Z; cannot be re-run
+$ kubectl -n alwayson get pods -o wide
+# 2026-12-22T23:08:02Z
+NAME                        READY   STATUS    RESTARTS   AGE   IP            NODE           NOMINATED NODE   READINESS GATES
+alwayson-54969cbfb8-6shzs   1/1     Running   0          90s   10.244.2.17   abox-worker2   <none>           <none>
+# exit: 0
+
+$ kubectl -n alwayson get deploy alwayson -o json | jq ".spec.template.spec.containers[0] | {image, args, envFrom, volumeMounts}"
+# 2026-12-22T23:08:02Z
+{
+  "image": "ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04",
+  "args": [
+    "--log-format=json",
+    "--gemini",
+    "--gemini-auth=apikey",
+    "--workspace=abox",
+    "--mcp-listen=:8090",
+    "--mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson",
+    "--mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml",
+    "--mcp-server=gh=cmd:github-mcp-server stdio --read-only",
+    "--xray-map=trial-triage-services"
+  ],
+  "envFrom": [
+    {
+      "secretRef": {
+        "name": "alwayson-gemini"
+      }
+    },
+    {
+      "secretRef": {
+        "name": "alwayson-xray"
+      }
+    },
+    {
+      "secretRef": {
+        "name": "alwayson-github"
+      }
+    }
+  ],
+  "volumeMounts": [
+    {
+      "mountPath": "/tmp",
+      "name": "tmp"
+    }
+  ]
+}
+# exit: 0
+
+$ bash lab4/src/secret-state.sh
+# 2026-12-22T23:08:02Z
+alwayson/alwayson-xray/MCP_XRAY_TOKEN: placeholder (unset)
+ax-system/alwayson-ate-xray/MCP_XRAY_TOKEN: placeholder (unset)
+alwayson/alwayson-gemini/GEMINI_API_KEY: set (value not shown)
+ax-system/alwayson-gemini/GEMINI_API_KEY: set (value not shown)
+alwayson/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN: set (value not shown)
+ax-system/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN: set (value not shown)
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | grep -E "mcp server connect|not connected|event pipeline|x509|certificate" | cut -c1-700 | head -n 40
+# 2026-12-22T23:08:03Z
+{"level":"warn","component":"mcp-client","error":"calling \"initialize\": sending \"initialize\": Unauthorized","server":"xray","time":"2026-12-22T23:06:46Z","message":"mcp server connect failed"}
+{"level":"info","component":"mcp-client","server":"k8s","serverName":"kubernetes-mcp-server","serverVersion":"","tools":["api_resources_list","configuration_view","events_list","namespaces_list","nodes_log","nodes_stats_summary","nodes_top","pods_get","pods_list","pods_list_in_namespace","pods_log","pods_top","projects_list","resources_get","resources_list"],"time":"2026-12-22T23:06:46Z","message":"mcp server connected"}
+{"level":"info","component":"mcp-client","server":"gh","serverName":"github-mcp-server","serverVersion":"v2.3.0","tools":["get_commit","get_file_contents","get_label","get_latest_release","get_me","get_release_by_tag","get_tag","get_team_members","get_teams","issue_read","list_branches","list_commits","list_issue_fields","list_issue_types","list_issues","list_pull_requests","list_releases","list_repository_collaborators","list_tags","pull_request_read","search_code","search_commits","search_issues","search_pull_requests","search_repositories","search_users","ui_get"],"time":"2026-12-22T23:06:46Z","message":"mcp server connected"}
+{"level":"info","pipeline":false,"xrayConfigured":true,"xrayConnected":false,"xrayServer":"xray","xrayMap":"trial-triage-services","xrayMemoryMap":"session","workspace":"abox","decisions.severity":true,"decisions.flag":true,"gemini":true,"thresholdWarning":0.2,"thresholdCritical":0.5,"decisionTimeout":20000,"time":"2026-12-22T23:06:46Z","message":"event pipeline"}
+{"level":"warn","server":"xray","time":"2026-12-22T23:06:46Z","message":"x-ray is configured but not connected; ingest disabled, logging only"}
+# exit: 0
+
+$ kubectl -n alwayson exec deploy/alwayson -c alwayson -- ls -la /etc/ssl/certs
+# 2026-12-22T23:08:03Z
+ls: /etc/ssl/certs: No such file or directory
+command terminated with exit code 1
+# exit: 1
+
+$ bash lab2/src/chat.sh "Reply with the single word ok."
+# 2026-12-22T23:08:03Z
+request: {"messages":[{"role":"user","text":"Reply with the single word ok."}]}
+sent: 2026-12-22T23:08:04Z
+event: error
+data: {"type":"error","text":"model error: doRequest: error sending request: Post \"https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent\": tls: failed to verify certificate: x509: certificate signed by unknown authority"}
+
+
+received: 2026-12-22T23:08:04Z
+tools called: 
+# exit: 1
+
+$ bash lab4/src/gh-mcp-direct.sh
+# 2026-12-22T23:08:04Z
+{"isError":true,"first":"{\"type\":\"text\",\"text\":\"failed to resolve git reference: failed to get repository info: Get \\\"https://api.github.com/repos/triageagent-dev/alwayson\\\": tls: failed to verify certificate: x509: certificate signed by unknown authority\"}"}
+# exit: 1
+
+$ kubectl -n alwayson logs deploy/alwayson | grep -E "\"level\":\"(warn|error)\"" | cut -c1-500 | head -n 20
+# 2026-12-22T23:08:43Z
+{"level":"warn","component":"mcp-client","error":"calling \"initialize\": sending \"initialize\": Unauthorized","server":"xray","time":"2026-12-22T23:06:46Z","message":"mcp server connect failed"}
+{"level":"warn","server":"xray","time":"2026-12-22T23:06:46Z","message":"x-ray is configured but not connected; ingest disabled, logging only"}
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"FailedMount","action":"","reportingController":"kubelet","event.namespace":"ate-system","event.name":"ate-idp-server-9fc74464c-sf9mv.18f3b5ea080ff7bc","involved.kind":"Pod","involved.namespace":"ate-system","involved.name":"ate-idp-server-9fc74464c-sf9mv","count":5,"note":"MountVolume.SetUp failed for volume \"servicedns\" : credential bundle is not issued yet","time":"2026-12-22T23:06:47Z","message":"MountVolume.SetUp f
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"Unhealthy","action":"","reportingController":"kubelet","event.namespace":"flux-system","event.name":"source-controller-7c989d8967-zzkvt.18f3b5c7e20b13f9","involved.kind":"Pod","involved.namespace":"flux-system","involved.name":"source-controller-7c989d8967-zzkvt","count":1,"note":"Readiness probe failed: HTTP probe failed with statuscode: 500","time":"2026-12-22T23:06:47Z","message":"Readiness probe failed: HTTP probe fa
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"FailedMount","action":"","reportingController":"kubelet","event.namespace":"kube-system","event.name":"kube-proxy-zfbbk.18f3b5b8aee6bedf","involved.kind":"Pod","involved.namespace":"kube-system","involved.name":"kube-proxy-zfbbk","count":2,"note":"MountVolume.SetUp failed for volume \"kube-proxy\" : object \"kube-system\"/\"kube-proxy\" not registered","time":"2026-12-22T23:06:47Z","message":"MountVolume.SetUp failed for
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"FailedMount","action":"","reportingController":"kubelet","event.namespace":"ate-system","event.name":"k8s-credential-provider-66b6bbfd48-bdcvm.18f3b5e9f66b2840","involved.kind":"Pod","involved.namespace":"ate-system","involved.name":"k8s-credential-provider-66b6bbfd48-bdcvm","count":1,"note":"MountVolume.SetUp failed for volume \"podidentity\" : credential bundle is not issued yet","time":"2026-12-22T23:06:47Z","message"
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"Unhealthy","action":"","reportingController":"kubelet","event.namespace":"kagent","event.name":"kagent-default-7965d96fb5-qr5jp.18f3b6040303a076","involved.kind":"Pod","involved.namespace":"kagent","involved.name":"kagent-default-7965d96fb5-qr5jp","count":1,"note":"Readiness probe failed: Get \"http://10.244.2.19:8080/readyz\": dial tcp 10.244.2.19:8080: connect: connection refused","time":"2026-12-22T23:06:47Z","message
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"Unhealthy","action":"","reportingController":"kubelet","event.namespace":"default","event.name":"ax-pool-6686f859f-pgvn6.18f3b5f8e70776aa","involved.kind":"Pod","involved.namespace":"default","involved.name":"ax-pool-6686f859f-pgvn6","count":1,"note":"Readiness probe failed: Get \"http://10.244.1.18:8080/readyz\": dial tcp 10.244.1.18:8080: connect: connection refused","time":"2026-12-22T23:06:47Z","message":"Readiness p
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"HealthCheckFailed","action":"","reportingController":"kustomize-controller","event.namespace":"flux-system","event.name":"releases.18f3b6007fa14fe7","involved.kind":"Kustomization","involved.namespace":"flux-system","involved.name":"releases","count":1,"note":"health check failed after 1m30.056398869s: timeout waiting for: [HelmRelease/alwayson/alwayson status: 'InProgress', HelmRelease/kagent/kagent status: 'InProgress'
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"FailedMount","action":"","reportingController":"kubelet","event.namespace":"ate-system","event.name":"atenet-egress-f59d869cc-g9hsk.18f3b5e9fbe2b12b","involved.kind":"Pod","involved.namespace":"ate-system","involved.name":"atenet-egress-f59d869cc-g9hsk","count":1,"note":"MountVolume.SetUp failed for volume \"podidentity\" : credential bundle is not issued yet","time":"2026-12-22T23:06:47Z","message":"MountVolume.SetUp fa
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"FailedScheduling","action":"","reportingController":"default-scheduler","event.namespace":"kube-system","event.name":"coredns-559f6c778d-bx82z.18f3b5b7a2e76a01","involved.kind":"Pod","involved.namespace":"kube-system","involved.name":"coredns-559f6c778d-bx82z","count":1,"note":"0/1 nodes are available: 1 node(s) had untolerated taint(s). preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.","t
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"Unhealthy","action":"","reportingController":"kubelet","event.namespace":"kube-system","event.name":"kube-scheduler-abox-control-plane.18f3b5f049f0df3d","involved.kind":"Pod","involved.namespace":"kube-system","involved.name":"kube-scheduler-abox-control-plane","count":14,"note":"Readiness probe failed: Get \"https://127.0.0.1:10259/readyz\": dial tcp 127.0.0.1:10259: connect: connection refused","time":"2026-12-22T23:06
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"FailedMount","action":"","reportingController":"kubelet","event.namespace":"ate-system","event.name":"atenet-router-556c5ff957-gl258.18f3b5e9f6100ccc","involved.kind":"Pod","involved.namespace":"ate-system","involved.name":"atenet-router-556c5ff957-gl258","count":1,"note":"MountVolume.SetUp failed for volume \"podidentity\" : credential bundle is not issued yet","time":"2026-12-22T23:06:47Z","message":"MountVolume.SetUp 
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"Unhealthy","action":"","reportingController":"kubelet","event.namespace":"flux-system","event.name":"helm-controller-668b7c4995-dh59r.18f3b5c78630f0c9","involved.kind":"Pod","involved.namespace":"flux-system","involved.name":"helm-controller-668b7c4995-dh59r","count":1,"note":"Readiness probe failed: Get \"http://10.244.2.3:9440/readyz\": dial tcp 10.244.2.3:9440: connect: connection refused","time":"2026-12-22T23:06:47Z
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"Unhealthy","action":"","reportingController":"kubelet","event.namespace":"ate-system","event.name":"ate-idp-server-9fc74464c-dk7jx.18f3b5f3aafffa59","involved.kind":"Pod","involved.namespace":"ate-system","involved.name":"ate-idp-server-9fc74464c-dk7jx","count":1,"note":"Readiness probe failed: Get \"https://10.244.2.12:8443/healthz\": dial tcp 10.244.2.12:8443: connect: connection refused","time":"2026-12-22T23:06:47Z",
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"FailedMount","action":"","reportingController":"kubelet","event.namespace":"ate-system","event.name":"ate-api-server-76dd8c74f-x7t5k.18f3b5e9fc7ca5db","involved.kind":"Pod","involved.namespace":"ate-system","involved.name":"ate-api-server-76dd8c74f-x7t5k","count":1,"note":"MountVolume.SetUp failed for volume \"podidentity\" : credential bundle is not issued yet","time":"2026-12-22T23:06:47Z","message":"MountVolume.SetUp 
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"Progressing","action":"","reportingController":"kustomize-controller","event.namespace":"flux-system","event.name":"releases-crds.18f3b5ef88dcb9b5","involved.kind":"Kustomization","involved.namespace":"flux-system","involved.name":"releases-crds","count":1,"note":"failed to update status: etcdserver: request timed out","time":"2026-12-22T23:06:47Z","message":"failed to update status: etcdserver: request timed out"}
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"FailedMount","action":"","reportingController":"kubelet","event.namespace":"ax-system","event.name":"ax-server-89d994bf9-ptb6z.18f3b5d3d2ed2be7","involved.kind":"Pod","involved.namespace":"ax-system","involved.name":"ax-server-89d994bf9-ptb6z","count":7,"note":"MountVolume.SetUp failed for volume \"podidentity\" : credential bundle is not issued yet","time":"2026-12-22T23:06:47Z","message":"MountVolume.SetUp failed for v
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"Unhealthy","action":"","reportingController":"kubelet","event.namespace":"kube-system","event.name":"coredns-559f6c778d-bx82z.18f3b5bc40524d6f","involved.kind":"Pod","involved.namespace":"kube-system","involved.name":"coredns-559f6c778d-bx82z","count":1,"note":"Readiness probe failed: Get \"http://10.244.0.4:8181/ready\": dial tcp 10.244.0.4:8181: connect: connection refused","time":"2026-12-22T23:06:47Z","message":"Read
+{"level":"warn","controller":"events","op":"add","type":"Warning","reason":"FailedMount","action":"","reportingController":"kubelet","event.namespace":"ate-system","event.name":"ate-api-server-76dd8c74f-x7t5k.18f3b5e9fd63e08c","involved.kind":"Pod","involved.namespace":"ate-system","involved.name":"ate-api-server-76dd8c74f-x7t5k","count":4,"note":"MountVolume.SetUp failed for volume \"servicedns\" : credential bundle is not issued yet","time":"2026-12-22T23:06:47Z","message":"MountVolume.SetUp f
+# exit: 0
+

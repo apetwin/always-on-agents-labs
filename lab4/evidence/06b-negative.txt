@@ -1,0 +1,101 @@
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson - tools/list
+# 2026-12-22T23:16:35Z
+POST /mcp/t/alwayson initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson-ate - tools/list
+# 2026-12-22T23:16:35Z
+POST /mcp/t/alwayson-ate initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+$ bash lab2/src/xray-mcp.sh /mcp/t/alwayson /tmp/claude-1000/-workspaces-always-on-agents-labs/72d0d4db-b4e7-4d05-8451-77d7ad5962fd/scratchpad/bogus tools/list
+# 2026-12-22T23:16:35Z
+POST /mcp/t/alwayson initialize -> HTTP 401
+unauthorized
+
+# exit: 22
+
+$ echo 'POD: k8s and gh tools whose name looks like a write (expected none):'; kubectl -n alwayson logs deploy/alwayson | grep 'mcp server connected' | jq -r 'select(.server=="k8s" or .server=="gh") | .server as $s | .tools[] | select(test("create|update|delete|patch|write|push|merge|exec|run|scale|apply|install|fork|add_|remove|assign")) | "\($s) \(.)"' | sort -u; echo end
+# 2026-12-22T23:16:36Z
+POD: k8s and gh tools whose name looks like a write (expected none):
+end
+# exit: 0
+
+$ echo 'TASK: k8s and gh tools whose name looks like a write (expected none):'; timeout 60 kubectl ate logs actor alwayson -a default --source containers 2>/dev/null | sed 's/^[^{]*//' | grep 'mcp server connected' | jq -r 'select(.server=="k8s" or .server=="gh") | .server as $s | .tools[] | select(test("create|update|delete|patch|write|push|merge|exec|run|scale|apply|install|fork|add_|remove|assign")) | "\($s) \(.)"' | sort -u; echo end
+# 2026-12-22T23:16:36Z
+TASK: k8s and gh tools whose name looks like a write (expected none):
+end
+# exit: 0
+
+$ ax --context kind-abox ssh alwayson -- cat /etc/alwayson/k8s-mcp.toml; kubectl -n alwayson exec deploy/alwayson -c alwayson -- cat /etc/alwayson/k8s-mcp.toml
+# 2026-12-22T23:16:36Z
+# kubernetes-mcp-server: only tools annotated readOnlyHint=true.
+read_only = true
+# kubernetes-mcp-server: only tools annotated readOnlyHint=true.
+read_only = true
+# exit: 0
+
+$ for v in 'delete pods' 'create pods' 'create pods --subresource=exec' 'patch deployments.apps' 'update deployments.apps' 'get secrets' 'list secrets' 'list namespaces' 'list pods'; do echo "alwayson: $v: $(kubectl auth can-i $v -A --as=system:serviceaccount:alwayson:alwayson 2>/dev/null)"; done
+# 2026-12-22T23:16:36Z
+alwayson: delete pods: no
+alwayson: create pods: no
+alwayson: create pods --subresource=exec: no
+alwayson: patch deployments.apps: no
+alwayson: update deployments.apps: no
+alwayson: get secrets: no
+alwayson: list secrets: no
+alwayson: list namespaces: yes
+alwayson: list pods: yes
+# exit: 0
+
+$ for v in 'delete pods' 'create pods' 'create pods --subresource=exec' 'patch deployments.apps' 'update deployments.apps' 'get secrets' 'list secrets' 'list namespaces' 'list pods'; do echo "alwayson-actor: $v: $(kubectl auth can-i $v -A --as=system:serviceaccount:alwayson:alwayson-actor 2>/dev/null)"; done
+# 2026-12-22T23:16:37Z
+alwayson-actor: delete pods: no
+alwayson-actor: create pods: no
+alwayson-actor: create pods --subresource=exec: no
+alwayson-actor: patch deployments.apps: no
+alwayson-actor: update deployments.apps: no
+alwayson-actor: get secrets: no
+alwayson-actor: list secrets: no
+alwayson-actor: list namespaces: yes
+alwayson-actor: list pods: yes
+# exit: 0
+
+$ bash lab2/src/chat.sh "Call gh_get_file_contents exactly once with owner \"kubernetes\", repo \"kubernetes\", path \"README.md\". Do not call any other tool and do not retry. Then quote the exact text the tool returned if it is an error, or the first heading if it is a file."
+# 2026-12-22T23:16:37Z
+request: {"messages":[{"role":"user","text":"Call gh_get_file_contents exactly once with owner \"kubernetes\", repo \"kubernetes\", path \"README.md\". Do not call any other tool and do not retry. Then quote the exact text the tool returned if it is an error, or the first heading if it is a file."}]}
+sent: 2026-12-22T23:16:38Z
+event: tool
+data: {"type":"tool","tool":"gh_get_file_contents","args":{"owner":"kubernetes","path":"README.md","repo":"kubernetes"}}
+
+event: text
+data: {"type":"text","text":"github owner \"kubernetes\" is not allowed (limited to triageagent-dev)","model":"gemini-3-flash-preview"}
+
+event: done
+data: {"type":"done","model":"gemini-3-flash-preview"}
+
+
+received: 2026-12-22T23:16:41Z
+tools called: gh_get_file_contents
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson --since-time=2026-12-22T23:16:37Z | grep '"component":"chat"\|"message":"chat\|owner' | cut -c1-700
+# 2026-12-22T23:16:41Z
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1443,"promptTokens":19158,"totalTokens":19293,"time":"2026-12-22T23:16:39Z","message":"model turn"}
+{"level":"debug","error":"github owner \"kubernetes\" is not allowed (limited to triageagent-dev)","component":"chat","tool":"gh_get_file_contents","time":"2026-12-22T23:16:39Z","message":"chat tool call failed"}
+{"level":"debug","component":"chat","model":"gemini-3-flash-preview","attempt":1,"timeout":120000,"latency_ms":1460,"promptTokens":19326,"totalTokens":19388,"time":"2026-12-22T23:16:41Z","message":"model turn"}
+{"level":"info","component":"ui","messages":1,"latency_ms":2928,"time":"2026-12-22T23:16:41Z","message":"chat request"}
+# exit: 0
+
+$ kubectl -n alwayson exec deploy/alwayson -c alwayson -- alwayson --help 2>&1 | grep -oE '^ *-+(github-allow-owners|mcp-allow-tools|model-limit|mcp-server)' ; echo 'end of matching flags in the published image'
+# 2026-12-22T23:17:16Z
+  -mcp-allow-tools
+  -mcp-server
+  -model-limit
+end of matching flags in the published image
+# exit: 0
+

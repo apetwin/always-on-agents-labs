@@ -1,0 +1,139 @@
+$ git -C .work/abox-ax branch --show-current; git -C .work/abox-ax rev-parse HEAD; git -C .work/abox-ax status --short; git -C .work/abox-ax ls-remote origin feat/ax-studio
+# 2026-12-22T23:13:16Z
+feat/ax-studio
+e5ee3968ec8513e5c064afd7fb1c461a049d31c3
+?? bootstrap/abox-config
+e5ee3968ec8513e5c064afd7fb1c461a049d31c3	refs/heads/feat/ax-studio
+# exit: 0
+
+$ kubectl -n flux-system get ocirepository releases -o jsonpath="{.spec.url} {.status.artifact.revision}{\"\n\"}"; kubectl -n flux-system get kustomization
+# 2026-12-22T23:13:16Z
+oci://ghcr.io/den-vasyliev/abox/releases-ax-studio 1.0.8@sha256:00fa6b035bd9c1353447500e860d10b3471457772925e5c601f5feec820ea614
+NAME               AGE   READY   STATUS
+gateway-api-crds   10m   True    Applied revision: v1.6.2@sha1:ca6c2a65454737236fb7a937bd9b17e42b07e9de
+releases           10m   True    Applied revision: 1.0.8@sha256:00fa6b035bd9c1353447500e860d10b3471457772925e5c601f5feec820ea614
+releases-crds      10m   True    Applied revision: 1.0.8@sha256:00fa6b035bd9c1353447500e860d10b3471457772925e5c601f5feec820ea614
+# exit: 0
+
+$ kubectl config current-context; kubectl get nodes
+# 2026-12-22T23:13:16Z
+kind-abox
+NAME                 STATUS   ROLES           AGE   VERSION
+abox-control-plane   Ready    control-plane   12m   v1.37.0
+abox-worker          Ready    <none>          11m   v1.37.0
+abox-worker2         Ready    <none>          11m   v1.37.0
+# exit: 0
+
+$ kubectl get helmrelease -A
+# 2026-12-22T23:13:17Z
+NAMESPACE                          NAME                AGE   READY   STATUS
+agentgateway-system                agentgateway        10m   True    Helm install succeeded for release agentgateway-system/agentgateway.v1 with chart agentgateway@1.8.1+3ad5431a1b83
+agentgateway-system                agentgateway-crds   10m   True    Helm install succeeded for release agentgateway-system/agentgateway-crds.v1 with chart agentgateway-crds@1.8.1+34274cfca7f1
+alwayson                           alwayson            10m   True    Helm upgrade succeeded for release alwayson/alwayson.v2 with chart alwayson@0.1.1
+ate-system                         substrate           10m   True    Helm install succeeded for release ate-system/substrate.v1 with chart substrate@1.0.1+336c12f7f265
+ate-system                         substrate-atelet    10m   True    Helm install succeeded for release ate-system/substrate-atelet.v1 with chart substrate-atelet@1.0.1+233e1ed8f74a
+ate-system                         substrate-crds      10m   True    Helm install succeeded for release ate-system/substrate-crds.v1 with chart substrate-crds@1.0.1+3ed670bacd56
+ego                                ego                 10m   True    Helm install succeeded for release ego/ego.v1 with chart ego@0.9.3
+kagent                             kagent              10m   True    Helm install succeeded for release kagent/kagent.v1 with chart kagent@1.0.1+1c491dde742b
+kagent                             kagent-crds         10m   True    Helm install succeeded for release kagent/kagent-crds.v1 with chart kagent-crds@1.0.1+6fda1c3d10eb
+podcertificate-controller-system   substrate-podcert   10m   True    Helm install succeeded for release podcertificate-controller-system/substrate-podcert.v1 with chart substrate-podcert@1.0.1+366b0431ed99
+xray                               xray                10m   True    Helm install succeeded for release xray/xray.v1 with chart xray@2.12.0
+# exit: 0
+
+$ sed -n 31,36p .work/abox-ax/README.md
+# 2026-12-22T23:13:17Z
+kubectl get gateway,httproute -A              # gateway is up
+kubectl get pods -n ate-system                # Agent Substrate is up
+kubectl get workerpools,harnesses -n kagent   # agent runtime is up
+kubectl get pods -n ego                       # ego is up
+kubectl get pods -n xray                      # x-ray is up
+kubectl get svc -n agentgateway-system        # grab the LoadBalancer IP
+# exit: 0
+
+$ kubectl get gateway,httproute -A
+# 2026-12-22T23:13:17Z
+NAMESPACE             NAME                                                      CLASS          ADDRESS      PROGRAMMED   AGE
+agentgateway-system   gateway.gateway.networking.k8s.io/agentgateway-external   agentgateway   172.18.0.5   True         10m
+
+NAMESPACE   NAME                                             HOSTNAMES                                                         AGE
+kagent      httproute.gateway.networking.k8s.io/kagent                                                                         10m
+xray        httproute.gateway.networking.k8s.io/xray         ["xray.localtest.me"]                                             9m50s
+xray        httproute.gateway.networking.k8s.io/xray-https   ["agentgateway-external.agentgateway-system.svc.cluster.local"]   10m
+# exit: 0
+
+$ kubectl get pods -n ate-system
+# 2026-12-22T23:13:17Z
+NAME                                       READY   STATUS      RESTARTS   AGE
+ate-api-server-76dd8c74f-b5jbc             2/2     Running     0          8m25s
+ate-api-server-76dd8c74f-x7t5k             2/2     Running     0          8m25s
+ate-controller-88d8cf4b9-pjm4v             1/1     Running     0          8m25s
+ate-idp-server-9fc74464c-dk7jx             1/1     Running     0          8m25s
+ate-idp-server-9fc74464c-sf9mv             1/1     Running     0          8m25s
+atelet-ffgtm                               2/2     Running     0          8m55s
+atelet-lrpnf                               2/2     Running     0          8m55s
+atenet-egress-f59d869cc-g9hsk              1/1     Running     0          8m25s
+atenet-router-556c5ff957-gl258             1/1     Running     0          8m25s
+k8s-credential-provider-66b6bbfd48-bdcvm   1/1     Running     0          8m25s
+rustfs-545745bdf6-79fw7                    1/1     Running     0          8m25s
+rustfs-bucket-init-c9f7v                   0/1     Completed   0          8m25s
+# exit: 0
+
+$ kubectl get workerpools,harnesses -n kagent
+# 2026-12-22T23:13:17Z
+NAME                                DESIRED   REPLICAS   READY   SANDBOXCONFIG    RESOLVED   AGE
+workerpool.ate.dev/kagent-default   1         1          1       gvisor-default   True       6m45s
+
+NAME                                    AGE
+harness.api.kagent.dev/claude-default   6m45s
+harness.api.kagent.dev/codex-default    6m45s
+harness.api.kagent.dev/kagent-default   6m45s
+# exit: 0
+
+$ kubectl get pods -n ego
+# 2026-12-22T23:13:17Z
+NAME                   READY   STATUS    RESTARTS   AGE
+ego-694c4779cf-whq95   1/1     Running   0          8m15s
+# exit: 0
+
+$ kubectl get pods -n xray
+# 2026-12-22T23:13:17Z
+NAME                    READY   STATUS    RESTARTS   AGE
+xray-6969888797-8mz48   2/2     Running   0          9m50s
+# exit: 0
+
+$ kubectl get svc -n agentgateway-system
+# 2026-12-22T23:13:17Z
+NAME                    TYPE           CLUSTER-IP     EXTERNAL-IP   PORT(S)                      AGE
+agentgateway            ClusterIP      10.96.29.130   <none>        9978/TCP,9093/TCP,9092/TCP   9m56s
+agentgateway-external   LoadBalancer   10.96.225.59   172.18.0.5    80:32147/TCP,443:30742/TCP   9m41s
+# exit: 0
+
+$ kubectl get pods -n ax-system
+# 2026-12-22T23:13:17Z
+NAME                        READY   STATUS    RESTARTS   AGE
+ax-postgres-0               1/1     Running   0          10m
+ax-server-89d994bf9-ptb6z   1/1     Running   0          10m
+# exit: 0
+
+$ kubectl get workerpools -A
+# 2026-12-22T23:13:17Z
+NAMESPACE   NAME             DESIRED   REPLICAS   READY   SANDBOXCONFIG    RESOLVED   AGE
+default     ax-pool          2         2          2       gvisor-default   True       10m
+kagent      kagent-default   1         1          1       gvisor-default   True       6m45s
+# exit: 0
+
+$ kubectl get deploy,pods -n alwayson
+# 2026-12-22T23:13:17Z
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/alwayson   1/1     1            1           6m46s
+
+NAME                           READY   STATUS      RESTARTS   AGE
+pod/alwayson-c944ff9c6-rw77c   1/1     Running     0          4m4s
+pod/alwayson-task-lab4-twtwf   0/1     Completed   0          3m47s
+# exit: 0
+
+$ kubectl get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded
+# 2026-12-22T23:13:17Z
+No resources found
+# exit: 0
+

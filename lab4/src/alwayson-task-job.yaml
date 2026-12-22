@@ -1,0 +1,128 @@
+# Lab 4: re-creates the AX Gateway "alwayson" and the AX Task "alwayson" (atespace default).
+#
+# It is the hook Job of abox's chart alwayson 0.1.1 (alwayson/chart/templates/task.yaml,
+# abox feat/ax-studio e5ee3968), rendered with `helm template`, with these changes only:
+#   - the Job is a plain Job (no Helm hook annotations) named alwayson-task-lab4
+#   - the Task has `debug: true`, so `ax ssh alwayson -- ...` can reach it (the chat API of the
+#     Task listens on 127.0.0.1:8090 inside the sandbox and has no route from outside)
+#   - the Task's command has --log-level=debug and the two --model-limit caps
+# The ServiceAccount token of alwayson/alwayson-actor is read inside the cluster from the
+# Secret alwayson-actor-token (made by the chart); it never reaches the machine that applies this.
+#
+# Apply (after `make alwayson-xray`, and after flux-overrides.json set task.enabled=false):
+#   kubectl -n alwayson delete job alwayson-task-lab4 --ignore-not-found
+#   kubectl apply -f lab4/src/alwayson-task-job.yaml
+#   kubectl -n alwayson wait --for=condition=complete job/alwayson-task-lab4 --timeout=10m
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: alwayson-task-lab4
+  namespace: alwayson
+spec:
+  backoffLimit: 6
+  activeDeadlineSeconds: 900
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: apply
+          image: "ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: AX_SERVER, value: "http://ax-server.ax-system.svc.cluster.local:8080"}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              umask 077
+              token=$(cat /kube/token)
+              ca=$(base64 < /kube/ca.crt | tr -d '\n')
+              cat > /tmp/task.yaml <<Y
+              apiVersion: ax.io/v1alpha1
+              kind: Gateway
+              metadata: {name: alwayson, atespace: default}
+              spec:
+                egress:
+                - tlsPassthrough:
+                    hostnames: [kubernetes.default.svc.cluster.local]
+                    ports: {numbers: [443]}
+                - https:
+                    hostnames: [agentgateway-external.agentgateway-system.svc.cluster.local]
+                    effects:
+                      replaceHeaders:
+                      - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-ate-xray/MCP_XRAY_TOKEN"}
+                - https:
+                    hostnames: [generativelanguage.googleapis.com]
+                    effects:
+                      replaceHeaders:
+                      - {header: x-goog-api-key, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-gemini/GEMINI_API_KEY"}
+                - https:
+                    hostnames: [api.github.com, raw.githubusercontent.com]
+                    effects:
+                      replaceHeaders:
+                      - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN"}
+              ---
+              apiVersion: ax.io/v1alpha1
+              kind: Task
+              metadata: {name: alwayson, atespace: default}
+              spec:
+                profile:
+                  image: "ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04"
+                  resources: {limits: {cpu: "500m", memory: "768Mi"}}
+                gateway: {name: alwayson}
+                debug: true
+                commands:
+                - /entrypoint.sh
+                - --log-format=json
+                - --gemini
+                - --gemini-auth=apikey
+                - --workspace=abox
+                - --mcp-listen=:8090
+                - --mcp-server=xray=https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson-ate
+                - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+                - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
+                - --xray-map=trial-triage-services
+                - --log-level=debug
+                - --model-limit=default=rpm:10,rpd:200
+                - --model-limit=gemini-3.8-flash=rpm:10,rpd:500
+                env:
+                - {name: GEMINI_API_KEY, value: replaced-by-egress}
+                - {name: MCP_XRAY_TOKEN, value: replaced-by-egress}
+                - {name: GITHUB_PERSONAL_ACCESS_TOKEN, value: replaced-by-egress}
+                - {name: KUBE_TOKEN, value: "$token"}
+                - {name: KUBE_CA_DATA, value: "$ca"}
+                - {name: SSL_CERT_FILE, value: /run/ate/egress-trust-bundle/trust-bundle.pem}
+              Y
+              ax delete task alwayson >/dev/null 2>&1 || true
+              # a deleted task takes a moment to go away
+              for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+                ax apply -f /tmp/task.yaml && break
+                sleep 10
+              done
+              for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+                ax resume task alwayson && exit 0
+                sleep 10
+              done
+              exit 1
+          volumeMounts:
+            - {name: kube, mountPath: /kube, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: kube
+          secret:
+            secretName: alwayson-actor-token
+            defaultMode: 0440
+        - name: tmp
+          emptyDir: {}
+
+

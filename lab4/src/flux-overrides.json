@@ -1,0 +1,24 @@
+[
+ {
+  "op": "add",
+  "path": "/spec/resources/2/spec/patches",
+  "value": [
+   {
+    "target": {
+     "kind": "HelmRelease",
+     "name": "ego",
+     "namespace": "ego"
+    },
+    "patch": "- op: replace\n  path: /spec/chart/spec/version\n  value: \"0.9.3\"\n"
+   },
+   {
+    "target": {
+     "kind": "HelmRelease",
+     "name": "alwayson",
+     "namespace": "alwayson"
+    },
+    "patch": "- op: add\n  path: /spec/values\n  value:\n    task:\n      enabled: false\n- op: add\n  path: /spec/postRenderers\n  value:\n    - kustomize:\n        patches:\n          - target:\n              kind: Deployment\n              name: alwayson\n            patch: |\n              - op: add\n                path: /spec/template/spec/containers/0/args/-\n                value: --log-level=debug\n              - op: add\n                path: /spec/template/spec/containers/0/args/-\n                value: --model-limit=default=rpm:10,rpd:200\n              - op: add\n                path: /spec/template/spec/containers/0/args/-\n                value: --model-limit=gemini-3.8-flash=rpm:10,rpd:500\n              - op: add\n                path: /spec/template/spec/containers/0/volumeMounts/-\n                value:\n                  name: ca-bundle\n                  mountPath: /etc/ssl/certs\n                  readOnly: true\n              - op: add\n                path: /spec/template/spec/volumes/-\n                value:\n                  name: ca-bundle\n                  configMap:\n                    name: alwayson-ca\n"
+   }
+  ]
+ }
+]

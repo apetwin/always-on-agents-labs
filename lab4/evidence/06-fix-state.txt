@@ -1,0 +1,130 @@
+$ kubectl -n flux-system get resourceset releases -o json | jq -c '.spec.resources | to_entries[] | {key, kind: .value.kind, name: .value.metadata.name, patches: [.value.spec.patches[]?.target]}'
+# 2026-12-22T23:16:13Z
+{"key":0,"kind":"OCIRepository","name":"releases","patches":[]}
+{"key":1,"kind":"Kustomization","name":"releases-crds","patches":[]}
+{"key":2,"kind":"Kustomization","name":"releases","patches":[{"kind":"HelmRelease","name":"ego","namespace":"ego"},{"kind":"HelmRelease","name":"alwayson","namespace":"alwayson"}]}
+# exit: 0
+
+$ kubectl -n flux-system get resourceset releases -o json | jq -S '.spec.resources[2].spec.patches' | diff - <(jq -S '.[0].value' lab4/src/flux-overrides.json) && echo 'live patches equal lab4/src/flux-overrides.json'
+# 2026-12-22T23:16:13Z
+live patches equal lab4/src/flux-overrides.json
+# exit: 0
+
+$ kubectl -n alwayson get helmrelease alwayson -o json | jq '.spec | {values, postRenderers}'
+# 2026-12-22T23:16:13Z
+{
+  "values": {
+    "task": {
+      "enabled": false
+    }
+  },
+  "postRenderers": [
+    {
+      "kustomize": {
+        "patches": [
+          {
+            "patch": "- op: add\n  path: /spec/template/spec/containers/0/args/-\n  value: --log-level=debug\n- op: add\n  path: /spec/template/spec/containers/0/args/-\n  value: --model-limit=default=rpm:10,rpd:200\n- op: add\n  path: /spec/template/spec/containers/0/args/-\n  value: --model-limit=gemini-3.8-flash=rpm:10,rpd:500\n- op: add\n  path: /spec/template/spec/containers/0/volumeMounts/-\n  value:\n    name: ca-bundle\n    mountPath: /etc/ssl/certs\n    readOnly: true\n- op: add\n  path: /spec/template/spec/volumes/-\n  value:\n    name: ca-bundle\n    configMap:\n      name: alwayson-ca",
+            "target": {
+              "kind": "Deployment",
+              "name": "alwayson"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
+# exit: 0
+
+$ kubectl -n alwayson get deploy alwayson -o json | jq '.spec.template.spec | {image: .containers[0].image, args: .containers[0].args, volumeMounts: .containers[0].volumeMounts, volumes}'
+# 2026-12-22T23:16:13Z
+{
+  "image": "ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04",
+  "args": [
+    "--log-format=json",
+    "--gemini",
+    "--gemini-auth=apikey",
+    "--workspace=abox",
+    "--mcp-listen=:8090",
+    "--mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson",
+    "--mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml",
+    "--mcp-server=gh=cmd:github-mcp-server stdio --read-only",
+    "--xray-map=trial-triage-services",
+    "--log-level=debug",
+    "--model-limit=default=rpm:10,rpd:200",
+    "--model-limit=gemini-3.8-flash=rpm:10,rpd:500"
+  ],
+  "volumeMounts": [
+    {
+      "mountPath": "/tmp",
+      "name": "tmp"
+    },
+    {
+      "mountPath": "/etc/ssl/certs",
+      "name": "ca-bundle",
+      "readOnly": true
+    }
+  ],
+  "volumes": [
+    {
+      "emptyDir": {},
+      "name": "tmp"
+    },
+    {
+      "configMap": {
+        "defaultMode": 420,
+        "name": "alwayson-ca"
+      },
+      "name": "ca-bundle"
+    }
+  ]
+}
+# exit: 0
+
+$ kubectl -n alwayson get configmap alwayson-ca -o json | jq '{created: .metadata.creationTimestamp, keys: (.data|keys), certificates: (.data["ca-certificates.crt"]|[scan("BEGIN CERTIFICATE")]|length)}'
+# 2026-12-22T23:16:13Z
+{
+  "created": "2026-12-22T23:09:12Z",
+  "keys": [
+    "ca-certificates.crt"
+  ],
+  "certificates": 120
+}
+# exit: 0
+
+$ kubectl -n alwayson get configmap alwayson-ca -o json | jq -j '.data["ca-certificates.crt"]' | cmp - /etc/ssl/certs/ca-certificates.crt && echo 'same bytes as the host bundle'
+# 2026-12-22T23:16:13Z
+same bytes as the host bundle
+# exit: 0
+
+$ kubectl -n alwayson get job
+# 2026-12-22T23:16:13Z
+NAME                 STATUS     COMPLETIONS   DURATION   AGE
+alwayson-task-lab4   Complete   1/1           4s         6m43s
+# exit: 0
+
+$ kubectl diff -f lab4/src/alwayson-task-job.yaml && echo 'live Job equals the file'
+# 2026-12-22T23:16:13Z
+live Job equals the file
+# exit: 0
+
+$ bash lab4/src/secret-state.sh
+# 2026-12-22T23:16:14Z
+alwayson/alwayson-xray/MCP_XRAY_TOKEN: set (value not shown)
+ax-system/alwayson-ate-xray/MCP_XRAY_TOKEN: set (value not shown)
+alwayson/alwayson-gemini/GEMINI_API_KEY: set (value not shown)
+ax-system/alwayson-gemini/GEMINI_API_KEY: set (value not shown)
+alwayson/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN: set (value not shown)
+ax-system/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN: set (value not shown)
+# exit: 0
+
+$ python3 -I lab4/src/gen/make-flux-overrides.py | diff - lab4/src/flux-overrides.json && echo 'generated file equals the committed one'
+# 2026-12-22T23:16:14Z
+generated file equals the committed one
+# exit: 0
+
+$ git -C .work/abox-ax status --short; git -C .work/abox-ax diff --stat
+# 2026-12-22T23:16:14Z
+?? bootstrap/abox-config
+# exit: 0
+

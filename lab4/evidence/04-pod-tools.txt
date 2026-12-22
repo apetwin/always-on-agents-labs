@@ -1,0 +1,23 @@
+$ kubectl -n alwayson get pods -l app.kubernetes.io/name=alwayson -o custom-columns=NAME:.metadata.name,CREATED:.metadata.creationTimestamp,READY:.status.containerStatuses[0].ready,RESTARTS:.status.containerStatuses[0].restartCount
+# 2026-12-22T23:14:10Z
+NAME                       CREATED                READY   RESTARTS
+alwayson-c944ff9c6-rw77c   2026-12-22T23:09:13Z   true    0
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | grep 'mcp server connect' | jq -r '"\(.time) \(.server): \(.message): \(.tools|length) tools: \((.tools//[])|join(",")) \(.error//"")"'
+# 2026-12-22T23:14:10Z
+2026-12-22T23:09:14Z xray: mcp server connected: 12 tools: forget,get_graph_impact,get_graph_node,get_graph_risk,get_graph_stats,get_skill,list_skills,recall,remember,search_graph,search_graph_docs,update_code_graph 
+2026-12-22T23:09:14Z k8s: mcp server connected: 15 tools: api_resources_list,configuration_view,events_list,namespaces_list,nodes_log,nodes_stats_summary,nodes_top,pods_get,pods_list,pods_list_in_namespace,pods_log,pods_top,projects_list,resources_get,resources_list 
+2026-12-22T23:09:14Z gh: mcp server connected: 27 tools: get_commit,get_file_contents,get_label,get_latest_release,get_me,get_release_by_tag,get_tag,get_team_members,get_teams,issue_read,list_branches,list_commits,list_issue_fields,list_issue_types,list_issues,list_pull_requests,list_releases,list_repository_collaborators,list_tags,pull_request_read,search_code,search_commits,search_issues,search_pull_requests,search_repositories,search_users,ui_get 
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | grep -c 'x509\|Unauthorized\|connect failed'
+# 2026-12-22T23:14:10Z
+0
+# exit: 1
+
+$ kubectl -n alwayson logs deploy/alwayson | grep 'event pipeline' | jq -c '{time,pipeline,xrayConnected,gemini}'
+# 2026-12-22T23:14:10Z
+{"time":"2026-12-22T23:09:14Z","pipeline":true,"xrayConnected":true,"gemini":true}
+# exit: 0
+

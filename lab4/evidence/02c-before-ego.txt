@@ -1,0 +1,21 @@
+# copy of the implementor's capture .work/logs/l4.1-ego-before.log, made before the fix; copied 2026-12-22T23:13:18Z; cannot be re-run
+$ kubectl get helmrelease -A; kubectl -n flux-system get kustomization; kubectl -n flux-system get ocirepository releases -o jsonpath="{.spec.url} {.status.artifact.revision}"
+# 2026-12-22T23:04:46Z
+NAMESPACE                          NAME                AGE    READY   STATUS
+agentgateway-system                agentgateway        89s    True    Helm install succeeded for release agentgateway-system/agentgateway.v1 with chart agentgateway@1.8.1+3ad5431a1b83
+agentgateway-system                agentgateway-crds   119s   True    Helm install succeeded for release agentgateway-system/agentgateway-crds.v1 with chart agentgateway-crds@1.8.1+34274cfca7f1
+alwayson                           alwayson            89s    False   dependency 'ate-system/substrate' is not ready
+ate-system                         substrate           89s    False   dependency 'ate-system/substrate-atelet' is not ready
+ate-system                         substrate-atelet    89s    True    Helm install succeeded for release ate-system/substrate-atelet.v1 with chart substrate-atelet@1.0.1+233e1ed8f74a
+ate-system                         substrate-crds      119s   True    Helm install succeeded for release ate-system/substrate-crds.v1 with chart substrate-crds@1.0.1+3ed670bacd56
+ego                                ego                 89s    False   HelmChart 'flux-system/ego-ego' is not ready: chart pull error: failed to download chart for remote reference: failed to get 'oci://ghcr.io/triageagent-dev/charts/ego:0.8.3': failed to perform "FetchReference" on source: ghcr.io/triageagent-dev/charts/ego:0.8.3: not found
+kagent                             kagent              89s    False   dependency 'ate-system/substrate' is not ready
+kagent                             kagent-crds         119s   True    Helm install succeeded for release kagent/kagent-crds.v1 with chart kagent-crds@1.0.1+6fda1c3d10eb
+podcertificate-controller-system   substrate-podcert   89s    True    Helm install succeeded for release podcertificate-controller-system/substrate-podcert.v1 with chart substrate-podcert@1.0.1+366b0431ed99
+xray                               xray                89s    True    Helm install succeeded for release xray/xray.v1 with chart xray@2.12.0
+NAME               AGE    READY     STATUS
+gateway-api-crds   119s   True      Applied revision: v1.6.2@sha1:ca6c2a65454737236fb7a937bd9b17e42b07e9de
+releases           2m2s   Unknown   Reconciliation in progress
+releases-crds      2m2s   True      Applied revision: 1.0.8@sha256:00fa6b035bd9c1353447500e860d10b3471457772925e5c601f5feec820ea614
+oci://ghcr.io/den-vasyliev/abox/releases-ax-studio 1.0.8@sha256:00fa6b035bd9c1353447500e860d10b3471457772925e5c601f5feec820ea614# exit: 0
+

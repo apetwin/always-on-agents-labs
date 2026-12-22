@@ -1,0 +1,83 @@
+# copy of the implementor's capture .work/logs/l4.1-before-task.log, made before the fix; copied 2026-12-22T23:13:18Z; cannot be re-run
+$ ax --context kind-abox get tasks
+# 2026-12-22T23:08:37Z
+NAME       ATESPACE   STATE     ACTOR      AGE
+alwayson   default    Running   alwayson   1m
+# exit: 0
+
+$ ax --context kind-abox describe task alwayson
+# 2026-12-22T23:08:38Z
+Name:         alwayson
+Atespace:     default
+UID:          a6c2d651-5759-4b53-95ab-2c65338d961d
+State:        Running
+Actor:        alwayson
+Actor UID:    0a96e8a4-f5e6-47ae-8879-ada0c86c44aa
+Template:     default/ax-fdba8ef213f2bdb2
+Attempt:      1
+Session ID:   a6c2d651-5759-4b53-95ab-2c65338d961d
+Gateway:      alwayson
+Image:        ghcr.io/triageagent-dev/alwayson@sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04
+Resources:    cpu=500m memory=768Mi
+Commands:     [/entrypoint.sh --log-format=json --gemini --gemini-auth=apikey --workspace=abox --mcp-listen=:8090 --mcp-server=xray=https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson-ate --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml --mcp-server=gh=cmd:github-mcp-server stdio --read-only --xray-map=trial-triage-services]
+
+Conditions:
+  TYPE            STATUS  REASON         MESSAGE
+  WorkspaceReady  True    SetupComplete  Workspace requires no setup
+  Ready           True    TaskRunning    Task is running and its workspace is ready
+# exit: 0
+
+$ kubectl ate get actor alwayson -a default
+# 2026-12-22T23:08:38Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+ATESPACE   NAME       TEMPLATE                      STATE                 WORKER POD                               WORKER IPS    VERSION   AGE
+default    alwayson   default/ax-fdba8ef213f2bdb2   ACTOR_STATE_RUNNING   kagent/kagent-default-7965d96fb5-qr5jp   10.244.2.19   3         86s
+# exit: 0
+
+$ timeout 60 kubectl ate logs actor alwayson -a default --source containers | grep -E "mcp server connect|not connected|event pipeline|x509|certificate" | cut -c1-700 | tail -n 60
+# 2026-12-22T23:08:38Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+{"time":"2026-12-22T23:07:25Z","component":"mcp-client","error":"calling \"initialize\": sending \"initialize\": Unauthorized","level":"warn","message":"mcp server connect failed","server":"xray"}
+{"time":"2026-12-22T23:07:25Z","component":"mcp-client","level":"info","message":"mcp server connected","server":"k8s","serverName":"kubernetes-mcp-server","serverVersion":"","tools":["api_resources_list","configuration_view","events_list","namespaces_list","nodes_log","nodes_stats_summary","nodes_top","pods_get","pods_list","pods_list_in_namespace","pods_log","pods_top","projects_list","resources_get","resources_list"]}
+{"time":"2026-12-22T23:07:26Z","component":"mcp-client","level":"info","message":"mcp server connected","server":"gh","serverName":"github-mcp-server","serverVersion":"v2.3.0","tools":["get_commit","get_file_contents","get_label","get_latest_release","get_me","get_release_by_tag","get_tag","get_team_members","get_teams","issue_read","list_branches","list_commits","list_issue_fields","list_issue_types","list_issues","list_pull_requests","list_releases","list_repository_collaborators","list_tags","pull_request_read","search_code","search_commits","search_issues","search_pull_requests","search_repositories","search_users","ui_get"]}
+{"time":"2026-12-22T23:07:26Z","decisionTimeout":20000,"decisions.flag":true,"decisions.severity":true,"gemini":true,"level":"info","message":"event pipeline","pipeline":false,"thresholdCritical":0.5,"thresholdWarning":0.2,"workspace":"abox","xrayConfigured":true,"xrayConnected":false,"xrayMap":"trial-triage-services","xrayMemoryMap":"session","xrayServer":"xray"}
+{"time":"2026-12-22T23:07:26Z","level":"warn","message":"x-ray is configured but not connected; ingest disabled, logging only","server":"xray"}
+# exit: 0
+
+$ timeout 60 kubectl ate logs actor alwayson -a default --source lifecycle | tail -n 30
+# 2026-12-22T23:08:38Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+{"time":"2026-12-22T23:07:22.033339797Z","message":"Actor starting","span_id":"1374c3c2008b2ca3","trace_flags":"00","trace_id":"eb44e013ec6cf0cf19c74abee3f9fd45"}
+{"time":"2026-12-22T23:07:24.011714857Z","message":"Actor started","span_id":"1374c3c2008b2ca3","trace_flags":"00","trace_id":"eb44e013ec6cf0cf19c74abee3f9fd45"}
+# exit: 0
+
+$ ax --context kind-abox ssh alwayson -- true
+# 2026-12-22T23:08:38Z
+Error: task "alwayson" does not expose guest services; set spec.debug: true and re-apply to enable ax ssh
+# exit: 1
+
+$ timeout 60 kubectl ate logs actor alwayson -a default --source containers | grep -E "\"level\":\"(warn|error)\"" | cut -c1-500 | tail -n 20
+# 2026-12-22T23:08:43Z
+Warning: no --token-file given; acting as the shared identity system:serviceaccount:ate-system:ate-client rather than as yourself. Pass --token-file to act as yourself.
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":12,"event.name":"ax-pool-6686f859f-62s4c.18f3b5f6a402a07d","event.namespace":"default","involved.kind":"Pod","involved.name":"ax-pool-6686f859f-62s4c","involved.namespace":"default","level":"warn","message":"Readiness probe failed: HTTP probe failed with statuscode: 503","note":"Readiness probe failed: HTTP probe failed with statuscode: 503","op":"add","reason":"Unhealthy","reportingController":"kubelet","type":"Warning"}
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":1,"event.name":"kagent-default-7965d96fb5-qr5jp.18f3b6040303a076","event.namespace":"kagent","involved.kind":"Pod","involved.name":"kagent-default-7965d96fb5-qr5jp","involved.namespace":"kagent","level":"warn","message":"Readiness probe failed: Get \"http://10.244.2.19:8080/readyz\": dial tcp 10.244.2.19:8080: connect: connection refused","note":"Readiness probe failed: Get \"http://10.244.2.19:8080/readyz\": dial tcp 10.24
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":2,"event.name":"kube-controller-manager-abox-control-plane.18f3b5f0d588f938","event.namespace":"kube-system","involved.kind":"Pod","involved.name":"kube-controller-manager-abox-control-plane","involved.namespace":"kube-system","level":"warn","message":"Liveness probe failed: Get \"https://127.0.0.1:10257/healthz\": dial tcp 127.0.0.1:10257: connect: connection refused","note":"Liveness probe failed: Get \"https://127.0.0.1:
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":5,"event.name":"ate-idp-server-9fc74464c-sf9mv.18f3b5ea080ff7bc","event.namespace":"ate-system","involved.kind":"Pod","involved.name":"ate-idp-server-9fc74464c-sf9mv","involved.namespace":"ate-system","level":"warn","message":"MountVolume.SetUp failed for volume \"servicedns\" : credential bundle is not issued yet","note":"MountVolume.SetUp failed for volume \"servicedns\" : credential bundle is not issued yet","op":"add","
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":1,"event.name":"ax-pool-6686f859f-pgvn6.18f3b5f8e70776aa","event.namespace":"default","involved.kind":"Pod","involved.name":"ax-pool-6686f859f-pgvn6","involved.namespace":"default","level":"warn","message":"Readiness probe failed: Get \"http://10.244.1.18:8080/readyz\": dial tcp 10.244.1.18:8080: connect: connection refused","note":"Readiness probe failed: Get \"http://10.244.1.18:8080/readyz\": dial tcp 10.244.1.18:8080: c
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":5,"event.name":"kube-scheduler-abox-control-plane.18f3b5b5867f6f0d","event.namespace":"kube-system","involved.kind":"Pod","involved.name":"kube-scheduler-abox-control-plane","involved.namespace":"kube-system","level":"warn","message":"Readiness probe failed: HTTP probe failed with statuscode: 500","note":"Readiness probe failed: HTTP probe failed with statuscode: 500","op":"add","reason":"Unhealthy","reportingController":"k
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":2,"event.name":"atenet-router-556c5ff957-gl258.18f3b5e9f65e2a44","event.namespace":"ate-system","involved.kind":"Pod","involved.name":"atenet-router-556c5ff957-gl258","involved.namespace":"ate-system","level":"warn","message":"MountVolume.SetUp failed for volume \"servicedns\" : credential bundle is not issued yet","note":"MountVolume.SetUp failed for volume \"servicedns\" : credential bundle is not issued yet","op":"add","
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":14,"event.name":"kube-scheduler-abox-control-plane.18f3b5f049f0df3d","event.namespace":"kube-system","involved.kind":"Pod","involved.name":"kube-scheduler-abox-control-plane","involved.namespace":"kube-system","level":"warn","message":"Readiness probe failed: Get \"https://127.0.0.1:10259/readyz\": dial tcp 127.0.0.1:10259: connect: connection refused","note":"Readiness probe failed: Get \"https://127.0.0.1:10259/readyz\": 
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":1,"event.name":"ate-api-server-76dd8c74f-x7t5k.18f3b5e9fc7ca5db","event.namespace":"ate-system","involved.kind":"Pod","involved.name":"ate-api-server-76dd8c74f-x7t5k","involved.namespace":"ate-system","level":"warn","message":"MountVolume.SetUp failed for volume \"podidentity\" : credential bundle is not issued yet","note":"MountVolume.SetUp failed for volume \"podidentity\" : credential bundle is not issued yet","op":"add"
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":5,"event.name":"ax-postgres-0.18f3b5d80a7acc82","event.namespace":"ax-system","involved.kind":"Pod","involved.name":"ax-postgres-0","involved.namespace":"ax-system","level":"warn","message":"Readiness probe failed: /run/postgresql:5432 - no response\n","note":"Readiness probe failed: /run/postgresql:5432 - no response\n","op":"add","reason":"Unhealthy","reportingController":"kubelet","type":"Warning"}
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":7,"event.name":"ax-server-89d994bf9-ptb6z.18f3b5d3d3b9707f","event.namespace":"ax-system","involved.kind":"Pod","involved.name":"ax-server-89d994bf9-ptb6z","involved.namespace":"ax-system","level":"warn","message":"MountVolume.SetUp failed for volume \"servicedns-ca\" : combination of signerName and labelSelector matched zero ClusterTrustBundles","note":"MountVolume.SetUp failed for volume \"servicedns-ca\" : combination of
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":10,"event.name":"ax-pool-6686f859f-pgvn6.18f3b5f8fbff9499","event.namespace":"default","involved.kind":"Pod","involved.name":"ax-pool-6686f859f-pgvn6","involved.namespace":"default","level":"warn","message":"Readiness probe failed: HTTP probe failed with statuscode: 503","note":"Readiness probe failed: HTTP probe failed with statuscode: 503","op":"add","reason":"Unhealthy","reportingController":"kubelet","type":"Warning"}
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":22,"event.name":"kube-apiserver-abox-control-plane.18f3b5b602cfa4bb","event.namespace":"kube-system","involved.kind":"Pod","involved.name":"kube-apiserver-abox-control-plane","involved.namespace":"kube-system","level":"warn","message":"Readiness probe failed: HTTP probe failed with statuscode: 500","note":"Readiness probe failed: HTTP probe failed with statuscode: 500","op":"add","reason":"Unhealthy","reportingController":"
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":1,"event.name":"kagent-postgresql-0.18f3b5dc92c38a0c","event.namespace":"kagent","involved.kind":"Pod","involved.name":"kagent-postgresql-0","involved.namespace":"kagent","level":"warn","message":"Readiness probe failed: 127.0.0.1:5432 - no response\n","note":"Readiness probe failed: 127.0.0.1:5432 - no response\n","op":"add","reason":"Unhealthy","reportingController":"kubelet","type":"Warning"}
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":1,"event.name":"ate-api-server-76dd8c74f-b5jbc.18f3b5e9fc0b3709","event.namespace":"ate-system","involved.kind":"Pod","involved.name":"ate-api-server-76dd8c74f-b5jbc","involved.namespace":"ate-system","level":"warn","message":"MountVolume.SetUp failed for volume \"podidentity\" : no credentials yet for key={ate-system ate-api-server-76dd8c74f-b5jbc 822662f9-4840-4808-83f1-0b0b29cf2de4 podidentity 0}","note":"MountVolume.Set
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":1,"event.name":"helm-controller-668b7c4995-dh59r.18f3b5c78630f0c9","event.namespace":"flux-system","involved.kind":"Pod","involved.name":"helm-controller-668b7c4995-dh59r","involved.namespace":"flux-system","level":"warn","message":"Readiness probe failed: Get \"http://10.244.2.3:9440/readyz\": dial tcp 10.244.2.3:9440: connect: connection refused","note":"Readiness probe failed: Get \"http://10.244.2.3:9440/readyz\": dial 
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":2,"event.name":"kube-scheduler-abox-control-plane.18f3b5f0e5dae7d1","event.namespace":"kube-system","involved.kind":"Pod","involved.name":"kube-scheduler-abox-control-plane","involved.namespace":"kube-system","level":"warn","message":"Liveness probe failed: Get \"https://127.0.0.1:10259/livez\": dial tcp 127.0.0.1:10259: connect: connection refused","note":"Liveness probe failed: Get \"https://127.0.0.1:10259/livez\": dial 
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":1,"event.name":"etcd-abox-control-plane.18f3b5f2c7a22245","event.namespace":"kube-system","involved.kind":"Pod","involved.name":"etcd-abox-control-plane","involved.namespace":"kube-system","level":"warn","message":"Readiness probe failed: HTTP probe failed with statuscode: 503","note":"Readiness probe failed: HTTP probe failed with statuscode: 503","op":"add","reason":"Unhealthy","reportingController":"kubelet","type":"Warn
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":2,"event.name":"agentgateway-external.18f3b5d836e20ef7","event.namespace":"agentgateway-system","involved.kind":"Service","involved.name":"agentgateway-external","involved.namespace":"agentgateway-system","level":"warn","message":"Error syncing load balancer: failed to ensure load balancer: failed to create continers kindccm-58b0ea4fe1b3 [--detach --tty --label io.x-k8s.cloud-provider-kind.cluster=abox --label io.x-k8s.clou
+{"time":"2026-12-22T23:07:26Z","action":"","controller":"events","count":4,"event.name":"ate-idp-server-9fc74464c-dk7jx.18f3b5ea0866fe65","event.namespace":"ate-system","involved.kind":"Pod","involved.name":"ate-idp-server-9fc74464c-dk7jx","involved.namespace":"ate-system","level":"warn","message":"MountVolume.SetUp failed for volume \"servicedns\" : credential bundle is not issued yet","note":"MountVolume.SetUp failed for volume \"servicedns\" : credential bundle is not issued yet","op":"add","
+# exit: 0
+

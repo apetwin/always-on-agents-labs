@@ -1,0 +1,5 @@
+$ bash lab4/src/gh-mcp-direct.sh
+# 2026-12-22T23:14:11Z
+{"isError":false,"first":"{\"type\":\"text\",\"text\":\"successfully downloaded text file (SHA: b95856085fe05905ca193e5381bbf97961ca15b5)\"}"}
+# exit: 0
+
