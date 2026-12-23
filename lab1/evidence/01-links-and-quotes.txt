@@ -1,0 +1,34 @@
+$ bash lab1/src/check.sh
+# 2026-12-23T02:57:49Z
+== first line
+Draft written by the lab factory from public sources; read and corrected by Andriy: no
+== links: HTTP status after redirects
+200 https://adk.dev/runtime/
+200 https://codelabs.developers.google.com/codelabs/agent-substrate-nutshell
+200 https://docs.temporal.io/design-patterns/
+200 https://docs.temporal.io/workflows
+200 https://github.com/agent-substrate/substrate
+200 https://github.com/agentexecutor/studio
+200 https://github.com/den-vasyliev/abox/tree/feat/ax-studio
+200 https://github.com/den-vasyliev/abox/tree/feat/temporal-demo
+200 https://github.com/den-vasyliev/abox/tree/kagent-1.0
+200 https://github.com/google/ax
+200 https://github.com/google/ax/blob/main/docs/concepts.md
+200 https://github.com/triageagent-dev/alwayson
+200 https://github.com/triageagent-dev/alwayson/blob/main/skills/build-always-on-agent/SKILL.md
+200 https://github.com/triageagent-dev/x-ray
+200 https://kagent.dev/docs/kagent
+200 https://kubernetes.io/docs/concepts/architecture/controller/
+200 https://modelcontextprotocol.io/introduction
+200 https://www.anthropic.com/engineering/building-effective-agents
+200 https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
+== quoted phrases: times found in the page text (must be 1 or more)
+1  [zero-trust runtime for sandboxed agents]  https://raw.githubusercontent.com/agent-substrate/substrate/main/README.md
+1  [snapshots idle actors out of memory and restores them when a request arrives]  https://raw.githubusercontent.com/agent-substrate/substrate/main/README.md
+1  [general-purpose agent harness]  https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
+1  [where LLMs and tools are orchestrated through predefined code paths]  https://www.anthropic.com/engineering/building-effective-agents
+1  [has to make the same decisions when given the same history]  https://docs.temporal.io/workflows
+== words: 766
+RESULT: 0 problem(s)
+# exit: 0
+

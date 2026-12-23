@@ -1,0 +1,55 @@
+$ u=https://docs.temporal.io/design-patterns.md; page=$(curl -sfL --max-time 30 "$u") || { echo "cannot read $u"; exit 1; }; list=$(sed -nE "s/^- \[([^]]+)\]\(\/design-patterns\/[^)]*\): .*/\1/p" <<<"$page"); echo "$u (the list page as Markdown): $(wc -l <<<"$list") entries"; echo "== all names"; echo "$list"; echo "== exact names"; for n in "Delayed Start" "Activity Dependency Injection" "Fixed Count of Retries" "Non-Retryable Errors" "Durable Banana Timer"; do grep -qxF "$n" <<<"$list" && echo "in the list: $n" || echo "NOT in the list: $n"; done; echo "(Durable Banana Timer is invented: the control)"; for w in quer idempot; do echo "== entries with \"$w\" in the name:"; grep -i "$w" <<<"$list" || echo "(none)"; echo "== entries with \"$w\" only in the one-line description:"; grep -E "^- \[" <<<"$page" | grep -i "$w" | sed -E "s/^- \[([^]]+)\].*/\1/" || true; done
+# 2026-12-23T02:57:48Z
+https://docs.temporal.io/design-patterns.md (the list page as Markdown): 35 entries
+== all names
+Child Workflows
+Parallel Execution
+Pick First (Race)
+Signal with Start
+Request-Response via Updates
+Event Accumulator
+Entity Workflow
+Continue-As-New
+Updatable Timer
+Polling External Services
+Long-Running Activity
+Delayed Start
+Delayed Callback (Webhooks)
+Approval
+Saga Pattern
+Early Return
+Fixed Count of Retries
+Fixed Wall-Time Retries
+Non-Retryable Errors
+Delayed Retry
+Fast/Slow Retries
+Retry Alerting via Metrics
+Resumable Activity
+Fan-Out with Child Workflows
+Batch Iterator
+Sliding Window
+MapReduce Tree
+Downstream Rate Limiting
+Priority
+Fairness
+Local Activities
+Early Return + Local Activities
+Eager Workflow Start
+Worker-Specific Task Queues
+Activity Dependency Injection
+== exact names
+in the list: Delayed Start
+in the list: Activity Dependency Injection
+in the list: Fixed Count of Retries
+in the list: Non-Retryable Errors
+NOT in the list: Durable Banana Timer
+(Durable Banana Timer is invented: the control)
+== entries with "quer" in the name:
+(none)
+== entries with "quer" only in the one-line description:
+== entries with "idempot" in the name:
+(none)
+== entries with "idempot" only in the one-line description:
+Local Activities
+# exit: 0
+

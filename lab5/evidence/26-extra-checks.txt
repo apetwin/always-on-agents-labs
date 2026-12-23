@@ -1,0 +1,475 @@
+$ kubectl -n temporal get deploy temporal -o json | jq "{replicas:.spec.replicas, strategy:.spec.strategy.type, image:.spec.template.spec.containers[0].image, command:.spec.template.spec.containers[0].command, args:.spec.template.spec.containers[0].args, mounts:.spec.template.spec.containers[0].volumeMounts, volumes:.spec.template.spec.volumes}"; kubectl -n temporal get pvc,pods; kubectl get pv | grep temporal; kubectl -n temporal exec deploy/temporal -- sh -c "ls -la /data 2>/dev/null || true"
+# 2026-12-23T02:31:47Z
+{
+  "replicas": 1,
+  "strategy": "Recreate",
+  "image": "docker.io/temporalio/temporal:1.10.2@sha256:ab03d4a30532dab7c630599232e4c85b860e8bc874e0d3cb839855d7c373ac00",
+  "command": null,
+  "args": [
+    "server",
+    "start-dev",
+    "--ip=0.0.0.0",
+    "--ui-ip=0.0.0.0",
+    "--db-filename=/data/temporal.db",
+    "--log-level=warn"
+  ],
+  "mounts": [
+    {
+      "mountPath": "/data",
+      "name": "data"
+    }
+  ],
+  "volumes": [
+    {
+      "name": "data",
+      "persistentVolumeClaim": {
+        "claimName": "temporal"
+      }
+    }
+  ]
+}
+NAME                             STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/temporal   Bound    pvc-9339533d-8397-4c11-af9e-a70ece99d81c   1Gi        RWO            standard       <unset>                 144m
+
+NAME                          READY   STATUS    RESTARTS   AGE
+pod/temporal-fdfbfd9d-4t926   1/1     Running   0          144m
+pvc-9339533d-8397-4c11-af9e-a70ece99d81c   1Gi        RWO            Delete           Bound    temporal/temporal                 standard       <unset>                          144m
+total 13052
+drwxrwxrwx    2 root     root          4096 Dec 23 02:31 .
+drwxr-xr-x    1 root     root          4096 Dec 23 00:07 ..
+-rw-r--r--    1 temporal temporal  13352960 Dec 23 02:31 temporal.db
+# exit: 0
+
+$ for r in lab5/README.md lab1/README.md; do echo "== $r: web links"; grep -oE "https?://[^>) \`]*" $r | sort -u | grep -v 127.0.0.1 | while read -r u; do echo "$(curl -s -o /dev/null -L --max-time 30 -A "Mozilla/5.0 (lab link check)" -w "%{http_code}" "$u") $u"; done; echo "== $r: relative links that do not exist (none expected)"; grep -oE "\]\([^)#]+" $r | cut -c3- | grep -v "^http" | sort -u | while read -r p; do [ -e "$(dirname $r)/$p" ] || echo "MISSING $p"; done; echo "== $r: anchors"; grep -oE "\]\(#[^)]+" $r | cut -c4- | sort -u | while read -r a; do grep -E "^#+ " $r | sed "s/^#* //" | tr "A-Z " "a-z-" | tr -cd "a-z0-9_\n-" | grep -qx -- "$a" && echo "ok $a" || echo "MISSING #$a"; done; done
+# 2026-12-23T02:32:29Z
+== lab5/README.md: web links
+200 https://docs.temporal.io/design-patterns/
+200 https://docs.temporal.io/schedule
+200 https://github.com/den-vasyliev/abox
+200 https://github.com/den-vasyliev/abox/tree/feat/temporal-demo
+== lab5/README.md: relative links that do not exist (none expected)
+MISSING evidence/23-live-restart.txt
+MISSING evidence/24-live-down-at-due.txt
+MISSING evidence/25-history-crosscheck.txt
+== lab5/README.md: anchors
+ok comparison-with-the-demos-description
+ok l53-which-temporal-workflows-fit-my-tasks
+== lab1/README.md: web links
+200 https://adk.dev/runtime/
+200 https://codelabs.developers.google.com/codelabs/agent-substrate-nutshell
+200 https://docs.temporal.io/design-patterns/
+200 https://docs.temporal.io/workflows
+200 https://github.com/agent-substrate/substrate
+200 https://github.com/agentexecutor/studio
+200 https://github.com/den-vasyliev/abox/tree/feat/ax-studio
+200 https://github.com/den-vasyliev/abox/tree/feat/temporal-demo
+200 https://github.com/den-vasyliev/abox/tree/kagent-1.0
+200 https://github.com/google/ax
+200 https://github.com/google/ax/blob/main/docs/concepts.md
+200 https://github.com/triageagent-dev/alwayson
+200 https://github.com/triageagent-dev/alwayson/blob/main/skills/build-always-on-agent/SKILL.md
+200 https://github.com/triageagent-dev/x-ray
+200 https://kagent.dev/docs/kagent
+200 https://kubernetes.io/docs/concepts/architecture/controller/
+200 https://modelcontextprotocol.io/introduction
+200 https://www.anthropic.com/engineering/building-effective-agents
+200 https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
+== lab1/README.md: relative links that do not exist (none expected)
+== lab1/README.md: anchors
+# exit: 0
+
+$ ls .work/logs/l5.2-out/status5m-plain-20261223-023050.txt   # 285 s after the run began: before the status is due, must not exist
+# 2026-12-23T02:35:36Z
+ls: cannot access '.work/logs/l5.2-out/status5m-plain-20261223-023050.txt': No such file or directory
+# exit: 2
+
+$ echo 'right after status5m-plain-20261223-023050.txt appeared:'; kubectl get nodes --no-headers | awk '{print $1, $2, $5}'; kubectl get pods -A -o json | jq -r '[.items[] | {n: (.metadata.namespace+"/"+.metadata.name), p: .status.phase, r: ([.status.conditions[]? | select(.type=="Ready") | .status][0])}] | "pods: \(length), not ready: \([.[] | select(.r != "True" and .p != "Succeeded")] | length)", (.[] | select(.r != "True" and .p != "Succeeded") | "  \(.n) \(.p)")'; echo '-- the delivered file:'; cat .work/logs/l5.2-out/status5m-plain-20261223-023050.txt
+# 2026-12-23T02:35:53Z
+right after status5m-plain-20261223-023050.txt appeared:
+abox-control-plane Ready v1.37.0
+abox-worker Ready v1.37.0
+abox-worker2 Ready v1.37.0
+pods: 54, not ready: 0
+-- the delivered file:
+Cluster status (workflow status5m-plain-20261223-023050)
+note:      L5.2 plain
+requested: 2026-12-23T02:30:52Z
+due:       2026-12-23T02:35:52Z
+collected: 2026-12-23T02:35:52Z
+delivered: 2026-12-23T02:35:52Z
+nodes: 3 of 3 ready
+  abox-control-plane Ready v1.37.0
+  abox-worker Ready v1.37.0
+  abox-worker2 Ready v1.37.0
+pods: 54, not ready: 0
+# exit: 0
+
+$ ls .work/logs/l5.2-out/status5m-restart-20261223-023553.txt   # 285 s after the run began: before the status is due, must not exist
+# 2026-12-23T02:40:38Z
+ls: cannot access '.work/logs/l5.2-out/status5m-restart-20261223-023553.txt': No such file or directory
+# exit: 2
+
+$ echo 'right after status5m-restart-20261223-023553.txt appeared:'; kubectl get nodes --no-headers | awk '{print $1, $2, $5}'; kubectl get pods -A -o json | jq -r '[.items[] | {n: (.metadata.namespace+"/"+.metadata.name), p: .status.phase, r: ([.status.conditions[]? | select(.type=="Ready") | .status][0])}] | "pods: \(length), not ready: \([.[] | select(.r != "True" and .p != "Succeeded")] | length)", (.[] | select(.r != "True" and .p != "Succeeded") | "  \(.n) \(.p)")'; echo '-- the delivered file:'; cat .work/logs/l5.2-out/status5m-restart-20261223-023553.txt
+# 2026-12-23T02:40:55Z
+right after status5m-restart-20261223-023553.txt appeared:
+abox-control-plane Ready v1.37.0
+abox-worker Ready v1.37.0
+abox-worker2 Ready v1.37.0
+pods: 54, not ready: 0
+-- the delivered file:
+Cluster status (workflow status5m-restart-20261223-023553)
+note:      L5.2 restart
+requested: 2026-12-23T02:35:55Z
+due:       2026-12-23T02:40:55Z
+collected: 2026-12-23T02:40:55Z
+delivered: 2026-12-23T02:40:55Z
+nodes: 3 of 3 ready
+  abox-control-plane Ready v1.37.0
+  abox-worker Ready v1.37.0
+  abox-worker2 Ready v1.37.0
+pods: 54, not ready: 0
+# exit: 0
+
+$ ls .work/logs/l5.2-out/status5m-down-at-due-20261223-024055.txt   # 285 s after the run began: before the status is due, must not exist
+# 2026-12-23T02:45:40Z
+ls: cannot access '.work/logs/l5.2-out/status5m-down-at-due-20261223-024055.txt': No such file or directory
+# exit: 2
+
+$ echo 'right after status5m-down-at-due-20261223-024055.txt appeared:'; kubectl get nodes --no-headers | awk '{print $1, $2, $5}'; kubectl get pods -A -o json | jq -r '[.items[] | {n: (.metadata.namespace+"/"+.metadata.name), p: .status.phase, r: ([.status.conditions[]? | select(.type=="Ready") | .status][0])}] | "pods: \(length), not ready: \([.[] | select(.r != "True" and .p != "Succeeded")] | length)", (.[] | select(.r != "True" and .p != "Succeeded") | "  \(.n) \(.p)")'; echo '-- the delivered file:'; cat .work/logs/l5.2-out/status5m-down-at-due-20261223-024055.txt
+# 2026-12-23T02:47:28Z
+right after status5m-down-at-due-20261223-024055.txt appeared:
+abox-control-plane Ready v1.37.0
+abox-worker Ready v1.37.0
+abox-worker2 Ready v1.37.0
+pods: 54, not ready: 0
+-- the delivered file:
+Cluster status (workflow status5m-down-at-due-20261223-024055)
+note:      L5.2 down-at-due
+requested: 2026-12-23T02:40:57Z
+due:       2026-12-23T02:45:57Z
+collected: 2026-12-23T02:47:28Z
+delivered: 2026-12-23T02:47:28Z
+nodes: 3 of 3 ready
+  abox-control-plane Ready v1.37.0
+  abox-worker Ready v1.37.0
+  abox-worker2 Ready v1.37.0
+pods: 54, not ready: 0
+# exit: 0
+
+$ pgrep -af "status5m worker" || echo "no worker is running"; sa=system:serviceaccount:lab5:status5m; for q in "get secrets -A" "get configmaps -A" "get deployments -A" "get nodes --no-headers"; do echo "-- kubectl $q --as $sa"; kubectl $q --as $sa 2>&1 | cut -c1-220; done; echo "-- delete (server dry run)"; kubectl -n temporal delete pod $(kubectl -n temporal get pods -o name | head -1 | cut -d/ -f2) --dry-run=server --as $sa 2>&1
+# 2026-12-23T02:47:50Z
+707120 bash lab4/src/cap.sh lab5/evidence/26-extra-checks.txt pgrep -af "status5m worker" || echo "no worker is running"; sa=system:serviceaccount:lab5:status5m; for q in "get secrets -A" "get configmaps -A" "get deployments -A" "get nodes --no-headers"; do echo "-- kubectl $q --as $sa"; kubectl $q --as $sa 2>&1 | cut -c1-220; done; echo "-- delete (server dry run)"; kubectl -n temporal delete pod $(kubectl -n temporal get pods -o name | head -1 | cut -d/ -f2) --dry-run=server --as $sa 2>&1
+707125 bash lab4/src/cap.sh lab5/evidence/26-extra-checks.txt pgrep -af "status5m worker" || echo "no worker is running"; sa=system:serviceaccount:lab5:status5m; for q in "get secrets -A" "get configmaps -A" "get deployments -A" "get nodes --no-headers"; do echo "-- kubectl $q --as $sa"; kubectl $q --as $sa 2>&1 | cut -c1-220; done; echo "-- delete (server dry run)"; kubectl -n temporal delete pod $(kubectl -n temporal get pods -o name | head -1 | cut -d/ -f2) --dry-run=server --as $sa 2>&1
+707128 bash -c pgrep -af "status5m worker" || echo "no worker is running"; sa=system:serviceaccount:lab5:status5m; for q in "get secrets -A" "get configmaps -A" "get deployments -A" "get nodes --no-headers"; do echo "-- kubectl $q --as $sa"; kubectl $q --as $sa 2>&1 | cut -c1-220; done; echo "-- delete (server dry run)"; kubectl -n temporal delete pod $(kubectl -n temporal get pods -o name | head -1 | cut -d/ -f2) --dry-run=server --as $sa 2>&1
+-- kubectl get secrets -A --as system:serviceaccount:lab5:status5m
+Error from server (Forbidden): secrets is forbidden: User "system:serviceaccount:lab5:status5m" cannot list resource "secrets" in API group "" at the cluster scope
+-- kubectl get configmaps -A --as system:serviceaccount:lab5:status5m
+Error from server (Forbidden): configmaps is forbidden: User "system:serviceaccount:lab5:status5m" cannot list resource "configmaps" in API group "" at the cluster scope
+-- kubectl get deployments -A --as system:serviceaccount:lab5:status5m
+Error from server (Forbidden): deployments.apps is forbidden: User "system:serviceaccount:lab5:status5m" cannot list resource "deployments" in API group "apps" at the cluster scope
+-- kubectl get nodes --no-headers --as system:serviceaccount:lab5:status5m
+abox-control-plane   Ready   control-plane   162m   v1.37.0
+abox-worker          Ready   <none>          162m   v1.37.0
+abox-worker2         Ready   <none>          162m   v1.37.0
+-- delete (server dry run)
+Error from server (Forbidden): pods "temporal-fdfbfd9d-4t926" is forbidden: User "system:serviceaccount:lab5:status5m" cannot delete resource "pods" in API group "" in the namespace "temporal"
+# exit: 1
+
+$ echo "negative: the same worker binary, run as an account without rights; the API server must refuse it by that name"; WAIT=20s STATUS5M_AS=system:serviceaccount:lab5:nobody STATUS5M_OUT=.work/logs/l5.2-neg bash lab5/src/status5m/live.sh plain
+# 2026-12-23T02:47:51Z
+negative: the same worker binary, run as an account without rights; the API server must refuse it by that name
+================ status5m live run: plain, wait 20s, workflow status5m-plain-20261223-024751 (2026-12-23T02:47:51Z) ================
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m worker -address 127.0.0.1:17233 -out .work/logs/l5.2-neg -as system:serviceaccount:lab5:nobody >> .work/logs/l5.2-neg/status5m-plain-20261223-024751.worker.log 2>&1 &
+# 2026-12-23T02:47:51Z
+worker pid 707221 is running
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m start -address 127.0.0.1:17233 -wait 20s -id status5m-plain-20261223-024751 -note 'L5.2 plain'
+# 2026-12-23T02:47:53Z
+{
+  "accepted": true,
+  "due_about": "2026-12-23T02:48:13Z",
+  "run_id": "01a2a0cc-4cff-7a45-a250-d5593956a8c3",
+  "sent_at": "2026-12-23T02:47:53Z",
+  "wait": "20s",
+  "workflow_id": "status5m-plain-20261223-024751"
+}
+# exit: 0
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m state -address 127.0.0.1:17233 -id status5m-plain-20261223-024751
+# 2026-12-23T02:47:58Z
+{
+  "Phase": "waiting",
+  "RequestedAt": "2026-12-23T02:47:53.343673849Z",
+  "DueAt": "2026-12-23T02:48:13.343673849Z"
+}
+# exit: 0
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m result -address 127.0.0.1:17233 -id status5m-plain-20261223-024751   (waits for the run to end)
+# 2026-12-23T02:47:58Z
+2026/12/23 02:48:13 result: workflow execution error (type: , workflowID: status5m-plain-20261223-024751, runID: 01a2a0cc-4cff-7a45-a250-d5593956a8c3): activity error (type: CollectStatus, scheduledEventID: 10, startedEventID: 11, identity: status5m-worker-pid-707221): list nodes: nodes is forbidden: User "system:serviceaccount:lab5:nobody" cannot list resource "nodes" in API group "" at the cluster scope (type: AccessDenied, retryable: false): nodes is forbidden: User "system:serviceaccount:lab5:nobody" cannot list resource "nodes" in API group "" at the cluster scope (type: StatusError, retryable: true)
+# exit: 1
+
+$ cat .work/logs/l5.2-neg/status5m-plain-20261223-024751.txt   (the delivered status)
+# 2026-12-23T02:48:13Z
+cat: .work/logs/l5.2-neg/status5m-plain-20261223-024751.txt: No such file or directory
+# exit: 1
+
+$ bash lab5/src/checked.sh /workspaces/always-on-agents-labs/.work/bin/status5m events -address 127.0.0.1:17233 -id status5m-plain-20261223-024751
+# 2026-12-23T02:48:13Z
+1	2026-12-23T02:47:53.343Z	WorkflowExecutionStarted	type=StatusWorkflow queue=status5m by=status5m-start-pid-707293
+2	2026-12-23T02:47:53.343Z	WorkflowTaskScheduled	
+3	2026-12-23T02:47:53.358Z	WorkflowTaskStarted	by=status5m-worker-pid-707221
+4	2026-12-23T02:47:53.389Z	WorkflowTaskCompleted	by=status5m-worker-pid-707221
+5	2026-12-23T02:47:53.389Z	TimerStarted	timer=5 for=19.985062019s
+6	2026-12-23T02:48:13.376Z	TimerFired	timer=5
+7	2026-12-23T02:48:13.376Z	WorkflowTaskScheduled	
+8	2026-12-23T02:48:13.387Z	WorkflowTaskStarted	by=status5m-worker-pid-707221
+9	2026-12-23T02:48:13.400Z	WorkflowTaskCompleted	by=status5m-worker-pid-707221
+10	2026-12-23T02:48:13.400Z	ActivityTaskScheduled	activity=CollectStatus
+11	2026-12-23T02:48:13.400Z	ActivityTaskStarted	activity=CollectStatus attempt=1 by=status5m-worker-pid-707221
+12	2026-12-23T02:48:13.425Z	ActivityTaskFailed	activity=CollectStatus by=status5m-worker-pid-707221
+13	2026-12-23T02:48:13.425Z	WorkflowTaskScheduled	
+14	2026-12-23T02:48:13.436Z	WorkflowTaskStarted	by=status5m-worker-pid-707221
+15	2026-12-23T02:48:13.450Z	WorkflowTaskCompleted	by=status5m-worker-pid-707221
+16	2026-12-23T02:48:13.450Z	WorkflowExecutionFailed	
+# request (WorkflowExecutionStarted):          2026-12-23T02:47:53.343Z
+# timer fired (TimerFired):                    2026-12-23T02:48:13.376Z  (20.03s after the request)
+# delivery (DeliverStatus completed):          not in the history
+(checked: no secret-looking text)
+# exit: 0
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m replay -address 127.0.0.1:17233 -id status5m-plain-20261223-024751   (the recorded history replayed on the workflow code)
+# 2026-12-23T02:48:13Z
+{
+  "replayed": true,
+  "workflow_id": "status5m-plain-20261223-024751"
+}
+# exit: 0
+
+$ cat .work/logs/l5.2-neg/status5m-plain-20261223-024751.worker.log | grep -E 'worker (started|stopped)'
+# 2026-12-23T02:48:13Z
+2026-12-23T02:47:51Z worker started pid=707221 queue=status5m temporal=127.0.0.1:17233 kube-as="system:serviceaccount:lab5:nobody" out=.work/logs/l5.2-neg
+# exit: 0
+
+$ kill 707221   (the worker this script started)
+# 2026-12-23T02:48:13Z
+# exit of the worker: 0
+# exit: 1
+
+$ cat .work/logs/l5.2-neg-badid.sh; echo ----; bash .work/logs/l5.2-neg-badid.sh
+# 2026-12-23T02:48:13Z
+set -u; cd /workspaces/always-on-agents-labs; b=.work/bin/status5m; o=.work/logs/l5.2-neg; mkdir -p $o/out
+$b worker -as system:serviceaccount:lab5:status5m -out $o/out > $o/badid.worker.log 2>&1 & w=$!; sleep 2
+$b start -wait 10s -id '../escape26'; echo "start exit: $?"
+timeout 60 $b result -id '../escape26' 2>&1; echo "result exit: $? (must not be 0)"
+echo "files in $o/out and next to it (no escape26 anywhere):"; ls -A $o $o/out; find .work/logs -name '*escape26*'
+bash lab5/src/checked.sh $b events -id '../escape26'
+kill $w; wait $w 2>/dev/null; echo "worker $w stopped"
+----
+{
+  "accepted": true,
+  "due_about": "2026-12-23T02:48:25Z",
+  "run_id": "01a2a0cc-a4c7-7034-81a5-bf49ea3052fb",
+  "sent_at": "2026-12-23T02:48:15Z",
+  "wait": "10s",
+  "workflow_id": "../escape26"
+}
+start exit: 0
+2026/12/23 02:48:26 result: workflow execution error (type: , workflowID: ../escape26, runID: 01a2a0cc-a4c7-7034-81a5-bf49ea3052fb): activity error (type: DeliverStatus, scheduledEventID: 16, startedEventID: 17, identity: status5m-worker-pid-707814): workflow id cannot be a file name: ../escape26 (type: BadID, retryable: false)
+result exit: 1 (must not be 0)
+files in .work/logs/l5.2-neg/out and next to it (no escape26 anywhere):
+.work/logs/l5.2-neg:
+badid.worker.log
+out
+status5m-plain-20261223-024751.worker.log
+
+.work/logs/l5.2-neg/out:
+1	2026-12-23T02:48:15.815Z	WorkflowExecutionStarted	type=StatusWorkflow queue=status5m by=status5m-start-pid-707863
+2	2026-12-23T02:48:15.815Z	WorkflowTaskScheduled	
+3	2026-12-23T02:48:15.831Z	WorkflowTaskStarted	by=status5m-worker-pid-707814
+4	2026-12-23T02:48:15.883Z	WorkflowTaskCompleted	by=status5m-worker-pid-707814
+5	2026-12-23T02:48:15.883Z	TimerStarted	timer=5 for=9.983405446s
+6	2026-12-23T02:48:25.868Z	TimerFired	timer=5
+7	2026-12-23T02:48:25.868Z	WorkflowTaskScheduled	
+8	2026-12-23T02:48:25.879Z	WorkflowTaskStarted	by=status5m-worker-pid-707814
+9	2026-12-23T02:48:25.893Z	WorkflowTaskCompleted	by=status5m-worker-pid-707814
+10	2026-12-23T02:48:25.893Z	ActivityTaskScheduled	activity=CollectStatus
+11	2026-12-23T02:48:25.893Z	ActivityTaskStarted	activity=CollectStatus attempt=1 by=status5m-worker-pid-707814
+12	2026-12-23T02:48:25.924Z	ActivityTaskCompleted	activity=CollectStatus by=status5m-worker-pid-707814
+13	2026-12-23T02:48:25.924Z	WorkflowTaskScheduled	
+14	2026-12-23T02:48:25.938Z	WorkflowTaskStarted	by=status5m-worker-pid-707814
+15	2026-12-23T02:48:25.951Z	WorkflowTaskCompleted	by=status5m-worker-pid-707814
+16	2026-12-23T02:48:25.951Z	ActivityTaskScheduled	activity=DeliverStatus
+17	2026-12-23T02:48:25.952Z	ActivityTaskStarted	activity=DeliverStatus attempt=1 by=status5m-worker-pid-707814
+18	2026-12-23T02:48:25.967Z	ActivityTaskFailed	activity=DeliverStatus by=status5m-worker-pid-707814
+19	2026-12-23T02:48:25.967Z	WorkflowTaskScheduled	
+20	2026-12-23T02:48:25.978Z	WorkflowTaskStarted	by=status5m-worker-pid-707814
+21	2026-12-23T02:48:25.992Z	WorkflowTaskCompleted	by=status5m-worker-pid-707814
+22	2026-12-23T02:48:25.992Z	WorkflowExecutionFailed	
+# request (WorkflowExecutionStarted):          2026-12-23T02:48:15.815Z
+# timer fired (TimerFired):                    2026-12-23T02:48:25.868Z  (10.05s after the request)
+# delivery (DeliverStatus completed):          not in the history
+(checked: no secret-looking text)
+worker 707814 stopped
+# exit: 0
+
+$ echo "a pod that cannot start must be in the status (the pod is mine and is deleted at the end)"; kubectl -n lab5 run tester-broken --image=docker.io/library/nginx:no-such-tag --restart=Never; WAIT=25s STATUS5M_OUT=.work/logs/l5.2-neg bash lab5/src/status5m/live.sh plain | sed -n "/delivered status/,/^# exit/p"; echo "-- kubectl:"; kubectl get pods -A --no-headers | grep -v -E " (Running|Completed) "; kubectl -n lab5 delete pod tester-broken; kubectl -n lab5 get pods
+# 2026-12-23T02:48:26Z
+a pod that cannot start must be in the status (the pod is mine and is deleted at the end)
+pod/tester-broken created
+$ cat .work/logs/l5.2-neg/status5m-plain-20261223-024826.txt   (the delivered status)
+# 2026-12-23T02:48:53Z
+Cluster status (workflow status5m-plain-20261223-024826)
+note:      L5.2 plain
+requested: 2026-12-23T02:48:28Z
+due:       2026-12-23T02:48:53Z
+collected: 2026-12-23T02:48:53Z
+delivered: 2026-12-23T02:48:53Z
+nodes: 3 of 3 ready
+  abox-control-plane Ready v1.37.0
+  abox-worker Ready v1.37.0
+  abox-worker2 Ready v1.37.0
+pods: 55, not ready: 1
+  lab5/tester-broken Pending ImagePullBackOff
+# exit: 0
+-- kubectl:
+lab5                               tester-broken                                0/1   ImagePullBackOff   0              27s
+pod "tester-broken" deleted from lab5 namespace
+No resources found in lab5 namespace.
+# exit: 0
+
+$ echo "the port-forward drops during the wait: 10 s after the start its kubectl (a child of my own pf.sh, pid 680554) is stopped"; c=$(pgrep -P 680554 -x kubectl); echo "kubectl pid before: $c"; (sleep 10; kill $c; echo "$(date -u +%FT%TZ) stopped $c") & WAIT=25s STATUS5M_OUT=.work/logs/l5.2-neg bash lab5/src/status5m/live.sh plain | grep -vE "^\s+\"|^\s*[]{}[]"; echo "kubectl pid after: $(pgrep -P 680554 -x kubectl)"; grep "ended" .work/logs/l5.2-pf-tester.log
+# 2026-12-23T02:49:03Z
+the port-forward drops during the wait: 10 s after the start its kubectl (a child of my own pf.sh, pid 680554) is stopped
+kubectl pid before: 680575
+2026-12-23T02:49:13Z stopped 680575
+================ status5m live run: plain, wait 25s, workflow status5m-plain-20261223-024903 (2026-12-23T02:49:03Z) ================
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m worker -address 127.0.0.1:17233 -out .work/logs/l5.2-neg -as system:serviceaccount:lab5:status5m >> .work/logs/l5.2-neg/status5m-plain-20261223-024903.worker.log 2>&1 &
+# 2026-12-23T02:49:03Z
+worker pid 709360 is running
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m start -address 127.0.0.1:17233 -wait 25s -id status5m-plain-20261223-024903 -note 'L5.2 plain'
+# 2026-12-23T02:49:05Z
+# exit: 0
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m state -address 127.0.0.1:17233 -id status5m-plain-20261223-024903
+# 2026-12-23T02:49:10Z
+# exit: 0
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m result -address 127.0.0.1:17233 -id status5m-plain-20261223-024903   (waits for the run to end)
+# 2026-12-23T02:49:10Z
+# exit: 0
+
+$ cat .work/logs/l5.2-neg/status5m-plain-20261223-024903.txt   (the delivered status)
+# 2026-12-23T02:49:31Z
+Cluster status (workflow status5m-plain-20261223-024903)
+note:      L5.2 plain
+requested: 2026-12-23T02:49:05Z
+due:       2026-12-23T02:49:30Z
+collected: 2026-12-23T02:49:30Z
+delivered: 2026-12-23T02:49:30Z
+nodes: 3 of 3 ready
+  abox-control-plane Ready v1.37.0
+  abox-worker Ready v1.37.0
+  abox-worker2 Ready v1.37.0
+pods: 54, not ready: 0
+# exit: 0
+
+$ bash lab5/src/checked.sh /workspaces/always-on-agents-labs/.work/bin/status5m events -address 127.0.0.1:17233 -id status5m-plain-20261223-024903
+# 2026-12-23T02:49:31Z
+1	2026-12-23T02:49:05.846Z	WorkflowExecutionStarted	type=StatusWorkflow queue=status5m by=status5m-start-pid-709441
+2	2026-12-23T02:49:05.846Z	WorkflowTaskScheduled	
+3	2026-12-23T02:49:05.863Z	WorkflowTaskStarted	by=status5m-worker-pid-709360
+4	2026-12-23T02:49:05.895Z	WorkflowTaskCompleted	by=status5m-worker-pid-709360
+5	2026-12-23T02:49:05.895Z	TimerStarted	timer=5 for=24.98278247s
+6	2026-12-23T02:49:30.880Z	TimerFired	timer=5
+7	2026-12-23T02:49:30.880Z	WorkflowTaskScheduled	
+8	2026-12-23T02:49:30.891Z	WorkflowTaskStarted	by=status5m-worker-pid-709360
+9	2026-12-23T02:49:30.907Z	WorkflowTaskCompleted	by=status5m-worker-pid-709360
+10	2026-12-23T02:49:30.907Z	ActivityTaskScheduled	activity=CollectStatus
+11	2026-12-23T02:49:30.907Z	ActivityTaskStarted	activity=CollectStatus attempt=1 by=status5m-worker-pid-709360
+12	2026-12-23T02:49:30.937Z	ActivityTaskCompleted	activity=CollectStatus by=status5m-worker-pid-709360
+13	2026-12-23T02:49:30.937Z	WorkflowTaskScheduled	
+14	2026-12-23T02:49:30.949Z	WorkflowTaskStarted	by=status5m-worker-pid-709360
+15	2026-12-23T02:49:30.962Z	WorkflowTaskCompleted	by=status5m-worker-pid-709360
+16	2026-12-23T02:49:30.962Z	ActivityTaskScheduled	activity=DeliverStatus
+17	2026-12-23T02:49:30.962Z	ActivityTaskStarted	activity=DeliverStatus attempt=1 by=status5m-worker-pid-709360
+18	2026-12-23T02:49:30.974Z	ActivityTaskCompleted	activity=DeliverStatus by=status5m-worker-pid-709360
+19	2026-12-23T02:49:30.974Z	WorkflowTaskScheduled	
+20	2026-12-23T02:49:30.986Z	WorkflowTaskStarted	by=status5m-worker-pid-709360
+21	2026-12-23T02:49:30.999Z	WorkflowTaskCompleted	by=status5m-worker-pid-709360
+22	2026-12-23T02:49:30.999Z	WorkflowExecutionCompleted	
+# request (WorkflowExecutionStarted):          2026-12-23T02:49:05.846Z
+# timer fired (TimerFired):                    2026-12-23T02:49:30.880Z  (25.03s after the request)
+# delivery (DeliverStatus completed):          2026-12-23T02:49:30.974Z  (25.13s after the request)
+(checked: no secret-looking text)
+# exit: 0
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m replay -address 127.0.0.1:17233 -id status5m-plain-20261223-024903   (the recorded history replayed on the workflow code)
+# 2026-12-23T02:49:31Z
+# exit: 0
+
+$ cat .work/logs/l5.2-neg/status5m-plain-20261223-024903.worker.log | grep -E 'worker (started|stopped)'
+# 2026-12-23T02:49:31Z
+2026-12-23T02:49:03Z worker started pid=709360 queue=status5m temporal=127.0.0.1:17233 kube-as="system:serviceaccount:lab5:status5m" out=.work/logs/l5.2-neg
+# exit: 0
+
+$ kill 709360   (the worker this script started)
+# 2026-12-23T02:49:31Z
+# exit of the worker: 0
+kubectl pid after: 709674
+2026-12-23T02:49:13Z port-forward ended (exit 0); starting it again
+# exit: 0
+
+$ pgrep -x status5m || echo "no status5m process"; (exec 3<>/dev/tcp/127.0.0.1/17233) 2>/dev/null && echo "port 17233 busy" || echo "port 17233 free"; kubectl -n alwayson get deploy alwayson; kubectl -n lab5 get sa,pods; kubectl get clusterrole,clusterrolebinding lab5-status5m-read; echo "-- binaries (ELF) in the tree outside .work and .git:"; find . -path ./.work -prune -o -path ./.git -prune -o -type f -print0 | xargs -0 file | grep -E "ELF|executable, x86" || echo "(none)"; echo "-- files over 200 kB:"; find . -path ./.work -prune -o -path ./.git -prune -o -type f -size +200k -print; git status --short
+# 2026-12-23T02:49:44Z
+no status5m process
+port 17233 free
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+alwayson   0/0     0            0           158m
+NAME                      AGE
+serviceaccount/default    38m
+serviceaccount/status5m   38m
+NAME                                                       CREATED AT
+clusterrole.rbac.authorization.k8s.io/lab5-status5m-read   2026-12-23T02:11:20Z
+
+NAME                                                              ROLE                             AGE
+clusterrolebinding.rbac.authorization.k8s.io/lab5-status5m-read   ClusterRole/lab5-status5m-read   38m
+-- binaries (ELF) in the tree outside .work and .git:
+(none)
+-- files over 200 kB:
+ M lab5/README.md
+ M lab5/evidence/08-l5.3-draft-check.txt
+ M labs/HUMAN.md
+ M labs/STATUS.md
+?? lab1/
+?? lab5/evidence/08-l5.3-check.py
+?? lab5/evidence/20-unit-tests.txt
+?? lab5/evidence/20b-timer-proof.txt
+?? lab5/evidence/20c-workflowcheck.txt
+?? lab5/evidence/21-rbac.txt
+?? lab5/evidence/22-live-plain.txt
+?? lab5/evidence/23-live-restart.txt
+?? lab5/evidence/24-live-down-at-due.txt
+?? lab5/evidence/25-history-crosscheck.txt
+?? lab5/evidence/26-extra-checks.txt
+?? lab5/src/status5m/
+# exit: 0
+
+$ echo "relative links again, now that all captures exist:"; for r in lab5/README.md lab1/README.md; do grep -oE "\]\([^)#]+" $r | cut -c3- | grep -v "^http" | sort -u | while read -r p; do [ -e "$(dirname $r)/$p" ] && echo ok || echo "MISSING $r $p"; done; done | sort | uniq -c; echo "-- eyJ, KUBE_TOKEN, app.github.dev in the new and changed files:"; grep -nE "eyJ|KUBE_TOKEN|app\.github\.dev" lab5/README.md lab1/README.md lab1/src/* lab5/src/status5m/*.* lab5/src/status5m/cmd/status5m/* lab5/evidence/08* lab5/evidence/2[0-5]* lab1/evidence/* || echo "(none)"; echo "-- the name of this Codespace:"; n="${CODESPACE_NAME:-}"; [ -n "$n" ] && { grep -rlF "$n" lab1 lab5 || echo "(in no file)"; } || echo "CODESPACE_NAME is not set"
+# 2026-12-23T02:49:44Z
+relative links again, now that all captures exist:
+     42 ok
+-- eyJ, KUBE_TOKEN, app.github.dev in the new and changed files:
+(none)
+-- the name of this Codespace:
+(in no file)
+# exit: 0
+
+$ bash scripts/scan-secrets.sh
+# 2026-12-23T02:49:44Z
+scan-secrets: clean
+# exit: 0
+

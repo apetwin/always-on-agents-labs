@@ -1,0 +1,129 @@
+$ bash lab5/src/status5m/live.sh plain
+# 2026-12-23T02:30:50Z
+================ status5m live run: plain, wait 5m, workflow status5m-plain-20261223-023050 (2026-12-23T02:30:50Z) ================
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m worker -address 127.0.0.1:17233 -out /workspaces/always-on-agents-labs/.work/logs/l5.2-out -as system:serviceaccount:lab5:status5m >> /workspaces/always-on-agents-labs/.work/logs/l5.2-out/status5m-plain-20261223-023050.worker.log 2>&1 &
+# 2026-12-23T02:30:50Z
+worker pid 680916 is running
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m start -address 127.0.0.1:17233 -wait 5m -id status5m-plain-20261223-023050 -note 'L5.2 plain'
+# 2026-12-23T02:30:52Z
+{
+  "accepted": true,
+  "due_about": "2026-12-23T02:35:52Z",
+  "run_id": "01a2a0bc-b9b6-7dd4-9549-9fcbfdf7cbc2",
+  "sent_at": "2026-12-23T02:30:52Z",
+  "wait": "5m0s",
+  "workflow_id": "status5m-plain-20261223-023050"
+}
+# exit: 0
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m state -address 127.0.0.1:17233 -id status5m-plain-20261223-023050
+# 2026-12-23T02:30:57Z
+{
+  "Phase": "waiting",
+  "RequestedAt": "2026-12-23T02:30:52.598907356Z",
+  "DueAt": "2026-12-23T02:35:52.598907356Z"
+}
+# exit: 0
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m result -address 127.0.0.1:17233 -id status5m-plain-20261223-023050   (waits for the run to end)
+# 2026-12-23T02:30:57Z
+{
+  "RequestedAt": "2026-12-23T02:30:52.598907356Z",
+  "DueAt": "2026-12-23T02:35:52.598907356Z",
+  "TimerFor": 299960846786,
+  "Status": {
+    "CollectedAt": "2026-12-23T02:35:52.667469763Z",
+    "Nodes": [
+      {
+        "Name": "abox-control-plane",
+        "Ready": true,
+        "Version": "v1.37.0"
+      },
+      {
+        "Name": "abox-worker",
+        "Ready": true,
+        "Version": "v1.37.0"
+      },
+      {
+        "Name": "abox-worker2",
+        "Ready": true,
+        "Version": "v1.37.0"
+      }
+    ],
+    "NodesReady": 3,
+    "Pods": 54,
+    "PodsNotReady": 0,
+    "NotReady": null
+  },
+  "Receipt": {
+    "DeliveredAt": "2026-12-23T02:35:52.724847912Z",
+    "Path": "/workspaces/always-on-agents-labs/.work/logs/l5.2-out/status5m-plain-20261223-023050.txt"
+  }
+}
+# exit: 0
+
+$ cat /workspaces/always-on-agents-labs/.work/logs/l5.2-out/status5m-plain-20261223-023050.txt   (the delivered status)
+# 2026-12-23T02:35:52Z
+Cluster status (workflow status5m-plain-20261223-023050)
+note:      L5.2 plain
+requested: 2026-12-23T02:30:52Z
+due:       2026-12-23T02:35:52Z
+collected: 2026-12-23T02:35:52Z
+delivered: 2026-12-23T02:35:52Z
+nodes: 3 of 3 ready
+  abox-control-plane Ready v1.37.0
+  abox-worker Ready v1.37.0
+  abox-worker2 Ready v1.37.0
+pods: 54, not ready: 0
+# exit: 0
+
+$ bash lab5/src/checked.sh /workspaces/always-on-agents-labs/.work/bin/status5m events -address 127.0.0.1:17233 -id status5m-plain-20261223-023050
+# 2026-12-23T02:35:52Z
+1	2026-12-23T02:30:52.598Z	WorkflowExecutionStarted	type=StatusWorkflow queue=status5m by=status5m-start-pid-681066
+2	2026-12-23T02:30:52.598Z	WorkflowTaskScheduled	
+3	2026-12-23T02:30:52.638Z	WorkflowTaskStarted	by=status5m-worker-pid-680916
+4	2026-12-23T02:30:52.667Z	WorkflowTaskCompleted	by=status5m-worker-pid-680916
+5	2026-12-23T02:30:52.667Z	TimerStarted	timer=5 for=4m59.960846786s
+6	2026-12-23T02:35:52.629Z	TimerFired	timer=5
+7	2026-12-23T02:35:52.629Z	WorkflowTaskScheduled	
+8	2026-12-23T02:35:52.640Z	WorkflowTaskStarted	by=status5m-worker-pid-680916
+9	2026-12-23T02:35:52.656Z	WorkflowTaskCompleted	by=status5m-worker-pid-680916
+10	2026-12-23T02:35:52.656Z	ActivityTaskScheduled	activity=CollectStatus
+11	2026-12-23T02:35:52.656Z	ActivityTaskStarted	activity=CollectStatus attempt=1 by=status5m-worker-pid-680916
+12	2026-12-23T02:35:52.687Z	ActivityTaskCompleted	activity=CollectStatus by=status5m-worker-pid-680916
+13	2026-12-23T02:35:52.687Z	WorkflowTaskScheduled	
+14	2026-12-23T02:35:52.699Z	WorkflowTaskStarted	by=status5m-worker-pid-680916
+15	2026-12-23T02:35:52.713Z	WorkflowTaskCompleted	by=status5m-worker-pid-680916
+16	2026-12-23T02:35:52.713Z	ActivityTaskScheduled	activity=DeliverStatus
+17	2026-12-23T02:35:52.713Z	ActivityTaskStarted	activity=DeliverStatus attempt=1 by=status5m-worker-pid-680916
+18	2026-12-23T02:35:52.726Z	ActivityTaskCompleted	activity=DeliverStatus by=status5m-worker-pid-680916
+19	2026-12-23T02:35:52.726Z	WorkflowTaskScheduled	
+20	2026-12-23T02:35:52.739Z	WorkflowTaskStarted	by=status5m-worker-pid-680916
+21	2026-12-23T02:35:52.757Z	WorkflowTaskCompleted	by=status5m-worker-pid-680916
+22	2026-12-23T02:35:52.757Z	WorkflowExecutionCompleted	
+# request (WorkflowExecutionStarted):          2026-12-23T02:30:52.598Z
+# timer fired (TimerFired):                    2026-12-23T02:35:52.629Z  (5m0.03s after the request)
+# delivery (DeliverStatus completed):          2026-12-23T02:35:52.726Z  (5m0.13s after the request)
+(checked: no secret-looking text)
+# exit: 0
+
+$ /workspaces/always-on-agents-labs/.work/bin/status5m replay -address 127.0.0.1:17233 -id status5m-plain-20261223-023050   (the recorded history replayed on the workflow code)
+# 2026-12-23T02:35:52Z
+{
+  "replayed": true,
+  "workflow_id": "status5m-plain-20261223-023050"
+}
+# exit: 0
+
+$ cat /workspaces/always-on-agents-labs/.work/logs/l5.2-out/status5m-plain-20261223-023050.worker.log | grep -E 'worker (started|stopped)'
+# 2026-12-23T02:35:53Z
+2026-12-23T02:30:50Z worker started pid=680916 queue=status5m temporal=127.0.0.1:17233 kube-as="system:serviceaccount:lab5:status5m" out=/workspaces/always-on-agents-labs/.work/logs/l5.2-out
+# exit: 0
+
+$ kill 680916   (the worker this script started)
+# 2026-12-23T02:35:53Z
+# exit of the worker: 0
+# exit: 0
+

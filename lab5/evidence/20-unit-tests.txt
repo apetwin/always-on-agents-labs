@@ -1,0 +1,46 @@
+$ cd lab5/src/status5m && go version && go vet ./... && go test -count=1 -v ./...
+# 2026-12-23T02:29:58Z
+go version go1.27.3 linux/amd64
+=== RUN   TestStatusComesFiveMinutesAfterTheRequest
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 0 TimerDuration 4m59s TimeSkipped 4m59s
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 2 TimerDuration 5m0s TimeSkipped 1s
+2026/12/23 02:30:02 DEBUG handleActivityResult: *workflowservice.RespondActivityTaskCompletedRequest. ActivityID 3 ActivityType CollectStatus
+2026/12/23 02:30:02 DEBUG handleActivityResult: *workflowservice.RespondActivityTaskCompletedRequest. ActivityID 4 ActivityType DeliverStatus
+--- PASS: TestStatusComesFiveMinutesAfterTheRequest (0.11s)
+=== RUN   TestWaitComesFromTheRequest
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 0 TimerDuration 1m29s TimeSkipped 1m29s
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 2 TimerDuration 1m30s TimeSkipped 1s
+2026/12/23 02:30:02 DEBUG handleActivityResult: *workflowservice.RespondActivityTaskCompletedRequest. ActivityID 3 ActivityType CollectStatus
+2026/12/23 02:30:02 DEBUG handleActivityResult: *workflowservice.RespondActivityTaskCompletedRequest. ActivityID 4 ActivityType DeliverStatus
+--- PASS: TestWaitComesFromTheRequest (0.00s)
+=== RUN   TestFailedCollectIsRetried
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 0 TimerDuration 4m59s TimeSkipped 4m59s
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 2 TimerDuration 5m0s TimeSkipped 1s
+2026/12/23 02:30:02 ERROR Activity error. WorkflowID default-test-workflow-id RunID default-test-run-id ActivityType CollectStatus Attempt 1 Error connection refused
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 4 TimerDuration 2s TimeSkipped 2s
+2026/12/23 02:30:02 ERROR Activity error. WorkflowID default-test-workflow-id RunID default-test-run-id ActivityType CollectStatus Attempt 2 Error connection refused
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 5 TimerDuration 4s TimeSkipped 4s
+2026/12/23 02:30:02 DEBUG handleActivityResult: *workflowservice.RespondActivityTaskCompletedRequest. ActivityID 3 ActivityType CollectStatus
+2026/12/23 02:30:02 DEBUG handleActivityResult: *workflowservice.RespondActivityTaskCompletedRequest. ActivityID 6 ActivityType DeliverStatus
+--- PASS: TestFailedCollectIsRetried (0.00s)
+=== RUN   TestRefusedCollectIsNotRetriedAndNothingIsDelivered
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 0 TimerDuration 4m59s TimeSkipped 4m59s
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 2 TimerDuration 5m0s TimeSkipped 1s
+2026/12/23 02:30:02 ERROR Activity error. WorkflowID default-test-workflow-id RunID default-test-run-id ActivityType CollectStatus Attempt 1 Error list nodes: nodes is forbidden (type: AccessDenied, retryable: false): nodes is forbidden
+2026/12/23 02:30:02 DEBUG handleActivityResult: *workflowservice.RespondActivityTaskFailedRequest. ActivityID 3 ActivityType CollectStatus
+--- PASS: TestRefusedCollectIsNotRetriedAndNothingIsDelivered (0.00s)
+=== RUN   TestStateQuery
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 0 TimerDuration 2m0s TimeSkipped 2m0s
+2026/12/23 02:30:02 DEBUG Auto fire timer TimerID 2 TimerDuration 5m0s TimeSkipped 3m0s
+2026/12/23 02:30:02 DEBUG handleActivityResult: *workflowservice.RespondActivityTaskCompletedRequest. ActivityID 3 ActivityType CollectStatus
+2026/12/23 02:30:02 DEBUG handleActivityResult: *workflowservice.RespondActivityTaskCompletedRequest. ActivityID 4 ActivityType DeliverStatus
+--- PASS: TestStateQuery (0.00s)
+=== RUN   TestCollectStatusReadsNodesAndPods
+--- PASS: TestCollectStatusReadsNodesAndPods (0.00s)
+=== RUN   TestDeliverStatusWritesOneFileForOneWorkflow
+--- PASS: TestDeliverStatusWritesOneFileForOneWorkflow (0.00s)
+PASS
+ok  	status5m	0.152s
+?   	status5m/cmd/status5m	[no test files]
+# exit: 0
+

@@ -10,11 +10,12 @@ I will finish these labs for sure, as soon as possible.
 
 - [x] [Lab 2](lab2): alwayson from source, and the Substrate image version found through MCP
 - [x] [Lab 4](lab4): alwayson's access to its tools fixed, AX and AX Studio, a sample sandbox
-- [x] [Lab 5](lab5): the Temporal demo; the table "which workflows fit my tasks" is still a draft
+- [x] [Lab 5](lab5): the Temporal demo, "status in 5 minutes" as a workflow; the table "which
+  workflows fit my tasks" waits for Andriy's confirmation
 
 ## Other labs
 
-- [ ] Lab 1: reading note
+- [x] [Lab 1](lab1): reading note on runtime, harness and workflow, not yet read by Andriy
 - [x] [Lab 3](lab3): x-ray as alwayson's shared memory
 
 The links for the course platform are in [SUBMIT.md](SUBMIT.md).

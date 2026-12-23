@@ -1,0 +1,188 @@
+$ for id in $(ls .work/logs/l5.2-out | sed -n "s/\.txt$//p"); do echo "== $id"; bash lab5/src/checked.sh bash lab5/src/temporal.sh events $id; bash lab5/src/checked.sh bash lab5/src/temporal.sh describe $id | head -n 25; done
+# 2026-12-23T02:47:48Z
+== status5m-down-at-due-20261223-024055
+1	2026-12-23T02:40:57.798254829Z	EVENT_TYPE_WORKFLOW_EXECUTION_STARTED	StatusWorkflow
+2	2026-12-23T02:40:57.798338265Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+3	2026-12-23T02:40:57.814781598Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+4	2026-12-23T02:40:57.845197048Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+5	2026-12-23T02:40:57.845282107Z	EVENT_TYPE_TIMER_STARTED	299.983473231s
+6	2026-12-23T02:45:57.830238892Z	EVENT_TYPE_TIMER_FIRED	
+7	2026-12-23T02:45:57.830256835Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+8	2026-12-23T02:46:02.832721752Z	EVENT_TYPE_WORKFLOW_TASK_TIMED_OUT	
+9	2026-12-23T02:46:02.832736228Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+10	2026-12-23T02:47:28.131079820Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+11	2026-12-23T02:47:28.166058093Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+12	2026-12-23T02:47:28.166107405Z	EVENT_TYPE_ACTIVITY_TASK_SCHEDULED	CollectStatus
+13	2026-12-23T02:47:28.166138673Z	EVENT_TYPE_ACTIVITY_TASK_STARTED	
+14	2026-12-23T02:47:28.197570273Z	EVENT_TYPE_ACTIVITY_TASK_COMPLETED	
+15	2026-12-23T02:47:28.197592865Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+16	2026-12-23T02:47:28.208995149Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+17	2026-12-23T02:47:28.234036393Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+18	2026-12-23T02:47:28.234092458Z	EVENT_TYPE_ACTIVITY_TASK_SCHEDULED	DeliverStatus
+19	2026-12-23T02:47:28.234146789Z	EVENT_TYPE_ACTIVITY_TASK_STARTED	
+20	2026-12-23T02:47:28.249287023Z	EVENT_TYPE_ACTIVITY_TASK_COMPLETED	
+21	2026-12-23T02:47:28.249301521Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+22	2026-12-23T02:47:28.263022410Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+23	2026-12-23T02:47:28.285741036Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+24	2026-12-23T02:47:28.285828209Z	EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED	
+(checked: no secret-looking text)
+Execution Info:
+  WorkflowId            status5m-down-at-due-20261223-024055
+  RunId                 01a2a0c5-f5c6-73df-a60c-a48e93c32580
+  Type                  StatusWorkflow
+  Namespace             default
+  TaskQueue             status5m
+  AssignedBuildId        
+  StartTime             6 minutes ago
+  CloseTime             20 seconds ago
+  ExecutionTime         6 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:c6a3b6c5a7f87d4371b58f58a72e319f\"]"]
+  StateTransitionCount  13
+  HistoryLength         24
+  HistorySize           4051
+  RootWorkflowId        status5m-down-at-due-20261223-024055
+  RootRunId             01a2a0c5-f5c6-73df-a60c-a48e93c32580
+Extended Execution Info:
+  CancelRequested          false
+  ExecutionExpirationTime  58 minutes from now
+  RunExpirationTime        58 minutes from now
+  OriginalStartTime        6 minutes ago
+
+Results:
+  RunTime         6m30.48s
+  Status          COMPLETED
+== status5m-plain-20261223-023050
+1	2026-12-23T02:30:52.598907356Z	EVENT_TYPE_WORKFLOW_EXECUTION_STARTED	StatusWorkflow
+2	2026-12-23T02:30:52.598998175Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+3	2026-12-23T02:30:52.638060570Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+4	2026-12-23T02:30:52.667000341Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+5	2026-12-23T02:30:52.667047339Z	EVENT_TYPE_TIMER_STARTED	299.960846786s
+6	2026-12-23T02:35:52.629560247Z	EVENT_TYPE_TIMER_FIRED	
+7	2026-12-23T02:35:52.629579182Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+8	2026-12-23T02:35:52.640917243Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+9	2026-12-23T02:35:52.656154843Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+10	2026-12-23T02:35:52.656205407Z	EVENT_TYPE_ACTIVITY_TASK_SCHEDULED	CollectStatus
+11	2026-12-23T02:35:52.656238258Z	EVENT_TYPE_ACTIVITY_TASK_STARTED	
+12	2026-12-23T02:35:52.687677974Z	EVENT_TYPE_ACTIVITY_TASK_COMPLETED	
+13	2026-12-23T02:35:52.687700586Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+14	2026-12-23T02:35:52.699942625Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+15	2026-12-23T02:35:52.713425630Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+16	2026-12-23T02:35:52.713515046Z	EVENT_TYPE_ACTIVITY_TASK_SCHEDULED	DeliverStatus
+17	2026-12-23T02:35:52.713609473Z	EVENT_TYPE_ACTIVITY_TASK_STARTED	
+18	2026-12-23T02:35:52.726949172Z	EVENT_TYPE_ACTIVITY_TASK_COMPLETED	
+19	2026-12-23T02:35:52.726964871Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+20	2026-12-23T02:35:52.739662115Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+21	2026-12-23T02:35:52.757454878Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+22	2026-12-23T02:35:52.757497858Z	EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED	
+(checked: no secret-looking text)
+Execution Info:
+  WorkflowId            status5m-plain-20261223-023050
+  RunId                 01a2a0bc-b9b6-7dd4-9549-9fcbfdf7cbc2
+  Type                  StatusWorkflow
+  Namespace             default
+  TaskQueue             status5m
+  AssignedBuildId        
+  StartTime             16 minutes ago
+  CloseTime             11 minutes ago
+  ExecutionTime         16 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:c6a3b6c5a7f87d4371b58f58a72e319f\"]"]
+  StateTransitionCount  12
+  HistoryLength         22
+  HistorySize           3952
+  RootWorkflowId        status5m-plain-20261223-023050
+  RootRunId             01a2a0bc-b9b6-7dd4-9549-9fcbfdf7cbc2
+Extended Execution Info:
+  CancelRequested          false
+  ExecutionExpirationTime  48 minutes from now
+  RunExpirationTime        48 minutes from now
+  OriginalStartTime        16 minutes ago
+
+Results:
+  RunTime         5m0.15s
+  Status          COMPLETED
+== status5m-restart-20261223-023553
+1	2026-12-23T02:35:55.185387493Z	EVENT_TYPE_WORKFLOW_EXECUTION_STARTED	StatusWorkflow
+2	2026-12-23T02:35:55.185457464Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+3	2026-12-23T02:35:55.199252702Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+4	2026-12-23T02:35:55.230691105Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+5	2026-12-23T02:35:55.230731371Z	EVENT_TYPE_TIMER_STARTED	299.986134791s
+6	2026-12-23T02:40:55.218405658Z	EVENT_TYPE_TIMER_FIRED	
+7	2026-12-23T02:40:55.218425014Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+8	2026-12-23T02:40:55.230601385Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+9	2026-12-23T02:40:55.247743301Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+10	2026-12-23T02:40:55.247829411Z	EVENT_TYPE_ACTIVITY_TASK_SCHEDULED	CollectStatus
+11	2026-12-23T02:40:55.247860419Z	EVENT_TYPE_ACTIVITY_TASK_STARTED	
+12	2026-12-23T02:40:55.277567513Z	EVENT_TYPE_ACTIVITY_TASK_COMPLETED	
+13	2026-12-23T02:40:55.277593402Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+14	2026-12-23T02:40:55.290511073Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+15	2026-12-23T02:40:55.304912005Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+16	2026-12-23T02:40:55.304950287Z	EVENT_TYPE_ACTIVITY_TASK_SCHEDULED	DeliverStatus
+17	2026-12-23T02:40:55.304974953Z	EVENT_TYPE_ACTIVITY_TASK_STARTED	
+18	2026-12-23T02:40:55.323599460Z	EVENT_TYPE_ACTIVITY_TASK_COMPLETED	
+19	2026-12-23T02:40:55.323632813Z	EVENT_TYPE_WORKFLOW_TASK_SCHEDULED	
+20	2026-12-23T02:40:55.341129413Z	EVENT_TYPE_WORKFLOW_TASK_STARTED	
+21	2026-12-23T02:40:55.358884531Z	EVENT_TYPE_WORKFLOW_TASK_COMPLETED	
+22	2026-12-23T02:40:55.358928723Z	EVENT_TYPE_WORKFLOW_EXECUTION_COMPLETED	
+(checked: no secret-looking text)
+Execution Info:
+  WorkflowId            status5m-restart-20261223-023553
+  RunId                 01a2a0c1-57b1-75e6-83d6-8a4f26e2d98d
+  Type                  StatusWorkflow
+  Namespace             default
+  TaskQueue             status5m
+  AssignedBuildId        
+  StartTime             11 minutes ago
+  CloseTime             6 minutes ago
+  ExecutionTime         11 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:c6a3b6c5a7f87d4371b58f58a72e319f\"]"]
+  StateTransitionCount  12
+  HistoryLength         22
+  HistorySize           3948
+  RootWorkflowId        status5m-restart-20261223-023553
+  RootRunId             01a2a0c1-57b1-75e6-83d6-8a4f26e2d98d
+Extended Execution Info:
+  CancelRequested          false
+  ExecutionExpirationTime  53 minutes from now
+  RunExpirationTime        53 minutes from now
+  OriginalStartTime        11 minutes ago
+
+Results:
+  RunTime         5m0.17s
+  Status          COMPLETED
+# exit: 0
+
+$ echo "seconds after the request, computed from the history the CLI in the Temporal pod returns"; for id in $(ls .work/logs/l5.2-out | sed -n "s/\.txt$//p"); do bash lab5/src/temporal.sh events $id | python3 -I -c "
+import sys,datetime
+t={}
+for l in sys.stdin:
+    f=l.rstrip(chr(10)).split(chr(9)); at=datetime.datetime.fromisoformat(f[1].replace(chr(90),\"+00:00\")[:26].rstrip(\"+\")+\"+00:00\") if False else datetime.datetime.strptime(f[1][:23].rstrip(chr(90)),\"%Y-%m-%dT%H:%M:%S.%f\"); k=f[2]+(\" \"+f[3] if f[3] else \"\")
+    t.setdefault(k,at); last=(f[2],at)
+    if f[2] in (\"ActivityTaskCompleted\",\"EVENT_TYPE_ACTIVITY_TASK_COMPLETED\"): done=at
+s=min(t.values())
+print(sys.argv[1])
+for k,v in t.items():
+    if any(w in k.upper().replace(\"_\",\"\") for w in (\"TIMER\",\"ACTIVITYTASKSCHEDULED\")): print(\"  %-60s %8.2f\"%(k,(v-s).total_seconds()))
+print(\"  %-60s %8.2f\"%(\"last activity completed = delivery\",(done-s).total_seconds()))
+" $id; done
+# 2026-12-23T02:47:49Z
+seconds after the request, computed from the history the CLI in the Temporal pod returns
+status5m-down-at-due-20261223-024055
+  EVENT_TYPE_TIMER_STARTED 299.983473231s                          0.05
+  EVENT_TYPE_TIMER_FIRED                                         300.03
+  EVENT_TYPE_ACTIVITY_TASK_SCHEDULED CollectStatus               390.37
+  EVENT_TYPE_ACTIVITY_TASK_SCHEDULED DeliverStatus               390.44
+  last activity completed = delivery                             390.45
+status5m-plain-20261223-023050
+  EVENT_TYPE_TIMER_STARTED 299.960846786s                          0.07
+  EVENT_TYPE_TIMER_FIRED                                         300.03
+  EVENT_TYPE_ACTIVITY_TASK_SCHEDULED CollectStatus               300.06
+  EVENT_TYPE_ACTIVITY_TASK_SCHEDULED DeliverStatus               300.12
+  last activity completed = delivery                             300.13
+status5m-restart-20261223-023553
+  EVENT_TYPE_TIMER_STARTED 299.986134791s                          0.04
+  EVENT_TYPE_TIMER_FIRED                                         300.03
+  EVENT_TYPE_ACTIVITY_TASK_SCHEDULED CollectStatus               300.06
+  EVENT_TYPE_ACTIVITY_TASK_SCHEDULED DeliverStatus               300.12
+  last activity completed = delivery                             300.14
+# exit: 0
+

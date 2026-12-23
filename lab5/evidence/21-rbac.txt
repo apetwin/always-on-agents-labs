@@ -1,0 +1,15 @@
+$ kubectl apply -f lab5/src/status5m/rbac.yaml && for q in "list nodes" "list pods -A" "get secrets -A" "delete pods -A" "list deployments.apps -A"; do echo "can-i $q: $(kubectl auth can-i $q --as system:serviceaccount:lab5:status5m 2>&1)"; done
+# 2026-12-23T02:30:19Z
+namespace/lab5 unchanged
+serviceaccount/status5m unchanged
+clusterrole.rbac.authorization.k8s.io/lab5-status5m-read unchanged
+clusterrolebinding.rbac.authorization.k8s.io/lab5-status5m-read unchanged
+can-i list nodes: Warning: resource 'nodes' is not namespace scoped
+
+yes
+can-i list pods -A: yes
+can-i get secrets -A: no
+can-i delete pods -A: no
+can-i list deployments.apps -A: no
+# exit: 0
+

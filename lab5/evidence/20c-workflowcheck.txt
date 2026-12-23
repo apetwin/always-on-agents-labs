@@ -1,0 +1,39 @@
+$ cd lab5/src/status5m && go run go.temporal.io/sdk/contrib/tools/workflowcheck@v0.7.0 ./...; echo "workflowcheck exit: $?"
+# 2026-12-23T02:30:09Z
+workflowcheck exit: 0
+# exit: 0
+
+$ f=lab5/src/status5m/workflow.go; echo "imports of workflow.go:"; sed -n "/^import (/,/^)/p" $f; echo "lines without comments that use a clock, random, file, network, goroutine, channel, select, range or map:"; sed "s,//.*,," $f | grep -nE "time\.(Now|Since|Until|Sleep|After|Tick|NewTimer)|rand|os\.|net\.|http|\bgo |chan\b|<-|select|\brange\b|map\[|sync\." || echo "(none)"; echo "calls into workflow and acts:"; sed "s,//.*,," $f | grep -noE "workflow\.[A-Z][A-Za-z]+|acts\.[A-Z][A-Za-z]+" | sort -t: -k2 -u
+# 2026-12-23T02:32:16Z
+imports of workflow.go:
+import (
+	"time"
+
+	"go.temporal.io/sdk/temporal"
+	"go.temporal.io/sdk/workflow"
+)
+lines without comments that use a clock, random, file, network, goroutine, channel, select, range or map:
+(none)
+calls into workflow and acts:
+87:acts.CollectStatus
+92:acts.DeliverStatus
+77:workflow.ActivityOptions
+53:workflow.Context
+87:workflow.ExecuteActivity
+58:workflow.GetInfo
+69:workflow.Now
+63:workflow.SetQueryHandler
+70:workflow.Sleep
+77:workflow.WithActivityOptions
+# exit: 0
+
+$ t=$(mktemp -d); cp -r lab5/src/status5m/. $t; cd $t; sed -i "s/st.Phase = \"collecting\"/st.Phase = \"collecting\"; st.DueAt = time.Now()/" workflow.go; grep -n "time.Now()" workflow.go; echo "negative: the same check on a temporary copy with a planted time.Now():"; go run go.temporal.io/sdk/contrib/tools/workflowcheck@v0.7.0 ./...; echo "workflowcheck exit: $? (must not be 0)"; cd /; rm -rf $t
+# 2026-12-23T02:32:16Z
+86:	st.Phase = "collecting"; st.DueAt = time.Now()
+negative: the same check on a temporary copy with a planted time.Now():
+/tmp/tmp.Qm9mvVZngO/workflow.go:53:6: status5m.StatusWorkflow is non-deterministic, reason: calls non-deterministic function time.Now
+  time.Now is non-deterministic, reason: declared non-deterministic
+exit status 3
+workflowcheck exit: 1 (must not be 0)
+# exit: 0
+

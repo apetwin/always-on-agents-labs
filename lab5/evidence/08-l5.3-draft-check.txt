@@ -1,33 +1,93 @@
-$ grep -n 'DRAFT: to be edited by Andriy' lab5/README.md
-# 2026-12-23T00:46:07Z
-230:> DRAFT: to be edited by Andriy. The adviser agent drafted this table from the Temporal
+$ sed -n '/^## L5.3/,$p' lab5/README.md
+# 2026-12-23T02:57:48Z
+## L5.3 Which Temporal workflows fit my tasks
+
+> DRAFT: to be edited by Andriy. The tasks are Andriy's own, named on 23 December 2026. The lab
+> factory chose the patterns from the Temporal design-pattern list
+> (<https://docs.temporal.io/design-patterns/>; the page of each pattern named here was read on
+> 23 December 2026). Andriy has not confirmed the choice yet.
+
+| My task | Pattern (name as on the Temporal page) | Why |
+|---|---|---|
+| Check again and again for failed builds and alerts | Polling External Services, with Event Accumulator | The state lives outside Temporal, so a source that cannot call back is checked at an interval. A burst of alerts about one cause is collected, de-duplicated and handled once. |
+| Check costs again and again | Polling External Services, with Continue-As-New | One workflow left running for months would grow its history without limit, so it continues in a fresh run after each period. It reports only above a set limit. |
+| Watch for certificates about to expire | Entity Workflow, with Updatable Timer | One long-lived workflow per certificate sleeps until some days before the expiry date. A renewal arrives as a signal and moves the timer. |
+| Wait for a review or someone's reply, and then act on it | Approval (its variant with escalation), with Updatable Timer | The workflow waits for a signal with a deadline. The reply continues the work; a missed deadline sends a reminder or passes the request on, and starts a new wait; the deadline can be moved by another signal. |
+| Daily check for new vulnerabilities that can affect my services | Child Workflows, with Downstream Rate Limiting | One child per service has its own history and failure, so the parent can go on with the rest when one fails. The vulnerability sources have request limits, and a dedicated task queue caps the rate. |
+| Prepare hot vulnerability fixes, but never apply one without my approval | Approval | The workflow blocks until my decision arrives as a signal, with no apply step before it, and no decision in time counts as no. The agent's own credentials should also be unable to apply a fix, so that the rule does not rest on the workflow code alone. |
+
+The daily start, and the regular start of the build and cost checks, could be a Temporal Schedule
+(<https://docs.temporal.io/schedule>), which is a product feature and not an entry of the pattern
+list. A Schedule starts a fresh run each time, so Continue-As-New is needed only where one workflow
+is left running instead.
+
+**Where to start (the factory's proposal):** the last two rows as one chain, from the daily check to
+a prepared fix to my approval. Together they cover the regular work and the one step that must stay
+with a person. Of this, the repository shows only the durable timer and the worker restart, in L5.2:
+its live run with a restart during the wait still delivered five minutes after the request
+([23-live-restart.txt](evidence/23-live-restart.txt)). Nothing here implements the vulnerability
+check or the approval.
 # exit: 0
 
-$ sed -n '/^## L5.3/,$p' lab5/README.md | grep -E '^\|' | grep -cvE '^\| My task|^\|---'
-# 2026-12-23T00:46:07Z
-10
-# exit: 0
-
-$ curl -sSL -m 30 -o /dev/null -w "%{http_code} %{url_effective}\n" https://docs.temporal.io/design-patterns/; page="$(curl -sSL -m 30 https://docs.temporal.io/design-patterns/ | sed -e "s/<script[^>]*>.*<\/script>//g" -e "s/<[^>]*>/\n/g" -e "s/&amp;/\&/g")"; for p in "Delayed Start" "Early Return" "Polling External Services" "Updatable Timer" "Entity Workflow" "Signal with Start" "Event Accumulator" "Parallel Execution" "Fan-Out with Child Workflows" "Downstream Rate Limiting" "Delayed Retry" "Fixed Count of Retries" "Non-Retryable Errors" "Approval" "Continue-As-New" "Worker-Specific Task Queues" "Child Workflows" "No Such Pattern (negative check)"; do n="$(printf "%s\n" "$page" | grep -cxF -- "$p")"; i="$(printf "%s\n" "$page" | grep -ciF -- "$p")"; echo "$p: exact=$n contains=$i"; done
-# 2026-12-23T00:46:07Z
-200 https://docs.temporal.io/design-patterns
-Delayed Start: exact=1 contains=1
-Early Return: exact=1 contains=3
-Polling External Services: exact=1 contains=1
-Updatable Timer: exact=1 contains=1
-Entity Workflow: exact=1 contains=1
-Signal with Start: exact=1 contains=1
-Event Accumulator: exact=1 contains=1
-Parallel Execution: exact=1 contains=1
-Fan-Out with Child Workflows: exact=1 contains=1
-Downstream Rate Limiting: exact=1 contains=1
-Delayed Retry: exact=1 contains=1
-Fixed Count of Retries: exact=1 contains=1
-Non-Retryable Errors: exact=1 contains=1
-Approval: exact=1 contains=2
-Continue-As-New: exact=1 contains=2
-Worker-Specific Task Queues: exact=1 contains=1
-Child Workflows: exact=1 contains=5
-No Such Pattern (negative check): exact=0 contains=0
+$ python3 -I lab5/evidence/08-l5.3-check.py lab5/README.md
+# 2026-12-23T02:57:48Z
+== the DRAFT mark
+ok      DRAFT: to be edited by Andriy
+== tasks given on 23 December, in the first column (6 rows)
+ok      1 failed builds: [failed builds]
+ok      1 alerts: [alerts]
+ok      1 costs: [costs]
+ok      1 certificates about to expire: [certificates about to expire]
+ok      2 review: [review]
+ok      2 someone's reply: [someone's reply]
+ok      2 then act on it: [then act on it]
+ok      3 daily check for new vulnerabilities: [Daily check for new vulnerabilities that can affect my services]
+ok      4 prepare hot vulnerability fixes: [Prepare hot vulnerability fixes]
+ok      4 never apply without approval: [never apply one without my approval]
+== pattern names on https://docs.temporal.io/design-patterns/
+ok      row [Check again and again for failed builds and a...] -> ['Polling External Services', 'Event Accumulator']
+ok         no other name in the cell (left over: [])
+ok      row [Check costs again and again...] -> ['Polling External Services', 'Continue-As-New']
+ok         no other name in the cell (left over: [])
+ok      row [Watch for certificates about to expire...] -> ['Entity Workflow', 'Updatable Timer']
+ok         no other name in the cell (left over: [])
+ok      row [Wait for a review or someone's reply, and the...] -> ['Updatable Timer', 'Approval']
+ok         no other name in the cell (left over: [])
+ok      row [Daily check for new vulnerabilities that can ...] -> ['Child Workflows', 'Downstream Rate Limiting']
+ok         no other name in the cell (left over: [])
+ok      row [Prepare hot vulnerability fixes, but never ap...] -> ['Approval']
+ok         no other name in the cell (left over: [])
+ok      [Polling External Services] is in the list and in the table
+ok      [Event Accumulator] is in the list and in the table
+ok      [Continue-As-New] is in the list and in the table
+ok      [Entity Workflow] is in the list and in the table
+ok      [Updatable Timer] is in the list and in the table
+ok      [Approval] is in the list and in the table
+ok      [Child Workflows] is in the list and in the table
+ok      [Downstream Rate Limiting] is in the list and in the table
+== phrases the 'why' rests on, on each pattern's own page
+ok      https://docs.temporal.io/design-patterns/polling: [do not support callbacks]
+ok      https://docs.temporal.io/design-patterns/polling: [periodically checking external systems]
+ok      https://docs.temporal.io/design-patterns/event-accumulator: [deduplicates]
+ok      https://docs.temporal.io/design-patterns/event-accumulator: [sliding inactivity]
+ok      https://docs.temporal.io/design-patterns/continue-as-new: [unbounded history growth]
+ok      https://docs.temporal.io/design-patterns/continue-as-new: [fresh]
+ok      https://docs.temporal.io/design-patterns/entity-workflow: [one Workflow per entity]
+ok      https://docs.temporal.io/design-patterns/entity-workflow: [Signals]
+ok      https://docs.temporal.io/design-patterns/updatable-timer: [Extend, shorten, or cancel timers]
+ok      https://docs.temporal.io/design-patterns/updatable-timer: [sends a Signal to extend the deadline]
+ok      https://docs.temporal.io/design-patterns/approval: [blocks until an external decision is made]
+ok      https://docs.temporal.io/design-patterns/approval: [typically results in rejection or escalation]
+ok      https://docs.temporal.io/design-patterns/approval: [Approval with escalation]
+ok      https://docs.temporal.io/design-patterns/child-workflows: [own Workflow ID, event history]
+ok      https://docs.temporal.io/design-patterns/child-workflows: [isolate failure domains]
+ok      https://docs.temporal.io/design-patterns/downstream-rate-limiting: [dedicated Task Queue]
+ok      https://docs.temporal.io/design-patterns/downstream-rate-limiting: [caps how many Activities start per second]
+== words that would claim more than is built
+       [assumption]: 0 times
+       [I built]: 0 times
+       [implemented]: 0 times
+ok      [Nothing here implements the vulnerability check or the approval]
+RESULT: 0 missing
 # exit: 0
 

@@ -1,0 +1,31 @@
+$ bash lab5/src/status5m/prove-timer.sh
+# 2026-12-23T02:30:02Z
+== 1. with the timer: go test -count=1 ./...
+ok  	status5m	0.130s
+?   	status5m/cmd/status5m	[no test files]
+exit: 0
+
+== 2. the change made in the copy:
+70c70
+< 		if err := workflow.Sleep(ctx, res.TimerFor); err != nil {
+---
+> 		if err := error(nil); err != nil {
+
+== 3. without the timer: go test -count=1 ./...
+--- FAIL: TestStatusComesFiveMinutesAfterTheRequest (0.11s)
+        	Error:      	"0s" is not greater than or equal to "5m0s"
+        	Messages:   	collected before five minutes of workflow time had passed
+--- FAIL: TestWaitComesFromTheRequest (0.00s)
+        	Error:      	"0s" is not greater than or equal to "1m30s"
+--- FAIL: TestFailedCollectIsRetried (0.00s)
+        	Error:      	"6s" is not greater than or equal to "5m0s"
+--- FAIL: TestStateQuery (0.00s)
+        	Error:      	Not equal: 
+FAIL
+FAIL	status5m	0.131s
+FAIL
+exit: 1
+
+RESULT: the tests pass with the timer and fail without it
+# exit: 0
+

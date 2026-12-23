@@ -1,0 +1,12 @@
+$ kubectl explain harness | head -n 8
+# 2026-12-23T02:30:54Z
+GROUP:      api.kagent.dev
+KIND:       Harness
+VERSION:    v1alpha3
+
+DESCRIPTION:
+    Harness defines a reusable agent runtime and infrastructure policy.
+    
+FIELDS:
+# exit: 0
+

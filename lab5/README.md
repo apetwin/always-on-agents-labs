@@ -273,29 +273,141 @@ from the branch's own files (`.work/abox-temporal` at `a5ec87a4`).
 - `make demo-down`, `make rsi`, `make rsi-approve`, `make ui`, the web pages and the Matrix rooms.
 - A second run of the demo.
 
-L5.2 (MAX): not done yet.
+## L5.2 MAX: "status in 5 minutes"
+
+### What the task asked
+
+> 2. MAX: Реалізувати будь-який Temporal workflow або "status in 5 minute"
+
+In English: implement any Temporal workflow, or "status in 5 minutes".
+
+### What was done
+
+I wrote a small Go program, [src/status5m](src/status5m) (Temporal Go SDK 1.52.0, the cluster's
+server is 1.32.3). It runs as a process on the host and reaches the cluster's Temporal through a
+port-forward. No image was built, no model is called, and the alwayson leader stays paused.
+
+The request is the command `status5m start`. `StatusWorkflow` takes the server's start time as the
+request time and sleeps on a durable timer until five minutes after it. Then the activity
+`CollectStatus` reads the nodes and the pods, and `DeliverStatus` delivers: it writes the file
+`<out>/<workflow id>.txt`, and the status is also the workflow result. The delivery is a file and a
+result, not a chat message.
+
+**Times.** The request time is the server's `WorkflowExecutionStarted` event, and the delivery time
+is the completed `DeliverStatus` activity. Both come from Temporal's history, read through
+[src/checked.sh](src/checked.sh). [src/status5m/live.sh](src/status5m/live.sh) runs three live
+cases: a plain run, a run in which the worker is stopped and started again during the wait, and a
+run in which no worker is up when the timer fires. In the third case the timer still fires on the
+server, and the status comes only when a worker is back. The `WorkflowTaskTimedOut` event in that
+run is the server giving up on the stopped worker's own queue (sticky execution) before it offers
+the task on the shared one.
+
+In the tester's runs the status was delivered 5m0.13s
+([plain](evidence/22-live-plain.txt)), 5m0.14s ([worker restarted](evidence/23-live-restart.txt)) and
+6m30.45s ([no worker until 90 s after the due time](evidence/24-live-down-at-due.txt)) after the
+request.
+
+**Design patterns**, with the names of <https://docs.temporal.io/design-patterns/> where one exists:
+
+- A durable timer in the workflow (`workflow.Sleep`). The catalogue's "Delayed Start" solves the
+  same need with a start delay; I chose the timer so that the workflow answers the `state` query
+  during the wait.
+- Every side effect is in an activity, with "Activity Dependency Injection": the `Activities` struct
+  holds the Kubernetes client, the output folder and the clock.
+- "Fixed Count of Retries": 5 attempts.
+- "Non-Retryable Errors": Forbidden and Unauthorized become `AccessDenied`.
+- A query handler for the state, and an idempotent delivery (one file per workflow id, written with
+  a rename). The catalogue has no entry for these two.
+
+[27-pattern-names.txt](evidence/27-pattern-names.txt) checks that the four quoted names are in
+Temporal's list and that the list has no entry for a query handler or an idempotent delivery.
+
+Determinism of the workflow code is checked by `workflowcheck` and by replaying the recorded history
+(`status5m replay`).
+
+**Credentials.** The host worker uses the pinned kind kubeconfig and impersonates a new
+ServiceAccount `lab5/status5m` that may only get and list nodes and pods
+([src/status5m/rbac.yaml](src/status5m/rbac.yaml)). The API server applies that account's rights to
+every call of the worker, which guards against mistakes in the code; the process still holds admin
+credentials, so this is not a security boundary.
+
+### How to reproduce
+
+Run from the repository root, with the cluster of L5.1 up and Go installed.
+
+```bash
+(cd lab5/src/status5m && go vet ./... && go test -count=1 -v ./...)
+bash lab5/src/status5m/prove-timer.sh
+(cd lab5/src/status5m && go run go.temporal.io/sdk/contrib/tools/workflowcheck@v0.7.0 ./...)
+mkdir -p .work/bin && (cd lab5/src/status5m && go build -o ../../../.work/bin/status5m ./cmd/status5m)
+
+source scripts/env.sh
+kubectl apply -f lab5/src/status5m/rbac.yaml
+bash lab5/src/status5m/pf.sh 17233 &            # stop it afterwards with kill and its pid
+bash lab5/src/status5m/live.sh plain            # about 6 minutes
+bash lab5/src/status5m/live.sh restart          # about 6 minutes
+bash lab5/src/status5m/live.sh down-at-due      # about 8 minutes
+```
+
+Run the three cases one after another: they share one task queue.
+
+### Criteria
+
+| # | Criterion | Evidence |
+|---|---|---|
+| 1 | A request starts a workflow that waits five minutes on a durable timer, then an activity collects the cluster status and delivers it | [22-live-plain.txt](evidence/22-live-plain.txt); a pod that cannot start shows up in the status: [26-extra-checks.txt](evidence/26-extra-checks.txt) |
+| 2 | Workflow code is deterministic; every side effect is an activity | [20c-workflowcheck.txt](evidence/20c-workflowcheck.txt), [22-live-plain.txt](evidence/22-live-plain.txt) (replay), [src/status5m/workflow.go](src/status5m/workflow.go) |
+| 3 | A time-skipping test passes and would fail without the timer | [20-unit-tests.txt](evidence/20-unit-tests.txt), [20b-timer-proof.txt](evidence/20b-timer-proof.txt) |
+| 4 | Live run: request and delivery are about five minutes apart | [22-live-plain.txt](evidence/22-live-plain.txt), [25-history-crosscheck.txt](evidence/25-history-crosscheck.txt) |
+| 5 | The worker is restarted during the wait, and the status still arrives on time | [23-live-restart.txt](evidence/23-live-restart.txt); [24-live-down-at-due.txt](evidence/24-live-down-at-due.txt) shows the limit: with no worker at the due time the status is late |
+| 6 | The report names the Temporal design patterns used | "Design patterns" above |
+| 7 | Code is in `lab5/src/` | [src/status5m](src/status5m) |
+| extra | The worker's account can only read nodes and pods | [21-rbac.txt](evidence/21-rbac.txt), [26-extra-checks.txt](evidence/26-extra-checks.txt) |
+
+### What did not work and limits
+
+- With no worker up at the due time the status is late by the outage. A worker has to run for the
+  delivery to happen.
+- The histories are in the database of a Temporal dev server (`temporal server start-dev`) on a
+  volume in the lab cluster. They are lost with the cluster.
+- The port-forward is kept up by a loop in [src/status5m/pf.sh](src/status5m/pf.sh). It recovered
+  by itself in one test: the tester stopped its kubectl during a 25-second wait, and the status
+  arrived on time ([26-extra-checks.txt](evidence/26-extra-checks.txt)).
+- `start` with the id of a run that is still going joins that run, but prints a new `sent_at` and
+  `due_about`; the ids of the three live cases are made from the time, so this did not happen.
+
+### What was not attempted
+
+- A request or a delivery through chat, and a worker running as a pod in the cluster.
+- A restart of the Temporal server during the wait.
+- A failed delivery that is retried and then succeeds. A refused read and a refused delivery (bad
+  workflow id) were shown live by the tester ([26-extra-checks.txt](evidence/26-extra-checks.txt)).
+- A hard kill of the worker: `live.sh` stops it with a normal `kill`, so it can end cleanly.
 
 ## L5.3 Which Temporal workflows fit my tasks
 
-> DRAFT: to be edited by Andriy. The adviser agent drafted this table from the Temporal
-> design-pattern list (https://docs.temporal.io/design-patterns/, read on 23 December 2026). It does
-> not know Andriy's real tasks: every row is an assumption taken from what this repository shows
-> (an always-on cluster agent, image-version checks, reports, and the lab factory itself). Replace
-> or delete rows that do not match.
+> DRAFT: to be edited by Andriy. The tasks are Andriy's own, named on 23 December 2026. The lab
+> factory chose the patterns from the Temporal design-pattern list
+> (<https://docs.temporal.io/design-patterns/>; the page of each pattern named here was read on
+> 23 December 2026). Andriy has not confirmed the choice yet.
 
-| My task (assumption) | Pattern (name as on the Temporal page) | Why |
+| My task | Pattern (name as on the Temporal page) | Why |
 |---|---|---|
-| "Cluster status in 5 minutes": I ask once and get a confirmation at once and the report later | Delayed Start, with Early Return for the confirmation | The wait is a durable timer on the server, so it survives a restart of the agent; the caller is not kept waiting for the report. |
-| Watch a broken workload until it recovers: check every 5 minutes for up to 30, and let me say "check now" or "stop" | Polling External Services, with Updatable Timer | A periodic check of something outside Temporal, where a signal changes or ends the wait. The demo's `WatchWorkflow` works this way. |
-| One investigation per broken workload; a second alert about the same workload joins it and does not start a new one | Entity Workflow, with Signal with Start | The workload is the long-lived object and its name is the workflow id; a new alert becomes a signal to the running workflow. The demo names its investigations after the object for the same reason. |
-| A burst of Warning events about one pod should cost one model call, not twenty | Event Accumulator | Signals are collected and de-duplicated, and the batch is processed after a quiet period. |
-| Check which image version runs in every Deployment against the latest upstream release (the lab 2 question, for the whole cluster) | Parallel Execution for a few, Fan-Out with Child Workflows for many, with Downstream Rate Limiting | Each check is independent, so they can run side by side; the GitHub API and the model have request limits, and a dedicated task queue caps the rate on the server. |
-| Model and API calls that hit a quota (HTTP 429) or a bad key | Delayed Retry, Fixed Count of Retries, Non-Retryable Errors | Wait as long as the error says, stop after a fixed number of attempts because each one costs tokens, and fail at once on an error that cannot succeed, such as a rejected key. |
-| The agent proposes a change (a new rule, a fix) and I approve or reject it; the agent itself stays read-only | Approval | The workflow blocks until a person's decision arrives as a signal and keeps who decided and when. The demo's `make rsi-approve` is this. |
-| Loops that never end: a reflection pass every 10 minutes, a daily report | Continue-As-New | A loop that runs for weeks would grow its history without limit; starting a fresh run keeps it small. |
-| Each sub-agent (spot) in its own sandbox, and its work must reach that sandbox only | Worker-Specific Task Queues | The demo gives every spot a task queue named after it, so the activities of a job run on the worker that holds that job's state. |
-| This lab factory: plan, implement, test and review each item, at most three rounds, then a question for me | Child Workflows, Fixed Count of Retries, Approval | One child workflow per lab item with its own history; a round limit instead of endless retries; a human decision as a signal when the rounds are used up. |
+| Check again and again for failed builds and alerts | Polling External Services, with Event Accumulator | The state lives outside Temporal, so a source that cannot call back is checked at an interval. A burst of alerts about one cause is collected, de-duplicated and handled once. |
+| Check costs again and again | Polling External Services, with Continue-As-New | One workflow left running for months would grow its history without limit, so it continues in a fresh run after each period. It reports only above a set limit. |
+| Watch for certificates about to expire | Entity Workflow, with Updatable Timer | One long-lived workflow per certificate sleeps until some days before the expiry date. A renewal arrives as a signal and moves the timer. |
+| Wait for a review or someone's reply, and then act on it | Approval (its variant with escalation), with Updatable Timer | The workflow waits for a signal with a deadline. The reply continues the work; a missed deadline sends a reminder or passes the request on, and starts a new wait; the deadline can be moved by another signal. |
+| Daily check for new vulnerabilities that can affect my services | Child Workflows, with Downstream Rate Limiting | One child per service has its own history and failure, so the parent can go on with the rest when one fails. The vulnerability sources have request limits, and a dedicated task queue caps the rate. |
+| Prepare hot vulnerability fixes, but never apply one without my approval | Approval | The workflow blocks until my decision arrives as a signal, with no apply step before it, and no decision in time counts as no. The agent's own credentials should also be unable to apply a fix, so that the rule does not rest on the workflow code alone. |
 
-What I would start with (assumption): the second and third rows together, because they are what an
-always-on agent does most: one durable investigation per problem that keeps watching until the
-problem is gone.
+The daily start, and the regular start of the build and cost checks, could be a Temporal Schedule
+(<https://docs.temporal.io/schedule>), which is a product feature and not an entry of the pattern
+list. A Schedule starts a fresh run each time, so Continue-As-New is needed only where one workflow
+is left running instead.
+
+**Where to start (the factory's proposal):** the last two rows as one chain, from the daily check to
+a prepared fix to my approval. Together they cover the regular work and the one step that must stay
+with a person. Of this, the repository shows only the durable timer and the worker restart, in L5.2:
+its live run with a restart during the wait still delivered five minutes after the request
+([23-live-restart.txt](evidence/23-live-restart.txt)). Nothing here implements the vulnerability
+check or the approval.
