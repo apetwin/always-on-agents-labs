@@ -1,4 +1,4 @@
-Draft written by the lab factory from public sources; read and corrected by Andriy: no
+Draft written by the lab factory from public sources; read and corrected by Andriy: yes (read on 23 December 2026, no corrections requested)
 
 # Lab 1: runtime, harness, workflow
 

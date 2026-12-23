@@ -256,7 +256,7 @@ from the branch's own files (`.work/abox-temporal` at `a5ec87a4`).
 | 4 | The root-cause result the agents produced is saved as text | [04-rca-result.txt](evidence/04-rca-result.txt), [04b-rca-on-request.txt](evidence/04b-rca-on-request.txt) |
 | 5 | `make demo-fix` is run and the system notices the recovery | [05-demo-fix-recovery.txt](evidence/05-demo-fix-recovery.txt), [05b-timeline-crosscheck.txt](evidence/05b-timeline-crosscheck.txt) |
 | 6 | The report compares what happened with the demo's description, including every step that did not reproduce | [Comparison](#comparison-with-the-demos-description); negative checks in [06-negative.txt](evidence/06-negative.txt); [07-model-usage.txt](evidence/07-model-usage.txt), [09-secret-scan.txt](evidence/09-secret-scan.txt), [10-rca-start-paths.txt](evidence/10-rca-start-paths.txt), [12-claim-checks.txt](evidence/12-claim-checks.txt) |
-| L5.3 | A table of my tasks, the pattern and why (draft, waits for Andriy's edit) | [L5.3](#l53-which-temporal-workflows-fit-my-tasks), [08-l5.3-draft-check.txt](evidence/08-l5.3-draft-check.txt) |
+| L5.3 | A table of my tasks, the pattern and why (proposed by the factory, confirmed by Andriy) | [L5.3](#l53-which-temporal-workflows-fit-my-tasks), [08-l5.3-draft-check.txt](evidence/08-l5.3-draft-check.txt) (check of the draft), [08b-l5.3-confirmed-check.txt](evidence/08b-l5.3-confirmed-check.txt) (check of the confirmed text) |
 
 ### What did not work and limits
 
@@ -391,10 +391,10 @@ Run the three cases one after another: they share one task queue.
 
 ## L5.3 Which Temporal workflows fit my tasks
 
-> DRAFT: to be edited by Andriy. The tasks are Andriy's own, named on 23 December 2026. The lab
-> factory chose the patterns from the Temporal design-pattern list
-> (<https://docs.temporal.io/design-patterns/>; the page of each pattern named here was read on
-> 23 December 2026). Andriy has not confirmed the choice yet. In this section "my" means Andriy.
+> The tasks are Andriy's own, named on 23 December 2026. The lab factory proposed the patterns from
+> the Temporal design-pattern list (<https://docs.temporal.io/design-patterns/>; the page of each
+> pattern named here was read on 23 December 2026), and Andriy confirmed the table without changes
+> on the same day. In this section "my" means Andriy.
 
 | My task | Pattern (name as on the Temporal page) | Why |
 |---|---|---|
