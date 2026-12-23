@@ -10,3 +10,4 @@ kubeconfig
 *.tfstate.*
 bin/
 .DS_Store
+__pycache__/

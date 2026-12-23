@@ -1,0 +1,232 @@
+$ bash lab5/src/temporal.sh list
+# 2026-12-23T00:42:58Z
+   Status                    WorkflowId                         Type           StartTime   
+  Running    alwayson-rsi-loop                           RSIWorkflow         31 minutes ago
+  Running    alwayson-reasoning-loop                     LoopWorkflow        31 minutes ago
+  Running    alwayson-reflection-loop                    LoopWorkflow        31 minutes ago
+  Completed  rca-auto-default-deployment-demo-web        RCAWorkflow         12 minutes ago
+  Completed  watch-rca-auto-default-deployment-demo-web  WatchWorkflow       11 minutes ago
+  Completed  ao-watch-86e8063eb5-1                       SpotWorkflow        6 minutes ago 
+  Completed  reflection-1223-003538                      ReflectionWorkflow  7 minutes ago 
+  Completed  ao-reflection-bf9aff2960-1                  SpotWorkflow        7 minutes ago 
+  Completed  ao-rca-ec476bc65a-1                         SpotWorkflow        12 minutes ago
+  Completed  reflection-1223-002358                      ReflectionWorkflow  19 minutes ago
+  Completed  ao-reflection-76567326f0-1                  SpotWorkflow        18 minutes ago
+  Completed  rca-req-776b1df20bbaa488                    RCAWorkflow         27 minutes ago
+  Completed  ao-rca-de14e3211c-1                         SpotWorkflow        26 minutes ago
+# exit: 0
+
+$ bash lab5/src/checked.sh bash lab5/src/temporal.sh describe rca-auto-default-deployment-demo-web
+# 2026-12-23T00:42:58Z
+Execution Info:
+  WorkflowId            rca-auto-default-deployment-demo-web
+  RunId                 01a2a04e-488b-7056-bf9d-7eec476bc65a
+  Type                  RCAWorkflow
+  Namespace             default
+  TaskQueue             alwayson-leader
+  AssignedBuildId        
+  StartTime             12 minutes ago
+  CloseTime             6 minutes ago
+  ExecutionTime         12 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:ef114e6eacd3fb424e0d4f42d3c30740\"]" TemporalChangeVersion:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"spots-talk-in-rooms-1\",\"rooms-hold-only-what-matters-1\",\"spots-work-under-learned-rules-1\"]"]
+  StateTransitionCount  87
+  HistoryLength         156
+  HistorySize           23497
+  RootWorkflowId        rca-auto-default-deployment-demo-web
+  RootRunId             01a2a04e-488b-7056-bf9d-7eec476bc65a
+Extended Execution Info:
+  CancelRequested          false
+  ExecutionExpirationTime  1 hour from now
+  RunExpirationTime        1 hour from now
+  OriginalStartTime        12 minutes ago
+
+Results:
+  RunTime         6m43.54s
+  Status          COMPLETED
+  Result          {"Agent":"ao-rca-ec476bc65a","Kind":"rca","Started":"watch-rca-auto-default-deployment-demo-web","Steps":[{"Do":"model call 1"},{"Do":"tool events_list"},{"Do":"tool pods_list_in_namespace"},{"Do":"tool resources_get"},{"Do":"model call 2"},{"Do":"The deployment demo-web fails to become ready because its pod is in ImagePullBackOff due to a non-existent container image tag nginx:no-such-tag."},{"Do":"model call 3"},{"Do":"tool pods_get"},{"Do":"model call 4"},{"Do":"Confirmed that pod demo-web-6768749f44-jd2p5 cannot start because image nginx:no-such-tag does not exist in Docker Hub."},{"Do":"model call 5"}],"Text":"Deployment demo-web fails to become ready because its pod is stuck in ImagePullBackOff due to the non-existent image nginx:no-such-tag. Update the deployment specification with a valid container image tag, such as nginx:latest or an intended release version."}
+  ResultEncoding  json/plain
+(checked: no secret-looking text)
+# exit: 0
+
+$ bash lab5/src/checked.sh bash lab5/src/temporal.sh describe watch-rca-auto-default-deployment-demo-web
+# 2026-12-23T00:42:58Z
+Execution Info:
+  WorkflowId            watch-rca-auto-default-deployment-demo-web
+  RunId                 01a2a04f-0d98-71e1-85c1-7886e8063eb5
+  Type                  WatchWorkflow
+  Namespace             default
+  TaskQueue             alwayson-leader
+  AssignedBuildId        
+  StartTime             11 minutes ago
+  CloseTime             6 minutes ago
+  ExecutionTime         11 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:ef114e6eacd3fb424e0d4f42d3c30740\"]" TemporalChangeVersion:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"rooms-hold-only-what-matters-1\",\"spots-work-under-learned-rules-1\",\"spots-talk-in-rooms-1\",\"watch-checks-the-cluster-1\"]"]
+  StateTransitionCount  80
+  HistoryLength         143
+  HistorySize           20923
+  ParentWorkflowId      rca-auto-default-deployment-demo-web
+  ParentRunId           01a2a04e-488b-7056-bf9d-7eec476bc65a
+  RootWorkflowId        rca-auto-default-deployment-demo-web
+  RootRunId             01a2a04e-488b-7056-bf9d-7eec476bc65a
+Extended Execution Info:
+  CancelRequested    false
+  OriginalStartTime  11 minutes ago
+
+Results:
+  RunTime         5m53.05s
+  Status          COMPLETED
+  Result          {"Kind":"watch","Text":"Deployment demo-web in namespace default does not become ready: resolved. Deployment demo-web has been updated to nginx:1.27 and is now fully available with its pod running and ready. (The cluster agrees: Deployment/demo-web: 1 of 1 ready, 1 up to date)"}
+  ResultEncoding  json/plain
+(checked: no secret-looking text)
+# exit: 0
+
+$ bash lab5/src/checked.sh bash lab5/src/temporal.sh describe ao-rca-ec476bc65a-1
+# 2026-12-23T00:42:59Z
+Execution Info:
+  WorkflowId            ao-rca-ec476bc65a-1
+  RunId                 01a2a04e-4e52-7155-93aa-3a2df4de6e76
+  Type                  SpotWorkflow
+  Namespace             default
+  TaskQueue             ao-rca-ec476bc65a
+  AssignedBuildId        
+  StartTime             12 minutes ago
+  CloseTime             11 minutes ago
+  ExecutionTime         12 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:ef114e6eacd3fb424e0d4f42d3c30740\"]"]
+  StateTransitionCount  157
+  HistoryLength         246
+  HistorySize           1316892
+  ParentWorkflowId      rca-auto-default-deployment-demo-web
+  ParentRunId           01a2a04e-488b-7056-bf9d-7eec476bc65a
+  RootWorkflowId        rca-auto-default-deployment-demo-web
+  RootRunId             01a2a04e-488b-7056-bf9d-7eec476bc65a
+Extended Execution Info:
+  CancelRequested    false
+  OriginalStartTime  12 minutes ago
+
+Results:
+  RunTime         48.08s
+  Status          COMPLETED
+  Result          {"Resolved":false,"Summary":"","Text":""}
+  ResultEncoding  json/plain
+(checked: no secret-looking text)
+# exit: 0
+
+$ bash lab5/src/checked.sh bash lab5/src/temporal.sh describe ao-watch-86e8063eb5-1
+# 2026-12-23T00:42:59Z
+Execution Info:
+  WorkflowId            ao-watch-86e8063eb5-1
+  RunId                 01a2a053-a6fd-7d12-a8c1-ed3cc4230ea5
+  Type                  SpotWorkflow
+  Namespace             default
+  TaskQueue             ao-watch-86e8063eb5
+  AssignedBuildId        
+  StartTime             6 minutes ago
+  CloseTime             6 minutes ago
+  ExecutionTime         6 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:ef114e6eacd3fb424e0d4f42d3c30740\"]"]
+  StateTransitionCount  149
+  HistoryLength         229
+  HistorySize           1289278
+  ParentWorkflowId      watch-rca-auto-default-deployment-demo-web
+  ParentRunId           01a2a04f-0d98-71e1-85c1-7886e8063eb5
+  RootWorkflowId        rca-auto-default-deployment-demo-web
+  RootRunId             01a2a04e-488b-7056-bf9d-7eec476bc65a
+Extended Execution Info:
+  CancelRequested    false
+  OriginalStartTime  6 minutes ago
+
+Results:
+  RunTime         50.67s
+  Status          COMPLETED
+  Result          {"Resolved":true,"Summary":"","Text":""}
+  ResultEncoding  json/plain
+(checked: no secret-looking text)
+# exit: 0
+
+$ bash lab5/src/checked.sh bash lab5/src/temporal.sh describe rca-req-776b1df20bbaa488
+# 2026-12-23T00:42:59Z
+Execution Info:
+  WorkflowId            rca-req-776b1df20bbaa488
+  RunId                 01a2a040-f449-753d-8b7f-ccde14e3211c
+  Type                  RCAWorkflow
+  Namespace             default
+  TaskQueue             alwayson-leader
+  AssignedBuildId        
+  StartTime             27 minutes ago
+  CloseTime             25 minutes ago
+  ExecutionTime         27 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:ef114e6eacd3fb424e0d4f42d3c30740\"]" TemporalChangeVersion:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"spots-talk-in-rooms-1\",\"rooms-hold-only-what-matters-1\",\"spots-work-under-learned-rules-1\"]"]
+  StateTransitionCount  129
+  HistoryLength         219
+  HistorySize           29788
+  RootWorkflowId        rca-req-776b1df20bbaa488
+  RootRunId             01a2a040-f449-753d-8b7f-ccde14e3211c
+Extended Execution Info:
+  CancelRequested          false
+  ExecutionExpirationTime  1 hour from now
+  RunExpirationTime        1 hour from now
+  OriginalStartTime        27 minutes ago
+
+Results:
+  RunTime         2m0.01s
+  Status          COMPLETED
+  Result          {"Agent":"ao-rca-de14e3211c","Kind":"rca","Steps":[{"Do":"model call 1"},{"Do":"tool pods_list_in_namespace"},{"Do":"model call 2"},{"Do":"Hypothesis: The pods in namespace temporal are healthy and running without errors."},{"Do":"model call 3"},{"Do":"tool pods_get"},{"Do":"model call 4"},{"Do":"tool pods_log"},{"Do":"model call 5"},{"Do":"tool pods_top"},{"Do":"model call 6"},{"Do":"tool events_list"},{"Do":"model call 7"},{"Do":"tool resources_list"},{"Do":"model call 8"},{"Do":"tool search_graph"},{"Do":"model call 9"},{"Do":"tool get_graph_node"},{"Do":"model call 10"},{"Do":"tool search_code"},{"Do":"model call 11"},{"Do":"tool recall"},{"Do":"model call 12"}],"Text":"The Temporal pod is running and passing readiness checks, but logs show recurring context deadline timeouts accessing its SQLite database. A person should inspect disk I/O performance and CPU throttling on the worker node, and consider increasing pod resource limits or migrating to an external database."}
+  ResultEncoding  json/plain
+(checked: no secret-looking text)
+# exit: 0
+
+$ bash lab5/src/checked.sh bash lab5/src/temporal.sh describe ao-rca-de14e3211c-1
+# 2026-12-23T00:43:00Z
+Execution Info:
+  WorkflowId            ao-rca-de14e3211c-1
+  RunId                 01a2a041-40c5-7eaf-8c0e-97f0d250950f
+  Type                  SpotWorkflow
+  Namespace             default
+  TaskQueue             ao-rca-de14e3211c
+  AssignedBuildId        
+  StartTime             26 minutes ago
+  CloseTime             25 minutes ago
+  ExecutionTime         26 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:ef114e6eacd3fb424e0d4f42d3c30740\"]"]
+  StateTransitionCount  355
+  HistoryLength         552
+  HistorySize           3203899
+  ParentWorkflowId      rca-req-776b1df20bbaa488
+  ParentRunId           01a2a040-f449-753d-8b7f-ccde14e3211c
+  RootWorkflowId        rca-req-776b1df20bbaa488
+  RootRunId             01a2a040-f449-753d-8b7f-ccde14e3211c
+Extended Execution Info:
+  CancelRequested    false
+  OriginalStartTime  26 minutes ago
+
+Results:
+  RunTime         1m39.45s
+  Status          COMPLETED
+  Result          {"Resolved":false,"Summary":"","Text":""}
+  ResultEncoding  json/plain
+(checked: no secret-looking text)
+# exit: 0
+
+$ kubectl -n temporal exec deploy/temporal -- temporal --version
+# 2026-12-23T00:43:00Z
+temporal version 1.10.2 (Server 1.32.3, UI 2.56.4)
+# exit: 0
+
+$ bash lab5/src/temporal.sh list-json | jq -r '.[] | [.execution.workflowId, .type.name, .status, .startTime, .closeTime] | @tsv'
+# 2026-12-23T00:43:00Z
+alwayson-rsi-loop	RSIWorkflow	WORKFLOW_EXECUTION_STATUS_RUNNING	2026-12-23T00:11:17.874233Z	
+alwayson-reasoning-loop	LoopWorkflow	WORKFLOW_EXECUTION_STATUS_RUNNING	2026-12-23T00:11:17.511655Z	
+alwayson-reflection-loop	LoopWorkflow	WORKFLOW_EXECUTION_STATUS_RUNNING	2026-12-23T00:11:16.397606Z	
+rca-auto-default-deployment-demo-web	RCAWorkflow	WORKFLOW_EXECUTION_STATUS_COMPLETED	2026-12-23T00:30:14.667023Z	2026-12-23T00:36:58.216409Z
+watch-rca-auto-default-deployment-demo-web	WatchWorkflow	WORKFLOW_EXECUTION_STATUS_COMPLETED	2026-12-23T00:31:05.112124Z	2026-12-23T00:36:58.162482Z
+ao-watch-86e8063eb5-1	SpotWorkflow	WORKFLOW_EXECUTION_STATUS_COMPLETED	2026-12-23T00:36:06.525858Z	2026-12-23T00:36:57.202743Z
+reflection-1223-003538	ReflectionWorkflow	WORKFLOW_EXECUTION_STATUS_COMPLETED	2026-12-23T00:35:38.931493Z	2026-12-23T00:36:36.846674Z
+ao-reflection-bf9aff2960-1	SpotWorkflow	WORKFLOW_EXECUTION_STATUS_COMPLETED	2026-12-23T00:35:40.801760Z	2026-12-23T00:36:36.405125Z
+ao-rca-ec476bc65a-1	SpotWorkflow	WORKFLOW_EXECUTION_STATUS_COMPLETED	2026-12-23T00:30:16.146088Z	2026-12-23T00:31:04.234664Z
+reflection-1223-002358	ReflectionWorkflow	WORKFLOW_EXECUTION_STATUS_COMPLETED	2026-12-23T00:23:58.080193Z	2026-12-23T00:25:38.801685Z
+ao-reflection-76567326f0-1	SpotWorkflow	WORKFLOW_EXECUTION_STATUS_COMPLETED	2026-12-23T00:23:59.232698Z	2026-12-23T00:25:38.270889Z
+rca-req-776b1df20bbaa488	RCAWorkflow	WORKFLOW_EXECUTION_STATUS_COMPLETED	2026-12-23T00:15:41.129344Z	2026-12-23T00:17:41.141489Z
+ao-rca-de14e3211c-1	SpotWorkflow	WORKFLOW_EXECUTION_STATUS_COMPLETED	2026-12-23T00:16:00.709964Z	2026-12-23T00:17:40.159966Z
+# exit: 0
+

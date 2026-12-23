@@ -1,0 +1,41 @@
+$ echo "Implementor's capture, copied by the tester from .work/logs/l5.1-usage.log (the counters keep growing, so 00:39 cannot be read again):"; cat .work/logs/l5.1-usage.log
+# 2026-12-23T00:46:04Z
+Implementor's capture, copied by the tester from .work/logs/l5.1-usage.log (the counters keep growing, so 00:39 cannot be read again):
+$ kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 20 http://127.0.0.1:8090/api/usage | head -c 3000
+# 2026-12-23T00:39:20Z
+{"started_at":"2026-12-23T00:13:56.743333424Z","now":"2026-12-23T00:39:20.311372344Z","note":"Daily and hourly usage is stored in x-ray memory (type=usage) and survives restarts. Minute windows reset on restart. Costs are estimates, not billed amounts.","workspace":"abox","daily_cost_estimate_usd":0.1368,"models":[{"model":"gemini-3.8-flash","cost_estimate_usd_today":0.1353,"windows":{"day":{"requests":26,"errors":0,"input_tokens":838430,"output_tokens":1971,"thinking_tokens":13962,"tokens":854363,"voice_seconds":0,"latency_ms_avg":5947,"reset_at":"2026-12-24T00:00:00Z","limits":{"rpd":500,"tpd":2000000,"vpd_ms":1800000},"used":{"rpd":26,"tpd":854363,"vpd_ms":0}},"hour":{"requests":26,"errors":0,"input_tokens":838430,"output_tokens":1971,"thinking_tokens":13962,"tokens":854363,"voice_seconds":0,"latency_ms_avg":5947,"reset_at":"2026-12-23T01:00:00Z","limits":{"rph":200,"tph":1000000},"used":{"rph":26,"tph":854363}},"minute":{"requests":0,"errors":0,"input_tokens":0,"output_tokens":0,"thinking_tokens":0,"tokens":0,"voice_seconds":0,"latency_ms_avg":0,"reset_at":"2026-12-23T00:40:00Z","limits":{"rpm":10,"tpm":200000},"used":{"rpm":0,"tpm":0}},"total":{"requests":26,"errors":0,"input_tokens":838430,"output_tokens":1971,"thinking_tokens":13962,"tokens":854363,"voice_seconds":0,"latency_ms_avg":5947}},"components":[{"component":"reflection","requests":26,"errors":0,"tokens":854363,"input_tokens":838430,"output_tokens":1971,"thinking_tokens":13962,"voice_seconds":0}]},{"model":"gemini-decision-1","cost_estimate_usd_today":0.0014,"windows":{"day":{"requests":4,"errors":0,"input_tokens":9605,"output_tokens":0,"thinking_tokens":0,"tokens":9605,"voice_seconds":0,"latency_ms_avg":231,"reset_at":"2026-12-24T00:00:00Z","limits":{"rpd":200,"tpd":2000000,"vpd_ms":1800000},"used":{"rpd":4,"tpd":9605,"vpd_ms":0}},"hour":{"requests":4,"errors":0,"input_tokens":9605,"output_tokens":0,"thinking_tokens":0,"tokens":9605,"voice_seconds":0,"latency_ms_avg":231,"reset_at":"2026-12-23T01:00:00Z","limits":{"rph":200,"tph":1000000},"used":{"rph":4,"tph":9605}},"minute":{"requests":0,"errors":0,"input_tokens":0,"output_tokens":0,"thinking_tokens":0,"tokens":0,"voice_seconds":0,"latency_ms_avg":0,"reset_at":"2026-12-23T00:40:00Z","limits":{"rpm":10,"tpm":200000},"used":{"rpm":0,"tpm":0}},"total":{"requests":4,"errors":0,"input_tokens":9605,"output_tokens":0,"thinking_tokens":0,"tokens":9605,"voice_seconds":0,"latency_ms_avg":231}},"components":[{"component":"decision","requests":4,"errors":0,"tokens":9605,"input_tokens":9605,"output_tokens":0,"thinking_tokens":0,"voice_seconds":0}]}],"capped":[{"at":"2026-12-23T00:22:48.544991899Z","model":"gemini-3.8-flash","component":"reflection","limit":"tpm","window":"minute","reset_at":"2026-12-23T00:23:00Z"}]}
+# exit: 0
+
+# exit: 0
+
+$ jq -Rr 'fromjson? | .models[] | [.model, (.components[] | [.component, .requests, .tokens])] | tostring' .work/logs/l5.1-usage.log
+# 2026-12-23T00:46:04Z
+["gemini-3.8-flash",["reflection",26,854363]]
+["gemini-decision-1",["decision",4,9605]]
+# exit: 0
+
+$ for w in ao-rca-ec476bc65a-1 ao-watch-86e8063eb5-1 ao-rca-de14e3211c-1 ao-reflection-bf9aff2960-1 ao-reflection-76567326f0-1; do echo "$w $(bash lab5/src/temporal.sh events $w | grep -c googleadk.InvokeModel)"; done | tee /dev/stderr | awk '{s+=$2} END {print "model calls of the five spots:", s}'
+# 2026-12-23T00:46:04Z
+ao-rca-ec476bc65a-1 5
+ao-watch-86e8063eb5-1 5
+ao-rca-de14e3211c-1 12
+ao-reflection-bf9aff2960-1 5
+ao-reflection-76567326f0-1 7
+model calls of the five spots: 34
+# exit: 0
+
+$ kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 20 http://127.0.0.1:8090/api/usage | jq -c '{now, models: [.models[] | {model, requests: .windows.day.requests, tokens: .windows.day.tokens, errors: .windows.day.errors, limits: .windows.day.limits, components: [.components[] | [.component, .requests]]}], capped}'
+# 2026-12-23T00:46:06Z
+{"now":"2026-12-23T00:46:07.016154553Z","models":[{"model":"gemini-3.8-flash","requests":26,"tokens":854363,"errors":0,"limits":{"rpd":500,"tpd":2000000,"vpd_ms":1800000},"components":[["reflection",26]]},{"model":"gemini-decision-1","requests":4,"tokens":9605,"errors":0,"limits":{"rpd":200,"tpd":2000000,"vpd_ms":1800000},"components":[["decision",4]]}],"capped":[{"at":"2026-12-23T00:22:48.544991899Z","model":"gemini-3.8-flash","component":"reflection","limit":"tpm","window":"minute","reset_at":"2026-12-23T00:23:00Z"}]}
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | grep -cE 'RESOURCE_EXHAUSTED|"code":429|Error 429'
+# 2026-12-23T00:46:07Z
+0
+# exit: 1
+
+$ kubectl -n alwayson logs deploy/alwayson | wc -l
+# 2026-12-23T00:48:06Z
+102
+# exit: 0
+

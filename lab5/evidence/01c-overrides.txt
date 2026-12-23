@@ -1,0 +1,159 @@
+$ cat .work/logs/l5.1-patch.log
+# 2026-12-23T00:45:12Z
+resourceset seen 2026-12-23T00:07:01Z
+0 OCIRepository releases
+1 Kustomization releases-crds
+2 Kustomization releases
+resourceset.fluxcd.controlplane.io/releases patched
+patched 2026-12-23T00:07:01Z
+Waiting for deployment "ax-server" rollout to finish: 0 of 1 updated replicas are available...
+deployment "ax-server" successfully rolled out
+gateway.ax.io/alwayson-agent created
+gateway applied 2026-12-23T00:10:27Z
+Name:         alwayson-agent
+Atespace:     default
+Egress Rules:
+  - tlsPassthrough: kubernetes.default.svc.cluster.local
+  - https: agentgateway-external.agentgateway-system.svc.cluster.local
+  - https: generativelanguage.googleapis.com
+  - https: api.anthropic.com
+  - https: api.github.com, raw.githubusercontent.com
+# exit: 0
+
+$ kubectl -n alwayson get helmrelease alwayson -o json | jq -c ".spec.values"
+# 2026-12-23T00:45:12Z
+{"avatar":{"id":""},"durable":{"model":"gemini-3.8-flash"},"task":{"enabled":false}}
+# exit: 0
+
+$ kubectl -n alwayson get deploy alwayson -o json | jq ".spec.template.spec.containers[0] | {image, args, envFrom, env: [.env[] | {name, from: (.valueFrom.secretKeyRef.name // \"literal\")}]}"
+# 2026-12-23T00:45:12Z
+{
+  "image": "ghcr.io/triageagent-dev/alwayson@sha256:22f536ff1cda47714b0e214278a2f3b513123c21a6e5866e9ac33c2741f7985f",
+  "args": [
+    "--log-format=json",
+    "--workspace=abox",
+    "--mcp-listen=:8090",
+    "--mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson",
+    "--mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml",
+    "--mcp-server=gh=cmd:github-mcp-server stdio --read-only",
+    "--xray-map=abox-services",
+    "--xray-memory-map=mem.alwayson",
+    "--gemini",
+    "--gemini-auth=apikey",
+    "--reflection-prompt-seed=/prompts/reflection-system-prompt.md",
+    "--chat-prompt-seed=/prompts/chat-system-prompt.md",
+    "--reflection-issue-actions",
+    "--watch-applications",
+    "--temporal-address=temporal.temporal.svc.cluster.local:7233",
+    "--otlp-endpoint=http://ego.ego.svc.cluster.local:4318",
+    "--otlp-token-file=/ego/OTLP_TOKEN",
+    "--agent-model=gemini-3.8-flash",
+    "--anthropic-identity-key=/identity/key.pem",
+    "--anthropic-issuer=https://alwayson.abox.internal",
+    "--anthropic-federation-rule=$(ANTHROPIC_RULE)",
+    "--anthropic-organization=$(ANTHROPIC_ORG)",
+    "--anthropic-service-account=$(ANTHROPIC_ACCOUNT)",
+    "--anthropic-workspace=$(ANTHROPIC_WORKSPACE)",
+    "--anthropic-egress-secret=<redacted>",
+    "--spot-reflection-interval=10m",
+    "--reasoning-interval=30m",
+    "--watch-every=5m",
+    "--watch-for=30m",
+    "--rsi-mode=propose",
+    "--rsi-interval=15m",
+    "--ego-mcp-url=http://ego.ego.svc.cluster.local:8001/mcp",
+    "--agent-task-template=/etc/alwayson-agent/task.yaml",
+    "--agent-kube-token=/kube/token",
+    "--agent-kube-ca=/kube/ca.crt",
+    "--matrix-url=http://matrix.matrix.svc.cluster.local:6167",
+    "--matrix-server-name=abox.local",
+    "--matrix-token-file=/matrix/as-token",
+    "--model-limit=default=rpm:10,rpd:200",
+    "--model-limit=gemini-3.8-flash=rpm:10,rpd:500"
+  ],
+  "envFrom": [
+    {
+      "configMapRef": {
+        "name": "alwayson-anthropic",
+        "optional": true
+      }
+    },
+    {
+      "secretRef": {
+        "name": "alwayson-xray"
+      }
+    },
+    {
+      "secretRef": {
+        "name": "alwayson-github"
+      }
+    }
+  ],
+  "env": [
+    {
+      "name": "GEMINI_API_KEY_FILE",
+      "from": "literal"
+    },
+    {
+      "name": "AX_SERVER",
+      "from": "literal"
+    },
+    {
+      "name": "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT",
+      "from": "literal"
+    },
+    {
+      "name": "GEMINI_API_KEY",
+      "from": "alwayson-gemini"
+    }
+  ]
+}
+# exit: 0
+
+$ kubectl -n alwayson get configmap alwayson-agent-task -o json | jq -r ".data[\"task.yaml\"]" | grep -E "agent-model|GEMINI_API_KEY|model-limit|gateway|mcp-allow-tools|mcp-server=k8s|mcp-server=gh"
+# 2026-12-23T00:45:13Z
+  gateway: {name: alwayson-agent}
+  - --agent-model=gemini-3.8-flash
+  - --temporal-address=agentgateway-external.agentgateway-system.svc.cluster.local:443
+  - --matrix-url=https://agentgateway-external.agentgateway-system.svc.cluster.local
+  - --otlp-endpoint=https://agentgateway-external.agentgateway-system.svc.cluster.local
+  - --mcp-server=xray=https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson
+  - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+  - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
+  - --mcp-allow-tools=k8s=events_list,namespaces_list,nodes_top,pods_get,pods_list,pods_list_in_namespace,pods_log,pods_top,resources_get,resources_list
+  - --mcp-allow-tools=xray=recall,remember,search_graph,search_graph_docs,get_graph_*,list_skills,get_skill
+  - --model-limit=default=rpm:10,rpd:200
+  - --model-limit=gemini-3.8-flash=rpm:10,rpd:500
+  - {name: GEMINI_API_KEY, value: replaced-by-egress}
+# exit: 0
+
+$ ax --context kind-abox describe gateway alwayson-agent
+# 2026-12-23T00:45:13Z
+Name:         alwayson-agent
+Atespace:     default
+Egress Rules:
+  - tlsPassthrough: kubernetes.default.svc.cluster.local
+  - https: agentgateway-external.agentgateway-system.svc.cluster.local
+  - https: generativelanguage.googleapis.com
+  - https: api.anthropic.com
+  - https: api.github.com, raw.githubusercontent.com
+# exit: 0
+
+$ jq -r ".[0].value[0].target, (.[0].value|length)" lab5/src/flux-overrides.json; python3 -I -m json.tool lab5/src/flux-overrides.json >/dev/null && echo "flux-overrides.json: valid JSON"
+# 2026-12-23T00:45:13Z
+{
+  "kind": "HelmRelease",
+  "name": "alwayson",
+  "namespace": "alwayson"
+}
+1
+flux-overrides.json: valid JSON
+# exit: 0
+
+$ d=$(mktemp -d) && python3 -I lab5/src/gen/make-overrides.py .work/charts-ax/alwayson-0.14.5/alwayson "$d" && for f in flux-overrides.json agent-gateway.yaml spot-task-template.yaml; do cmp "$d/$f" lab5/src/$f && echo "$f: the generator gives the committed file"; done; rm -r "$d"
+# 2026-12-23T00:46:52Z
+flux-overrides.json: the generator gives the committed file
+agent-gateway.yaml: the generator gives the committed file
+spot-task-template.yaml: the generator gives the committed file
+# exit: 0
+

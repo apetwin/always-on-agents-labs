@@ -1,0 +1,28 @@
+$ echo "Copy of the implementor's capture (.work/logs/l5.1-smoke.log, first command): the POST that started this run. Not repeated by the tester, because that would start a new investigation."; sed -n "/^\$ bash lab5\/src\/checked.sh/,/^# exit/p;/^# exit/q" .work/logs/l5.1-smoke.log
+# 2026-12-23T00:43:58Z
+Copy of the implementor's capture (.work/logs/l5.1-smoke.log, first command): the POST that started this run. Not repeated by the tester, because that would start a new investigation.
+$ bash lab5/src/checked.sh kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 120 --header "Content-Type: application/json" --post-data "{\"Subject\":\"Check that the pods in namespace temporal are healthy\",\"Namespace\":\"temporal\"}" http://127.0.0.1:8090/api/durable/rca
+# 2026-12-23T00:15:40Z
+{"hypothesis":"Hypothesis: The pods in namespace temporal are healthy and running without errors.","id":"rca-req-776b1df20bbaa488"}
+(checked: no secret-looking text)
+# exit: 0
+# exit: 0
+
+$ bash lab5/src/checked.sh bash lab5/src/temporal.sh status rca-req-776b1df20bbaa488
+# 2026-12-23T00:43:58Z
+Query result:
+  QueryResult  {"Agent":"ao-rca-de14e3211c","Hypothesis":"Hypothesis: The pods in namespace temporal are healthy and running without errors.","Report":"The Temporal pod is running and passing readiness checks, but logs show recurring context deadline timeouts accessing its SQLite database. A person should inspect disk I/O performance and CPU throttling on the worker node, and consider increasing pod resource limits or migrating to an external database.","State":"done","Steps":[{"Do":"model call 1"},{"Do":"tool pods_list_in_namespace"},{"Do":"model call 2"},{"Do":"Hypothesis: The pods in namespace temporal are healthy and running without errors."},{"Do":"model call 3"},{"Do":"tool pods_get"},{"Do":"model call 4"},{"Do":"tool pods_log"},{"Do":"model call 5"},{"Do":"tool pods_top"},{"Do":"model call 6"},{"Do":"tool events_list"},{"Do":"model call 7"},{"Do":"tool resources_list"},{"Do":"model call 8"},{"Do":"tool search_graph"},{"Do":"model call 9"},{"Do":"tool get_graph_node"},{"Do":"model call 10"},{"Do":"tool search_code"},{"Do":"model call 11"},{"Do":"tool recall"},{"Do":"model call 12"}]}
+(checked: no secret-looking text)
+# exit: 0
+
+$ set -o pipefail; bash lab5/src/checked.sh kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 30 http://127.0.0.1:8090/api/durable/rca/rca-req-776b1df20bbaa488 | head -n 1 | jq '{State, Agent, Hypothesis, Report, steps: (.Steps | length)}'
+# 2026-12-23T00:43:59Z
+{
+  "State": "done",
+  "Agent": "ao-rca-de14e3211c",
+  "Hypothesis": "Hypothesis: The pods in namespace temporal are healthy and running without errors.",
+  "Report": "The Temporal pod is running and passing readiness checks, but logs show recurring context deadline timeouts accessing its SQLite database. A person should inspect disk I/O performance and CPU throttling on the worker node, and consider increasing pod resource limits or migrating to an external database.",
+  "steps": 23
+}
+# exit: 0
+

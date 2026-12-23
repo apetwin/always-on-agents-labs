@@ -1,0 +1,327 @@
+$ echo "Implementor's capture, copied by the tester: lines 225-546 of .work/logs/l5.1-demo.log. It cannot be repeated without a second run of the demo. Cross-checked in 05b-timeline-crosscheck.txt."; sed -n '225,$p' .work/logs/l5.1-demo.log
+# 2026-12-23T00:45:31Z
+Implementor's capture, copied by the tester: lines 225-546 of .work/logs/l5.1-demo.log. It cannot be repeated without a second run of the demo. Cross-checked in 05b-timeline-crosscheck.txt.
+$ bash lab5/src/demo-snapshot.sh "before make demo-fix"
+# 2026-12-23T00:32:09Z
+================ snapshot: before make demo-fix (2026-12-23T00:32:09Z) ================
+$ kubectl -n default get deploy,rs,pods -l app=demo-web -o wide
+# 2026-12-23T00:32:09Z
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES              SELECTOR
+deployment.apps/demo-web   0/1     1            0           13m   nginx        nginx:no-such-tag   app=demo-web
+
+NAME                                  DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES              SELECTOR
+replicaset.apps/demo-web-6768749f44   1         1         0       13m   nginx        nginx:no-such-tag   app=demo-web,pod-template-hash=6768749f44
+
+NAME                            READY   STATUS             RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+pod/demo-web-6768749f44-jd2p5   0/1     ImagePullBackOff   0          13m   10.244.3.27   abox-worker   <none>           <none>
+# exit: 0
+
+$ bash -c kubectl -n default get deploy demo-web -o json | jq -c '{image: .spec.template.spec.containers[0].image, status: (.status | {replicas, readyReplicas, unavailableReplicas}), conditions: [.status.conditions[]? | {type, status, reason}]}'
+# 2026-12-23T00:32:09Z
+{"image":"nginx:no-such-tag","status":{"replicas":1,"readyReplicas":null,"unavailableReplicas":1},"conditions":[{"type":"Available","status":"False","reason":"MinimumReplicasUnavailable"},{"type":"Progressing","status":"False","reason":"ProgressDeadlineExceeded"}]}
+# exit: 0
+
+$ bash -c kubectl -n default get applications.app.k8s.io demo-web -o json | jq -c '.status'
+# 2026-12-23T00:32:09Z
+{"components":[{"group":"apps","kind":"Deployment","name":"demo-web","status":"InProgress"}],"componentsReady":"0/1","conditions":[{"lastTransitionTime":"2026-12-23T00:18:30Z","lastUpdateTime":"2026-12-23T00:18:30Z","message":"0/1 workloads not ready","reason":"ComponentsNotReady","status":"False","type":"Ready"},{"lastTransitionTime":"2026-12-23T00:18:30Z","lastUpdateTime":"2026-12-23T00:18:30Z","message":"No error seen","reason":"NoError","status":"False","type":"Error"}],"observedGeneration":1}
+# exit: 0
+
+$ bash -c kubectl -n default get events --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | tail -n 25
+# 2026-12-23T00:32:09Z
+LAST                   TYPE      REASON              OBJECT                      MESSAGE
+<nil>                  Normal    Scheduled           demo-web-6768749f44-jd2p5   Successfully assigned default/demo-web-6768749f44-jd2p5 to abox-worker
+2026-12-23T00:12:03Z   Warning   Unhealthy           ax-pool-6686f859f-59gkt     Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-23T00:16:37Z   Normal    RegisteredNode      abox-control-plane          Node abox-control-plane event: Registered Node abox-control-plane in Controller
+2026-12-23T00:16:37Z   Normal    RegisteredNode      abox-worker                 Node abox-worker event: Registered Node abox-worker in Controller
+2026-12-23T00:16:37Z   Normal    RegisteredNode      abox-worker2                Node abox-worker2 event: Registered Node abox-worker2 in Controller
+2026-12-23T00:18:30Z   Normal    SuccessfulCreate    demo-web-6768749f44         Created pod: demo-web-6768749f44-jd2p5
+2026-12-23T00:18:30Z   Normal    ScalingReplicaSet   demo-web                    Scaled up replica set demo-web-6768749f44 from 0 to 1
+2026-12-23T00:21:40Z   Normal    Pulling             demo-web-6768749f44-jd2p5   Pulling image "nginx:no-such-tag"
+2026-12-23T00:21:40Z   Warning   Failed              demo-web-6768749f44-jd2p5   Failed to pull image "nginx:no-such-tag": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:no-such-tag": failed to resolve reference "docker.io/library/nginx:no-such-tag": docker.io/library/nginx:no-such-tag: not found
+2026-12-23T00:21:40Z   Warning   Failed              demo-web-6768749f44-jd2p5   Error: ErrImagePull
+2026-12-23T00:28:36Z   Normal    BackOff             demo-web-6768749f44-jd2p5   Back-off pulling image "nginx:no-such-tag"
+2026-12-23T00:28:36Z   Warning   Failed              demo-web-6768749f44-jd2p5   Error: ImagePullBackOff
+# exit: 0
+
+$ bash -c kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 20 http://127.0.0.1:8090/api/issues | head -c 6000
+# 2026-12-23T00:32:10Z
+{"issues":[{"blast_radius":0.6,"count":42,"event_count":8,"events":[{"count":1,"event_name":"demo-web-6768749f44-jd2p5.18f3b9eebef77a33","note":"Failed to pull image \"nginx:no-such-tag\": rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:no-such-tag\": failed to resolve reference \"docker.io/library/nginx:no-such-tag\": docker.io/library/nginx:no-such-tag: not found","reason":"Failed"},{"count":1,"event_name":"demo-web-6768749f44-jd2p5.18f3b9eebef9dd6a","note":"Error: ErrImagePull","reason":"Failed"},{"count":1,"event_name":"demo-web-6768749f44-jd2p5.18f3b9eed94df65e","note":"Error: ImagePullBackOff","reason":"Failed"},{"count":15,"event_name":"demo-web-6768749f44-jd2p5.18f3b9eed94df65e","note":"Error: ImagePullBackOff","reason":"Failed"},{"count":5,"event_name":"demo-web-6768749f44-jd2p5.18f3b9eebef77a33","note":"Failed to pull image \"nginx:no-such-tag\": rpc error: code = NotFound desc = failed to pull and unpack image \"docker.io/library/nginx:no-such-tag\": failed to resolve reference \"docker.io/library/nginx:no-such-tag\": docker.io/library/nginx:no-such-tag: not found","reason":"Failed"},{"count":5,"event_name":"demo-web-6768749f44-jd2p5.18f3b9eebef9dd6a","note":"Error: ErrImagePull","reason":"Failed"},{"count":20,"event_name":"demo-web-6768749f44-jd2p5.18f3b9eed94df65e","note":"Error: ImagePullBackOff","reason":"Failed"},{"count":42,"event_name":"demo-web-6768749f44-jd2p5.18f3b9eed94df65e","note":"Error: ImagePullBackOff","reason":"Failed"}],"first_seen":"2026-12-23T00:18:32Z","issue_id":"iss-3","last_decision":{"at":"2026-12-23T00:18:32Z","from":"critical","model":"models/gemini-decision-1","probability":0.6824838126027565,"reason":"decision model selected warning","verdict":"warning"},"last_seen":"2026-12-23T00:28:59Z","service":"demo-web","severity":"warning","starting_severity":"critical","status":"open","workspace":"abox"},{"blast_radius":0.6,"count":2,"event_count":1,"events":[{"count":2,"event_name":"agentgateway-749b485c89-n67ll.18f3b9cb8ce17018","note":"Back-off restarting failed container controller in pod agentgateway-749b485c89-n67ll_agentgateway-system(d1b097d6-5b9f-4805-8180-9ff99acc98ed)","reason":"BackOff"}],"first_seen":"2026-12-23T00:21:29Z","issue_id":"iss-4","last_decision":{"at":"2026-12-23T00:21:29Z","from":"critical","model":"models/gemini-decision-1","probability":0.7531609391120461,"reason":"decision model selected warning","verdict":"warning"},"last_seen":"2026-12-23T00:21:29Z","service":"agentgateway","severity":"warning","starting_severity":"critical","status":"open","workspace":"abox"}],"total":2}
+# exit: 0
+
+$ bash /workspaces/always-on-agents-labs/lab5/src/temporal.sh list
+# 2026-12-23T00:32:10Z
+   Status                    WorkflowId                         Type           StartTime   
+  Running    watch-rca-auto-default-deployment-demo-web  WatchWorkflow       1 minute ago  
+  Running    rca-auto-default-deployment-demo-web        RCAWorkflow         1 minute ago  
+  Running    alwayson-rsi-loop                           RSIWorkflow         20 minutes ago
+  Running    alwayson-reasoning-loop                     LoopWorkflow        20 minutes ago
+  Running    alwayson-reflection-loop                    LoopWorkflow        20 minutes ago
+  Completed  ao-rca-ec476bc65a-1                         SpotWorkflow        1 minute ago  
+  Completed  reflection-1223-002358                      ReflectionWorkflow  8 minutes ago 
+  Completed  ao-reflection-76567326f0-1                  SpotWorkflow        8 minutes ago 
+  Completed  rca-req-776b1df20bbaa488                    RCAWorkflow         16 minutes ago
+  Completed  ao-rca-de14e3211c-1                         SpotWorkflow        16 minutes ago
+# exit: 0
+
+$ ax --context kind-abox get tasks
+# 2026-12-23T00:32:10Z
+NAME                       ATESPACE   STATE       ACTOR                      AGE
+ao-rca-ec476bc65a          default    Suspended   ao-rca-ec476bc65a          1m
+ao-reflection-76567326f0   default    Suspended   ao-reflection-76567326f0   8m
+ao-rca-de14e3211c          default    Suspended   ao-rca-de14e3211c          16m
+# exit: 0
+
+# exit: 0
+
+$ make -C .work/abox-temporal demo-fix
+# 2026-12-23T00:32:10Z
+make: Entering directory '/workspaces/always-on-agents-labs/.work/abox-temporal'
+kubectl -n default set image deployment/demo-web nginx=nginx:1.27
+deployment.apps/demo-web image updated
+make: Leaving directory '/workspaces/always-on-agents-labs/.work/abox-temporal'
+# exit: 0
+
+$ bash lab5/src/demo-snapshot.sh "after make demo-fix, +1 min"
+# 2026-12-23T00:33:15Z
+================ snapshot: after make demo-fix, +1 min (2026-12-23T00:33:15Z) ================
+$ kubectl -n default get deploy,rs,pods -l app=demo-web -o wide
+# 2026-12-23T00:33:15Z
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES       SELECTOR
+deployment.apps/demo-web   1/1     1            1           14m   nginx        nginx:1.27   app=demo-web
+
+NAME                                  DESIRED   CURRENT   READY   AGE   CONTAINERS   IMAGES              SELECTOR
+replicaset.apps/demo-web-6768749f44   0         0         0       14m   nginx        nginx:no-such-tag   app=demo-web,pod-template-hash=6768749f44
+replicaset.apps/demo-web-6bb474db4d   1         1         1       65s   nginx        nginx:1.27          app=demo-web,pod-template-hash=6bb474db4d
+
+NAME                            READY   STATUS    RESTARTS   AGE   IP            NODE           NOMINATED NODE   READINESS GATES
+pod/demo-web-6bb474db4d-nf28k   1/1     Running   0          65s   10.244.1.22   abox-worker2   <none>           <none>
+# exit: 0
+
+$ bash -c kubectl -n default get deploy demo-web -o json | jq -c '{image: .spec.template.spec.containers[0].image, status: (.status | {replicas, readyReplicas, unavailableReplicas}), conditions: [.status.conditions[]? | {type, status, reason}]}'
+# 2026-12-23T00:33:15Z
+{"image":"nginx:1.27","status":{"replicas":1,"readyReplicas":1,"unavailableReplicas":null},"conditions":[{"type":"Available","status":"True","reason":"MinimumReplicasAvailable"},{"type":"Progressing","status":"True","reason":"NewReplicaSetAvailable"}]}
+# exit: 0
+
+$ bash -c kubectl -n default get applications.app.k8s.io demo-web -o json | jq -c '.status'
+# 2026-12-23T00:33:15Z
+{"components":[{"group":"apps","kind":"Deployment","name":"demo-web","status":"Ready"}],"componentsReady":"1/1","conditions":[{"lastTransitionTime":"2026-12-23T00:32:17Z","lastUpdateTime":"2026-12-23T00:32:17Z","message":"all components ready","reason":"ComponentsReady","status":"True","type":"Ready"},{"lastTransitionTime":"2026-12-23T00:18:30Z","lastUpdateTime":"2026-12-23T00:18:30Z","message":"No error seen","reason":"NoError","status":"False","type":"Error"}],"observedGeneration":1}
+# exit: 0
+
+$ bash -c kubectl -n default get events --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | tail -n 25
+# 2026-12-23T00:33:15Z
+LAST                   TYPE      REASON              OBJECT                      MESSAGE
+<nil>                  Normal    Scheduled           demo-web-6768749f44-jd2p5   Successfully assigned default/demo-web-6768749f44-jd2p5 to abox-worker
+<nil>                  Normal    Scheduled           demo-web-6bb474db4d-nf28k   Successfully assigned default/demo-web-6bb474db4d-nf28k to abox-worker2
+2026-12-23T00:12:03Z   Warning   Unhealthy           ax-pool-6686f859f-59gkt     Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-23T00:16:37Z   Normal    RegisteredNode      abox-worker                 Node abox-worker event: Registered Node abox-worker in Controller
+2026-12-23T00:16:37Z   Normal    RegisteredNode      abox-worker2                Node abox-worker2 event: Registered Node abox-worker2 in Controller
+2026-12-23T00:16:37Z   Normal    RegisteredNode      abox-control-plane          Node abox-control-plane event: Registered Node abox-control-plane in Controller
+2026-12-23T00:18:30Z   Normal    SuccessfulCreate    demo-web-6768749f44         Created pod: demo-web-6768749f44-jd2p5
+2026-12-23T00:18:30Z   Normal    ScalingReplicaSet   demo-web                    Scaled up replica set demo-web-6768749f44 from 0 to 1
+2026-12-23T00:21:40Z   Normal    Pulling             demo-web-6768749f44-jd2p5   Pulling image "nginx:no-such-tag"
+2026-12-23T00:21:40Z   Warning   Failed              demo-web-6768749f44-jd2p5   Error: ErrImagePull
+2026-12-23T00:21:40Z   Warning   Failed              demo-web-6768749f44-jd2p5   Failed to pull image "nginx:no-such-tag": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:no-such-tag": failed to resolve reference "docker.io/library/nginx:no-such-tag": docker.io/library/nginx:no-such-tag: not found
+2026-12-23T00:28:36Z   Warning   Failed              demo-web-6768749f44-jd2p5   Error: ImagePullBackOff
+2026-12-23T00:28:36Z   Normal    BackOff             demo-web-6768749f44-jd2p5   Back-off pulling image "nginx:no-such-tag"
+2026-12-23T00:32:10Z   Normal    SuccessfulCreate    demo-web-6bb474db4d         Created pod: demo-web-6bb474db4d-nf28k
+2026-12-23T00:32:10Z   Normal    ScalingReplicaSet   demo-web                    Scaled up replica set demo-web-6bb474db4d from 0 to 1
+2026-12-23T00:32:11Z   Normal    Pulling             demo-web-6bb474db4d-nf28k   Pulling image "nginx:1.27"
+2026-12-23T00:32:17Z   Normal    SuccessfulDelete    demo-web-6768749f44         Deleted pod: demo-web-6768749f44-jd2p5
+2026-12-23T00:32:17Z   Normal    Pulled              demo-web-6bb474db4d-nf28k   Successfully pulled image "nginx:1.27" in 6.368s (6.368s including waiting). Image size: 72406859 bytes.
+2026-12-23T00:32:17Z   Normal    Created             demo-web-6bb474db4d-nf28k   Container created
+2026-12-23T00:32:17Z   Normal    Started             demo-web-6bb474db4d-nf28k   Container started
+2026-12-23T00:32:17Z   Normal    ScalingReplicaSet   demo-web                    Scaled down replica set demo-web-6768749f44 from 1 to 0
+# exit: 0
+
+$ bash -c kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 20 http://127.0.0.1:8090/api/issues | head -c 6000
+# 2026-12-23T00:33:15Z
+{"issues":[{"blast_radius":0.6,"count":2,"event_count":1,"events":[{"count":2,"event_name":"agentgateway-749b485c89-n67ll.18f3b9cb8ce17018","note":"Back-off restarting failed container controller in pod agentgateway-749b485c89-n67ll_agentgateway-system(d1b097d6-5b9f-4805-8180-9ff99acc98ed)","reason":"BackOff"}],"first_seen":"2026-12-23T00:21:29Z","issue_id":"iss-4","last_decision":{"at":"2026-12-23T00:21:29Z","from":"critical","model":"models/gemini-decision-1","probability":0.7531609391120461,"reason":"decision model selected warning","verdict":"warning"},"last_seen":"2026-12-23T00:21:29Z","service":"agentgateway","severity":"warning","starting_severity":"critical","status":"open","workspace":"abox"}],"total":1}
+# exit: 0
+
+$ bash /workspaces/always-on-agents-labs/lab5/src/temporal.sh list
+# 2026-12-23T00:33:16Z
+   Status                    WorkflowId                         Type           StartTime   
+  Running    watch-rca-auto-default-deployment-demo-web  WatchWorkflow       2 minutes ago 
+  Running    rca-auto-default-deployment-demo-web        RCAWorkflow         3 minutes ago 
+  Running    alwayson-rsi-loop                           RSIWorkflow         21 minutes ago
+  Running    alwayson-reasoning-loop                     LoopWorkflow        21 minutes ago
+  Running    alwayson-reflection-loop                    LoopWorkflow        21 minutes ago
+  Completed  ao-rca-ec476bc65a-1                         SpotWorkflow        3 minutes ago 
+  Completed  reflection-1223-002358                      ReflectionWorkflow  9 minutes ago 
+  Completed  ao-reflection-76567326f0-1                  SpotWorkflow        9 minutes ago 
+  Completed  rca-req-776b1df20bbaa488                    RCAWorkflow         17 minutes ago
+  Completed  ao-rca-de14e3211c-1                         SpotWorkflow        17 minutes ago
+# exit: 0
+
+$ ax --context kind-abox get tasks
+# 2026-12-23T00:33:16Z
+NAME                       ATESPACE   STATE       ACTOR                      AGE
+ao-rca-ec476bc65a          default    Suspended   ao-rca-ec476bc65a          3m
+ao-reflection-76567326f0   default    Suspended   ao-reflection-76567326f0   9m
+ao-rca-de14e3211c          default    Suspended   ao-rca-de14e3211c          17m
+# exit: 0
+
+# exit: 0
+
+$ kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 20 http://127.0.0.1:8090/api/issues | jq -c "{total, issues: [.issues[] | {issue_id, service, status, severity, first_seen, last_seen}]}"
+# 2026-12-23T00:33:20Z
+{"total":1,"issues":[{"issue_id":"iss-4","service":"agentgateway","status":"open","severity":"warning","first_seen":"2026-12-23T00:21:29Z","last_seen":"2026-12-23T00:21:29Z"}]}
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson --since=20m | grep -E "\"component\":\"applications\"|\"message\":\"issue remembered\".*\"new\":true|team_message|reflection pass (starting|failed)|model cap reached" | grep -v "\"level\":\"debug\"" | cut -c1-500 | tail -n 20
+# 2026-12-23T00:33:24Z
+{"level":"info","component":"applications","resource":"app.k8s.io/v1beta1, Resource=applications","time":"2026-12-23T00:13:58Z","message":"watching Applications"}
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","issue_ids":["iss-1"],"critical_bypass":true,"fingerprint":"c05fc432c7c62c03","open_issues":1,"pressure":[],"time":"2026-12-23T00:14:44Z","message":"reflection pass starting"}
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","issue_ids":["iss-1","iss-2"],"critical_bypass":true,"fingerprint":"da36b77a2bb021fa","open_issues":1,"pressure":[],"time":"2026-12-23T00:16:49Z","message":"reflection pass starting"}
+{"level":"info","component":"applications","application":"default/demo-web","ready":"False","reason":"ComponentsNotReady","components":"0/1","time":"2026-12-23T00:18:30Z","message":"application state"}
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","issue_ids":["iss-2","iss-3"],"critical_bypass":true,"fingerprint":"19ef25bc6a86f784","open_issues":1,"pressure":[],"time":"2026-12-23T00:19:17Z","message":"reflection pass starting"}
+{"level":"warn","announce":true,"kind":"team_message","workspace":"abox","title":"demo-web deployment failing due to ImagePullBackOff","cause":"demo-web configured with non-existent container image tag","severity":"warning","issue_ids":["iss-3"],"announce_key":"41db69ed5bb7fd56","body":"Deployment demo-web in namespace default is failing to launch pod demo-web-6768749f44-jd2p5 due to ImagePullBackOff (image \"nginx:no-such-tag\" does not exist in docker.io/library/nginx).","time":"2026-12-23T00:
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","issue_ids":["iss-4"],"critical_bypass":true,"fingerprint":"53a80eae5680e9c5","open_issues":2,"pressure":[],"time":"2026-12-23T00:22:14Z","message":"reflection pass starting"}
+{"level":"warn","component":"usage","model":"gemini-3.8-flash","limit":"tpm","window":"minute","resets_at":"2026-12-23T00:23:00Z","used":235805,"cap":200000,"time":"2026-12-23T00:22:48Z","message":"model cap reached"}
+{"level":"error","component":"reflection","error":"reflection model gemini-3.8-flash: model cap reached, resets at 2026-12-23T00:23:00Z","workspace":"abox","trigger":"issue_change","time":"2026-12-23T00:22:48Z","message":"reflection pass failed"}
+{"level":"info","component":"applications","application":"default/demo-web","ready":"True","reason":"ComponentsReady","components":"1/1","was":"False","closed":["iss-3"],"time":"2026-12-23T00:32:17Z","message":"application state"}
+# exit: 0
+
+$ bash lab5/src/demo-snapshot.sh "after make demo-fix, +8 min"
+# 2026-12-23T00:39:00Z
+================ snapshot: after make demo-fix, +8 min (2026-12-23T00:39:00Z) ================
+$ kubectl -n default get deploy,rs,pods -l app=demo-web -o wide
+# 2026-12-23T00:39:00Z
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES       SELECTOR
+deployment.apps/demo-web   1/1     1            1           20m   nginx        nginx:1.27   app=demo-web
+
+NAME                                  DESIRED   CURRENT   READY   AGE     CONTAINERS   IMAGES              SELECTOR
+replicaset.apps/demo-web-6768749f44   0         0         0       20m     nginx        nginx:no-such-tag   app=demo-web,pod-template-hash=6768749f44
+replicaset.apps/demo-web-6bb474db4d   1         1         1       6m50s   nginx        nginx:1.27          app=demo-web,pod-template-hash=6bb474db4d
+
+NAME                            READY   STATUS    RESTARTS   AGE     IP            NODE           NOMINATED NODE   READINESS GATES
+pod/demo-web-6bb474db4d-nf28k   1/1     Running   0          6m50s   10.244.1.22   abox-worker2   <none>           <none>
+# exit: 0
+
+$ bash -c kubectl -n default get deploy demo-web -o json | jq -c '{image: .spec.template.spec.containers[0].image, status: (.status | {replicas, readyReplicas, unavailableReplicas}), conditions: [.status.conditions[]? | {type, status, reason}]}'
+# 2026-12-23T00:39:00Z
+{"image":"nginx:1.27","status":{"replicas":1,"readyReplicas":1,"unavailableReplicas":null},"conditions":[{"type":"Available","status":"True","reason":"MinimumReplicasAvailable"},{"type":"Progressing","status":"True","reason":"NewReplicaSetAvailable"}]}
+# exit: 0
+
+$ bash -c kubectl -n default get applications.app.k8s.io demo-web -o json | jq -c '.status'
+# 2026-12-23T00:39:00Z
+{"components":[{"group":"apps","kind":"Deployment","name":"demo-web","status":"Ready"}],"componentsReady":"1/1","conditions":[{"lastTransitionTime":"2026-12-23T00:32:17Z","lastUpdateTime":"2026-12-23T00:32:17Z","message":"all components ready","reason":"ComponentsReady","status":"True","type":"Ready"},{"lastTransitionTime":"2026-12-23T00:18:30Z","lastUpdateTime":"2026-12-23T00:18:30Z","message":"No error seen","reason":"NoError","status":"False","type":"Error"}],"observedGeneration":1}
+# exit: 0
+
+$ bash -c kubectl -n default get events --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimestamp,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | tail -n 25
+# 2026-12-23T00:39:00Z
+LAST                   TYPE      REASON              OBJECT                      MESSAGE
+<nil>                  Normal    Scheduled           demo-web-6768749f44-jd2p5   Successfully assigned default/demo-web-6768749f44-jd2p5 to abox-worker
+<nil>                  Normal    Scheduled           demo-web-6bb474db4d-nf28k   Successfully assigned default/demo-web-6bb474db4d-nf28k to abox-worker2
+2026-12-23T00:12:03Z   Warning   Unhealthy           ax-pool-6686f859f-59gkt     Readiness probe failed: HTTP probe failed with statuscode: 503
+2026-12-23T00:16:37Z   Normal    RegisteredNode      abox-worker                 Node abox-worker event: Registered Node abox-worker in Controller
+2026-12-23T00:16:37Z   Normal    RegisteredNode      abox-worker2                Node abox-worker2 event: Registered Node abox-worker2 in Controller
+2026-12-23T00:16:37Z   Normal    RegisteredNode      abox-control-plane          Node abox-control-plane event: Registered Node abox-control-plane in Controller
+2026-12-23T00:18:30Z   Normal    SuccessfulCreate    demo-web-6768749f44         Created pod: demo-web-6768749f44-jd2p5
+2026-12-23T00:18:30Z   Normal    ScalingReplicaSet   demo-web                    Scaled up replica set demo-web-6768749f44 from 0 to 1
+2026-12-23T00:21:40Z   Normal    Pulling             demo-web-6768749f44-jd2p5   Pulling image "nginx:no-such-tag"
+2026-12-23T00:21:40Z   Warning   Failed              demo-web-6768749f44-jd2p5   Error: ErrImagePull
+2026-12-23T00:21:40Z   Warning   Failed              demo-web-6768749f44-jd2p5   Failed to pull image "nginx:no-such-tag": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:no-such-tag": failed to resolve reference "docker.io/library/nginx:no-such-tag": docker.io/library/nginx:no-such-tag: not found
+2026-12-23T00:28:36Z   Warning   Failed              demo-web-6768749f44-jd2p5   Error: ImagePullBackOff
+2026-12-23T00:28:36Z   Normal    BackOff             demo-web-6768749f44-jd2p5   Back-off pulling image "nginx:no-such-tag"
+2026-12-23T00:32:10Z   Normal    SuccessfulCreate    demo-web-6bb474db4d         Created pod: demo-web-6bb474db4d-nf28k
+2026-12-23T00:32:10Z   Normal    ScalingReplicaSet   demo-web                    Scaled up replica set demo-web-6bb474db4d from 0 to 1
+2026-12-23T00:32:11Z   Normal    Pulling             demo-web-6bb474db4d-nf28k   Pulling image "nginx:1.27"
+2026-12-23T00:32:17Z   Normal    SuccessfulDelete    demo-web-6768749f44         Deleted pod: demo-web-6768749f44-jd2p5
+2026-12-23T00:32:17Z   Normal    Pulled              demo-web-6bb474db4d-nf28k   Successfully pulled image "nginx:1.27" in 6.368s (6.368s including waiting). Image size: 72406859 bytes.
+2026-12-23T00:32:17Z   Normal    Created             demo-web-6bb474db4d-nf28k   Container created
+2026-12-23T00:32:17Z   Normal    Started             demo-web-6bb474db4d-nf28k   Container started
+2026-12-23T00:32:17Z   Normal    ScalingReplicaSet   demo-web                    Scaled down replica set demo-web-6768749f44 from 1 to 0
+# exit: 0
+
+$ bash -c kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 20 http://127.0.0.1:8090/api/issues | head -c 6000
+# 2026-12-23T00:39:00Z
+{"issues":[{"blast_radius":0.6,"count":2,"event_count":1,"events":[{"count":2,"event_name":"agentgateway-749b485c89-n67ll.18f3b9cb8ce17018","note":"Back-off restarting failed container controller in pod agentgateway-749b485c89-n67ll_agentgateway-system(d1b097d6-5b9f-4805-8180-9ff99acc98ed)","reason":"BackOff"}],"first_seen":"2026-12-23T00:21:29Z","issue_id":"iss-4","last_decision":{"at":"2026-12-23T00:21:29Z","from":"critical","model":"models/gemini-decision-1","probability":0.7531609391120461,"reason":"decision model selected warning","verdict":"warning"},"last_seen":"2026-12-23T00:21:29Z","service":"agentgateway","severity":"warning","starting_severity":"critical","status":"open","workspace":"abox"}],"total":1}
+# exit: 0
+
+$ bash /workspaces/always-on-agents-labs/lab5/src/temporal.sh list
+# 2026-12-23T00:39:01Z
+   Status                    WorkflowId                         Type           StartTime   
+  Running    alwayson-rsi-loop                           RSIWorkflow         27 minutes ago
+  Running    alwayson-reasoning-loop                     LoopWorkflow        27 minutes ago
+  Running    alwayson-reflection-loop                    LoopWorkflow        27 minutes ago
+  Completed  rca-auto-default-deployment-demo-web        RCAWorkflow         8 minutes ago 
+  Completed  watch-rca-auto-default-deployment-demo-web  WatchWorkflow       7 minutes ago 
+  Completed  ao-watch-86e8063eb5-1                       SpotWorkflow        2 minutes ago 
+  Completed  reflection-1223-003538                      ReflectionWorkflow  3 minutes ago 
+  Completed  ao-reflection-bf9aff2960-1                  SpotWorkflow        3 minutes ago 
+  Completed  ao-rca-ec476bc65a-1                         SpotWorkflow        8 minutes ago 
+  Completed  reflection-1223-002358                      ReflectionWorkflow  15 minutes ago
+  Completed  ao-reflection-76567326f0-1                  SpotWorkflow        15 minutes ago
+  Completed  rca-req-776b1df20bbaa488                    RCAWorkflow         23 minutes ago
+  Completed  ao-rca-de14e3211c-1                         SpotWorkflow        23 minutes ago
+# exit: 0
+
+$ ax --context kind-abox get tasks
+# 2026-12-23T00:39:01Z
+NAME                       ATESPACE   STATE       ACTOR                      AGE
+ao-watch-86e8063eb5        default    Suspended   ao-watch-86e8063eb5        2m
+ao-reflection-bf9aff2960   default    Suspended   ao-reflection-bf9aff2960   3m
+ao-rca-ec476bc65a          default    Suspended   ao-rca-ec476bc65a          8m
+ao-reflection-76567326f0   default    Suspended   ao-reflection-76567326f0   15m
+ao-rca-de14e3211c          default    Suspended   ao-rca-de14e3211c          23m
+# exit: 0
+
+# exit: 0
+
+$ bash lab5/src/checked.sh bash lab5/src/temporal.sh describe rca-auto-default-deployment-demo-web; bash lab5/src/checked.sh bash lab5/src/temporal.sh status watch-rca-auto-default-deployment-demo-web
+# 2026-12-23T00:39:07Z
+Execution Info:
+  WorkflowId            rca-auto-default-deployment-demo-web
+  RunId                 01a2a04e-488b-7056-bf9d-7eec476bc65a
+  Type                  RCAWorkflow
+  Namespace             default
+  TaskQueue             alwayson-leader
+  AssignedBuildId        
+  StartTime             8 minutes ago
+  CloseTime             2 minutes ago
+  ExecutionTime         8 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:ef114e6eacd3fb424e0d4f42d3c30740\"]" TemporalChangeVersion:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"spots-talk-in-rooms-1\",\"rooms-hold-only-what-matters-1\",\"spots-work-under-learned-rules-1\"]"]
+  StateTransitionCount  87
+  HistoryLength         156
+  HistorySize           23497
+  RootWorkflowId        rca-auto-default-deployment-demo-web
+  RootRunId             01a2a04e-488b-7056-bf9d-7eec476bc65a
+Extended Execution Info:
+  CancelRequested          false
+  ExecutionExpirationTime  1 hour from now
+  RunExpirationTime        1 hour from now
+  OriginalStartTime        8 minutes ago
+
+Results:
+  RunTime         6m43.54s
+  Status          COMPLETED
+  Result          {"Agent":"ao-rca-ec476bc65a","Kind":"rca","Started":"watch-rca-auto-default-deployment-demo-web","Steps":[{"Do":"model call 1"},{"Do":"tool events_list"},{"Do":"tool pods_list_in_namespace"},{"Do":"tool resources_get"},{"Do":"model call 2"},{"Do":"The deployment demo-web fails to become ready because its pod is in ImagePullBackOff due to a non-existent container image tag nginx:no-such-tag."},{"Do":"model call 3"},{"Do":"tool pods_get"},{"Do":"model call 4"},{"Do":"Confirmed that pod demo-web-6768749f44-jd2p5 cannot start because image nginx:no-such-tag does not exist in Docker Hub."},{"Do":"model call 5"}],"Text":"Deployment demo-web fails to become ready because its pod is stuck in ImagePullBackOff due to the non-existent image nginx:no-such-tag. Update the deployment specification with a valid container image tag, such as nginx:latest or an intended release version."}
+  ResultEncoding  json/plain
+(checked: no secret-looking text)
+Query result:
+  QueryResult  {"Agent":"ao-watch-86e8063eb5","Checks":["Deployment demo-web has been updated to nginx:1.27 and is now fully available with its pod running and ready. (The cluster agrees: Deployment/demo-web: 1 of 1 ready, 1 up to date)"],"State":"resolved"}
+(checked: no secret-looking text)
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson --since=40m | grep -i "demo-web" | grep -v "\"level\":\"debug\"\|\"controller\":\"events\"\|\"component\":\"xray\"" | cut -c1-400 | tail -n 60
+# 2026-12-23T00:39:08Z
+{"level":"info","component":"applications","application":"default/demo-web","ready":"False","reason":"ComponentsNotReady","components":"0/1","time":"2026-12-23T00:18:30Z","message":"application state"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":true,"service":"demo-web","severity":"critical","blast":0.6,"time":"2026-12-23T00:18:32Z","message":"issue remembered"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"critical","blast":0.6,"time":"2026-12-23T00:18:32Z","message":"issue remembered"}
+{"level":"info","component":"analyzer","component":"decision","issue.id":"iss-3","service":"demo-web","starting_severity":"critical","verdict":"warning","probability":0.6824838126027565,"severity":"warning","changed":true,"latency_ms":348,"model":"models/gemini-decision-1","time":"2026-12-23T00:18:32Z","message":"decision"}
+{"level":"warn","component":"analyzer","error":"tool error: notes store: sync mem.alwayson: memorycells.xray.triageagent.dev \"n-83c5cb019b4a768569da005b72e830\" already exists","service":"demo-web","time":"2026-12-23T00:18:33Z","message":"remember event failed"}
+{"level":"info","issue.id":"iss-3","severity":"warning","service":"demo-web","time":"2026-12-23T00:18:33Z","message":"queued for reflection"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:18:33Z","message":"issue remembered"}
+{"level":"warn","announce":true,"kind":"team_message","workspace":"abox","title":"demo-web deployment failing due to ImagePullBackOff","cause":"demo-web configured with non-existent container image tag","severity":"warning","issue_ids":["iss-3"],"announce_key":"41db69ed5bb7fd56","body":"Deployment demo-web in namespace default is failing to launch pod demo-web-6768749f44-jd2p5 due to ImagePullBack
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","model":"gemini-3.8-flash","summary":"The workspace has one open warning issue (iss-3) for service demo-web, where deployment demo-web has 0/1 available replicas due to an ImagePullBackOff error caused by a nonexistent image tag (\"nginx:no-such-tag\"). Other workloads are currently operating normally.","memory_wr
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:23:38Z","message":"issue remembered"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:23:38Z","message":"issue remembered"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:23:38Z","message":"issue remembered"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:23:39Z","message":"issue remembered"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:28:59Z","message":"issue remembered"}
+{"level":"info","component":"applications","application":"default/demo-web","ready":"True","reason":"ComponentsReady","components":"1/1","was":"False","closed":["iss-3"],"time":"2026-12-23T00:32:17Z","message":"application state"}
+# exit: 0
+
+# exit: 0
+

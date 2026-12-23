@@ -1,0 +1,38 @@
+# Lab 5: the AX Gateway the spots (AX Tasks made by the alwayson leader) bind.
+# It is the Gateway of chart alwayson 0.14.5 (templates/task.yaml), with one rule added: the
+# egress gateway puts the Gemini key on calls to generativelanguage.googleapis.com, as chart
+# 0.9.0 did. It holds no secret, only references to Secrets in ax-system that `make seed` made.
+#   ax --context kind-abox apply -f lab5/src/agent-gateway.yaml
+apiVersion: ax.io/v1alpha1
+kind: Gateway
+metadata: {name: alwayson-agent, atespace: default}
+spec:
+  egress:
+  - tlsPassthrough:
+      hostnames: [kubernetes.default.svc.cluster.local]
+      ports: {numbers: [443]}
+  - https:
+      hostnames: [agentgateway-external.agentgateway-system.svc.cluster.local]
+      effects:
+        replaceHeaders:
+        - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-ate-xray/MCP_XRAY_TOKEN"}
+        - {header: x-temporal-key, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-temporal/TEMPORAL_API_KEY"}
+        # Spots talk in the leader's rooms; this token can only act as a spot.
+        - {header: x-matrix-token, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-matrix-spots/MATRIX_TOKEN"}
+        - {header: x-ego-token, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-ego/OTLP_TOKEN"}
+  - https:
+      hostnames: [generativelanguage.googleapis.com]
+      effects:
+        replaceHeaders:
+        - {header: x-goog-api-key, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-gemini/GEMINI_API_KEY"}
+  - https:
+      hostnames: [api.anthropic.com]
+      effects:
+        replaceHeaders:
+        # The leader's short-lived federation token; no key exists.
+        - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-anthropic/ACCESS_TOKEN"}
+  - https:
+      hostnames: [api.github.com, raw.githubusercontent.com]
+      effects:
+        replaceHeaders:
+        - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN"}

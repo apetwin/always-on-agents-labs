@@ -1,0 +1,43 @@
+$ git -C .work/alwayson-temporal log -1 --format='%H %cI %s'
+# 2026-12-23T00:48:05Z
+8ee46f37a5a1e73c726556356c1220f1c359fd73 2026-12-11T12:16:28Z the video call hangs up once the goodbye has been heard
+# exit: 0
+
+$ cd .work/alwayson-temporal && grep -rnE 'StartRCA\(|, RCAWorkflow, ' --include=*.go --exclude=*_test.go cmd internal
+# 2026-12-23T00:48:05Z
+internal/durable/tools.go:95:		id, err := r.l.StartRCA(ctx, RCARequest{Subject: str("subject"), Namespace: str("namespace"), Object: str("object"), Watch: flag("watch")})
+internal/durable/leader.go:456:func (l *Leader) StartRCA(ctx context.Context, req RCARequest) (string, error) {
+internal/durable/leader.go:480:	}, RCAWorkflow, req)
+internal/durable/http.go:31:		id, err := l.StartRCA(r.Context(), req)
+# exit: 0
+
+$ cd .work/alwayson-temporal && grep -nE 'tools := mcpserver.NewGateway|startReflection\(ctx|leader.Tools\(|newEngine\(ctx' cmd/alwayson/main.go
+# 2026-12-23T00:48:05Z
+299:	tools := mcpserver.NewGateway(mcpserver.NewInternal(sources, log), mcpMgr, mcpserver.GatewayOptions{
+306:		if err := startReflection(ctx, cfg, log, gem, xr, sources, store, evbuf, ruleStore, health, workspace, tools); err != nil {
+340:			srv.AddRunner(leader.Tools(nil))
+341:			tools = leader.Tools(tools) // chat and voice
+347:		engine.Store(newEngine(ctx, cfg, log, gem, xr, runner))
+401:func newEngine(ctx context.Context, cfg config.Config, log zerolog.Logger, gem *gemini.Client, xr *xray.Client, tools mcpserver.ToolRunner) *chat.Engine {
+527:func startReflection(ctx context.Context, cfg config.Config, log zerolog.Logger, gem *gemini.Client, xr *xray.Client,
+# exit: 0
+
+$ cd .work/alwayson-temporal && sed -n '568,576p' cmd/alwayson/main.go
+# 2026-12-23T00:48:05Z
+		RulesEnabled:     cfg.ReflectionRules,
+		DryRun:           cfg.ReflectionDryRun,
+		DefaultWorkspace: workspace,
+	}, reflection.Deps{
+		LLM:         llm.Gemini{Client: gem, Timeout: cfg.ReflectionCallTimeout, Log: log, Name: "reflection"},
+		Learned:     learned,
+		Memory:      xr,
+		Tools:       tools,
+		Prompt:      prompt,
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | tee >(wc -l | sed 's/^/log lines read: /' >&2) | grep -c start_rca
+# 2026-12-23T00:48:05Z
+log lines read: 102
+0
+# exit: 1
+

@@ -1,0 +1,44 @@
+$ source scripts/env.sh && kubectl -n alwayson get deploy alwayson
+# 2026-12-23T00:53:58Z
+NAME       READY   UP-TO-DATE   AVAILABLE   AGE
+alwayson   0/0     0            0           42m
+# exit: 0
+
+$ source scripts/env.sh && kubectl -n alwayson get deploy alwayson --show-managed-fields -o json | jq -c '{replicas: .spec.replicas, statusChanged: [.metadata.managedFields[] | select(.subresource=="status") | [.manager, .time]]}'
+# 2026-12-23T00:53:58Z
+{"replicas":0,"statusChanged":[["kube-controller-manager","2026-12-23T00:48:54Z"]]}
+# exit: 0
+
+$ source scripts/env.sh && kubectl -n alwayson get pods
+# 2026-12-23T00:53:58Z
+No resources found in alwayson namespace.
+# exit: 0
+
+$ source scripts/env.sh && kubectl -n alwayson get helmrelease alwayson -o json | jq -c '.status.conditions[] | {type, status, reason, message, lastTransitionTime}'
+# 2026-12-23T00:53:58Z
+{"type":"Ready","status":"True","reason":"InstallSucceeded","message":"Helm install succeeded for release alwayson/alwayson.v1 with chart alwayson@0.14.5","lastTransitionTime":"2026-12-23T00:11:40Z"}
+{"type":"Released","status":"True","reason":"InstallSucceeded","message":"Helm install succeeded for release alwayson/alwayson.v1 with chart alwayson@0.14.5","lastTransitionTime":"2026-12-23T00:11:40Z"}
+# exit: 0
+
+$ source scripts/env.sh && kubectl -n temporal get pods && bash lab5/src/temporal.sh list
+# 2026-12-23T00:53:58Z
+NAME                      READY   STATUS    RESTARTS   AGE
+temporal-fdfbfd9d-4t926   1/1     Running   0          46m
+   Status                    WorkflowId                         Type           StartTime   
+  Running    alwayson-rsi-loop                           RSIWorkflow         42 minutes ago
+  Running    alwayson-reasoning-loop                     LoopWorkflow        42 minutes ago
+  Running    alwayson-reflection-loop                    LoopWorkflow        42 minutes ago
+  Completed  reasoning-1223-004358                       ReasoningWorkflow   10 minutes ago
+  Completed  ao-reasoning-1ca52ddd99-1                   SpotWorkflow        9 minutes ago 
+  Completed  rca-auto-default-deployment-demo-web        RCAWorkflow         23 minutes ago
+  Completed  watch-rca-auto-default-deployment-demo-web  WatchWorkflow       22 minutes ago
+  Completed  ao-watch-86e8063eb5-1                       SpotWorkflow        17 minutes ago
+  Completed  reflection-1223-003538                      ReflectionWorkflow  18 minutes ago
+  Completed  ao-reflection-bf9aff2960-1                  SpotWorkflow        18 minutes ago
+  Completed  ao-rca-ec476bc65a-1                         SpotWorkflow        23 minutes ago
+  Completed  reflection-1223-002358                      ReflectionWorkflow  30 minutes ago
+  Completed  ao-reflection-76567326f0-1                  SpotWorkflow        29 minutes ago
+  Completed  rca-req-776b1df20bbaa488                    RCAWorkflow         38 minutes ago
+  Completed  ao-rca-de14e3211c-1                         SpotWorkflow        37 minutes ago
+# exit: 0
+

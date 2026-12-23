@@ -1,0 +1,47 @@
+$ bash lab5/src/secret-state.sh
+# 2026-12-23T00:45:10Z
+alwayson/alwayson-gemini/GEMINI_API_KEY: set (value not shown)
+ax-system/alwayson-gemini/GEMINI_API_KEY: set (value not shown)
+alwayson/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN: set (value not shown)
+ax-system/alwayson-github/GITHUB_PERSONAL_ACCESS_TOKEN: set (value not shown)
+alwayson/alwayson-xray/MCP_XRAY_TOKEN: set (value not shown)
+ax-system/alwayson-ate-xray/MCP_XRAY_TOKEN: set (value not shown)
+ax-system/alwayson-anthropic/ACCESS_TOKEN: placeholder (unset)
+ax-system/alwayson-temporal/TEMPORAL_API_KEY: set (value not shown)
+ax-system/alwayson-matrix-spots/MATRIX_TOKEN: set (value not shown)
+ax-system/alwayson-ego/OTLP_TOKEN: set (value not shown)
+alwayson/alwayson-runway/RUNWAYML_API_SECRET: Secret not found
+alwayson/configmap alwayson-anthropic (the Anthropic federation ids): not found
+# exit: 0
+
+$ grep -E "ids.env|identity key" .work/logs/l5.1-make-run.log
+# 2026-12-23T00:45:12Z
+[00:07:09] seed: WARNING: made a new identity key: register its public half at Anthropic
+[00:07:09] seed: WARNING: /workspaces/always-on-agents-labs/.work/secrets/alwayson-identity/ids.env is missing; alwayson cannot reach Claude
+# exit: 0
+
+$ sed -n "42,45p" .work/abox-temporal/alwayson/chart/values.yaml
+# 2026-12-23T00:45:12Z
+  # The model of the leader and the spots. Claude is reached by Workload
+  # Identity Federation (see scripts/seed.sh); the ids are not in this file.
+  model: claude-haiku-5-5
+  anthropicIssuer: https://alwayson.abox.internal
+# exit: 0
+
+$ sed -n "97,99p" .work/abox-temporal/alwayson/chart/templates/deployment.yaml
+# 2026-12-23T00:45:12Z
+          envFrom:
+            - configMapRef:
+                name: alwayson-anthropic
+# exit: 0
+
+$ sed -n "367,372p" .work/abox-temporal/scripts/seed.sh
+# 2026-12-23T00:45:12Z
+if [ -s "$IDENTITY/ids.env" ]; then
+  kubectl -n alwayson create configmap alwayson-anthropic --from-env-file="$IDENTITY/ids.env" \
+    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+else
+  log "WARNING: $IDENTITY/ids.env is missing; alwayson cannot reach Claude"
+fi
+# exit: 0
+

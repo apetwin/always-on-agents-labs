@@ -1,0 +1,143 @@
+$ bash lab5/src/temporal.sh list-json | jq -r '.[] | [.startTime[0:19], (.closeTime // "-")[0:19], .type.name, .status[26:], .execution.workflowId] | @tsv' | sort
+# 2026-12-23T00:45:31Z
+2026-12-23T00:11:16	-	LoopWorkflow	RUNNING	alwayson-reflection-loop
+2026-12-23T00:11:17	-	LoopWorkflow	RUNNING	alwayson-reasoning-loop
+2026-12-23T00:11:17	-	RSIWorkflow	RUNNING	alwayson-rsi-loop
+2026-12-23T00:15:41	2026-12-23T00:17:41	RCAWorkflow	COMPLETED	rca-req-776b1df20bbaa488
+2026-12-23T00:16:00	2026-12-23T00:17:40	SpotWorkflow	COMPLETED	ao-rca-de14e3211c-1
+2026-12-23T00:23:58	2026-12-23T00:25:38	ReflectionWorkflow	COMPLETED	reflection-1223-002358
+2026-12-23T00:23:59	2026-12-23T00:25:38	SpotWorkflow	COMPLETED	ao-reflection-76567326f0-1
+2026-12-23T00:30:14	2026-12-23T00:36:58	RCAWorkflow	COMPLETED	rca-auto-default-deployment-demo-web
+2026-12-23T00:30:16	2026-12-23T00:31:04	SpotWorkflow	COMPLETED	ao-rca-ec476bc65a-1
+2026-12-23T00:31:05	2026-12-23T00:36:58	WatchWorkflow	COMPLETED	watch-rca-auto-default-deployment-demo-web
+2026-12-23T00:35:38	2026-12-23T00:36:36	ReflectionWorkflow	COMPLETED	reflection-1223-003538
+2026-12-23T00:35:40	2026-12-23T00:36:36	SpotWorkflow	COMPLETED	ao-reflection-bf9aff2960-1
+2026-12-23T00:36:06	2026-12-23T00:36:57	SpotWorkflow	COMPLETED	ao-watch-86e8063eb5-1
+2026-12-23T00:43:58	-	ReasoningWorkflow	RUNNING	reasoning-1223-004358
+2026-12-23T00:43:59	-	SpotWorkflow	RUNNING	ao-reasoning-1ca52ddd99-1
+# exit: 0
+
+$ kubectl -n default rollout history deploy/demo-web
+# 2026-12-23T00:45:31Z
+deployment.apps/demo-web 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
+# exit: 0
+
+$ kubectl -n default get deploy demo-web --show-managed-fields -o json | jq -c '{created: .metadata.creationTimestamp, revision: .metadata.annotations["deployment.kubernetes.io/revision"], image: .spec.template.spec.containers[0].image, ready: .status.readyReplicas, changedBy: [.metadata.managedFields[] | [.manager, .time]]}'
+# 2026-12-23T00:45:31Z
+{"created":"2026-12-23T00:18:30Z","revision":"2","image":"nginx:1.27","ready":1,"changedBy":[["kubectl-client-side-apply","2026-12-23T00:18:30Z"],["kubectl-set","2026-12-23T00:32:10Z"],["kube-controller-manager","2026-12-23T00:32:22Z"]]}
+# exit: 0
+
+$ kubectl -n default get rs -l app=demo-web -o json | jq -c '.items[] | {name: .metadata.name, created: .metadata.creationTimestamp, revision: .metadata.annotations["deployment.kubernetes.io/revision"], image: .spec.template.spec.containers[0].image, ready: .status.readyReplicas}'
+# 2026-12-23T00:45:31Z
+{"name":"demo-web-6768749f44","created":"2026-12-23T00:18:30Z","revision":"1","image":"nginx:no-such-tag","ready":null}
+{"name":"demo-web-6bb474db4d","created":"2026-12-23T00:32:10Z","revision":"2","image":"nginx:1.27","ready":1}
+# exit: 0
+
+$ kubectl -n default get pods -l app=demo-web -o json | jq -c '.items[] | {name: .metadata.name, created: .metadata.creationTimestamp, started: .status.containerStatuses[0].state.running.startedAt, ready: [.status.conditions[] | select(.type=="Ready") | .lastTransitionTime][0]}'
+# 2026-12-23T00:45:32Z
+{"name":"demo-web-6bb474db4d-nf28k","created":"2026-12-23T00:32:10Z","started":"2026-12-23T00:32:17Z","ready":"2026-12-23T00:32:17Z"}
+# exit: 0
+
+$ kubectl -n default get applications.app.k8s.io demo-web -o json | jq -c '{created: .metadata.creationTimestamp, componentsReady: .status.componentsReady, conditions: [.status.conditions[] | {type, status, reason, lastTransitionTime}]}'
+# 2026-12-23T00:45:32Z
+{"created":"2026-12-23T00:18:30Z","componentsReady":"1/1","conditions":[{"type":"Ready","status":"True","reason":"ComponentsReady","lastTransitionTime":"2026-12-23T00:32:17Z"},{"type":"Error","status":"False","reason":"NoError","lastTransitionTime":"2026-12-23T00:18:30Z"}]}
+# exit: 0
+
+$ kubectl -n default get events --sort-by=.lastTimestamp -o custom-columns=FIRST:.firstTimestamp,LAST:.lastTimestamp,TYPE:.type,REASON:.reason,OBJECT:.involvedObject.name,MESSAGE:.message | grep -E 'FIRST|demo-web' | cut -c1-260
+# 2026-12-23T00:45:32Z
+FIRST                  LAST                   TYPE      REASON              OBJECT                      MESSAGE
+<nil>                  <nil>                  Normal    Scheduled           demo-web-6768749f44-jd2p5   Successfully assigned default/demo-web-6768749f44-jd2p5 to abox-worker
+<nil>                  <nil>                  Normal    Scheduled           demo-web-6bb474db4d-nf28k   Successfully assigned default/demo-web-6bb474db4d-nf28k to abox-worker2
+2026-12-23T00:18:30Z   2026-12-23T00:18:30Z   Normal    SuccessfulCreate    demo-web-6768749f44         Created pod: demo-web-6768749f44-jd2p5
+2026-12-23T00:18:30Z   2026-12-23T00:18:30Z   Normal    ScalingReplicaSet   demo-web                    Scaled up replica set demo-web-6768749f44 from 0 to 1
+2026-12-23T00:18:30Z   2026-12-23T00:21:40Z   Normal    Pulling             demo-web-6768749f44-jd2p5   Pulling image "nginx:no-such-tag"
+2026-12-23T00:18:31Z   2026-12-23T00:21:40Z   Warning   Failed              demo-web-6768749f44-jd2p5   Error: ErrImagePull
+2026-12-23T00:18:31Z   2026-12-23T00:21:40Z   Warning   Failed              demo-web-6768749f44-jd2p5   Failed to pull image "nginx:no-such-tag": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/nginx:no-such-tag": failed to
+2026-12-23T00:18:31Z   2026-12-23T00:28:36Z   Warning   Failed              demo-web-6768749f44-jd2p5   Error: ImagePullBackOff
+2026-12-23T00:18:31Z   2026-12-23T00:28:36Z   Normal    BackOff             demo-web-6768749f44-jd2p5   Back-off pulling image "nginx:no-such-tag"
+2026-12-23T00:32:10Z   2026-12-23T00:32:10Z   Normal    SuccessfulCreate    demo-web-6bb474db4d         Created pod: demo-web-6bb474db4d-nf28k
+2026-12-23T00:32:10Z   2026-12-23T00:32:10Z   Normal    ScalingReplicaSet   demo-web                    Scaled up replica set demo-web-6bb474db4d from 0 to 1
+2026-12-23T00:32:11Z   2026-12-23T00:32:11Z   Normal    Pulling             demo-web-6bb474db4d-nf28k   Pulling image "nginx:1.27"
+2026-12-23T00:32:17Z   2026-12-23T00:32:17Z   Normal    SuccessfulDelete    demo-web-6768749f44         Deleted pod: demo-web-6768749f44-jd2p5
+2026-12-23T00:32:17Z   2026-12-23T00:32:17Z   Normal    Pulled              demo-web-6bb474db4d-nf28k   Successfully pulled image "nginx:1.27" in 6.368s (6.368s including waiting). Image size: 72406859 bytes.
+2026-12-23T00:32:17Z   2026-12-23T00:32:17Z   Normal    Created             demo-web-6bb474db4d-nf28k   Container created
+2026-12-23T00:32:17Z   2026-12-23T00:32:17Z   Normal    Started             demo-web-6bb474db4d-nf28k   Container started
+2026-12-23T00:32:17Z   2026-12-23T00:32:17Z   Normal    ScalingReplicaSet   demo-web                    Scaled down replica set demo-web-6768749f44 from 1 to 0
+# exit: 0
+
+$ kubectl -n alwayson logs deploy/alwayson | grep -E '"component":"applications"|"issue.id":"iss-3"|team_message|reflection pass (starting|failed|done)|model cap reached' | grep -v '"level":"debug"' | cut -c1-650
+# 2026-12-23T00:45:32Z
+{"level":"info","component":"applications","resource":"app.k8s.io/v1beta1, Resource=applications","time":"2026-12-23T00:13:58Z","message":"watching Applications"}
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","issue_ids":["iss-1"],"critical_bypass":true,"fingerprint":"c05fc432c7c62c03","open_issues":1,"pressure":[],"time":"2026-12-23T00:14:44Z","message":"reflection pass starting"}
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","model":"gemini-3.8-flash","summary":"The workspace has one warning issue (iss-1) regarding readiness probe failures on ax-pool during startup. The affected pod has since registered and recovered to Ready status, with all replicas running normally.","memory_written":1,"memory_retired":0,"memory_skipped":0,"messages":0,"risks":0,"actions":["close iss-1"],"rules":[],"tool_calls":12,"duration_ms":75254,"time":"2026-12-23T00:15:59Z","message":"reflection pass done"}
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","issue_ids":["iss-1","iss-2"],"critical_bypass":true,"fingerprint":"da36b77a2bb021fa","open_issues":1,"pressure":[],"time":"2026-12-23T00:16:49Z","message":"reflection pass starting"}
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","model":"gemini-3.8-flash","summary":"The workspace has one open warning issue (iss-2) for agentgateway due to a container crash and transient BackOff following a lost leader election lease. The controller pod has since restarted, successfully re-acquired the leader lease at 00:16:39Z, and is running Ready (1/1).","memory_written":1,"memory_retired":0,"memory_skipped":0,"messages":0,"risks":0,"actions":["close iss-2"],"rules":[],"tool_calls":15,"duration_ms":53309,"time":"2026-12-23T00:17:42Z","message":"reflection pass done"}
+{"level":"info","component":"applications","application":"default/demo-web","ready":"False","reason":"ComponentsNotReady","components":"0/1","time":"2026-12-23T00:18:30Z","message":"application state"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":true,"service":"demo-web","severity":"critical","blast":0.6,"time":"2026-12-23T00:18:32Z","message":"issue remembered"}
+{"level":"info","component":"xray","component":"xray","type":"issue","workspace":"abox","old_qn":["mem.alwayson//memory/20261223T001832.172Z-issue-iss-3.md::20261223T001832.172Z-issue-iss-3"],"issue_id":"iss-3","time":"2026-12-23T00:18:32Z","message":"replaced memory notes"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"critical","blast":0.6,"time":"2026-12-23T00:18:32Z","message":"issue remembered"}
+{"level":"info","component":"analyzer","component":"decision","issue.id":"iss-3","service":"demo-web","starting_severity":"critical","verdict":"warning","probability":0.6824838126027565,"severity":"warning","changed":true,"latency_ms":348,"model":"models/gemini-decision-1","time":"2026-12-23T00:18:32Z","message":"decision"}
+{"level":"info","component":"xray","component":"xray","type":"issue","workspace":"abox","old_qn":["mem.alwayson//memory/20261223T001832.632Z-issue-iss-3.md::20261223T001832.632Z-issue-iss-3"],"issue_id":"iss-3","time":"2026-12-23T00:18:33Z","message":"replaced memory notes"}
+{"level":"info","issue.id":"iss-3","severity":"warning","service":"demo-web","time":"2026-12-23T00:18:33Z","message":"queued for reflection"}
+{"level":"info","component":"xray","component":"xray","type":"issue","workspace":"abox","old_qn":["mem.alwayson//memory/20261223T001832.682Z-issue-iss-3.md::20261223T001832.682Z-issue-iss-3"],"issue_id":"iss-3","time":"2026-12-23T00:18:33Z","message":"replaced memory notes"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:18:33Z","message":"issue remembered"}
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","issue_ids":["iss-2","iss-3"],"critical_bypass":true,"fingerprint":"19ef25bc6a86f784","open_issues":1,"pressure":[],"time":"2026-12-23T00:19:17Z","message":"reflection pass starting"}
+{"level":"warn","announce":true,"kind":"team_message","workspace":"abox","title":"demo-web deployment failing due to ImagePullBackOff","cause":"demo-web configured with non-existent container image tag","severity":"warning","issue_ids":["iss-3"],"announce_key":"41db69ed5bb7fd56","body":"Deployment demo-web in namespace default is failing to launch pod demo-web-6768749f44-jd2p5 due to ImagePullBackOff (image \"nginx:no-such-tag\" does not exist in docker.io/library/nginx).","time":"2026-12-23T00:19:26Z","message":"reflection message"}
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","model":"gemini-3.8-flash","summary":"The workspace has one open warning issue (iss-3) for service demo-web, where deployment demo-web has 0/1 available replicas due to an ImagePullBackOff error caused by a nonexistent image tag (\"nginx:no-such-tag\"). Other workloads are currently operating normally.","memory_written":0,"memory_retired":0,"memory_skipped":0,"messages":1,"risks":0,"actions":[],"rules":[],"tool_calls":8,"duration_ms":9384,"time":"2026-12-23T00:19:27Z","message":"reflection pass done"}
+{"level":"info","component":"reflection","workspace":"abox","trigger":"issue_change","issue_ids":["iss-4"],"critical_bypass":true,"fingerprint":"53a80eae5680e9c5","open_issues":2,"pressure":[],"time":"2026-12-23T00:22:14Z","message":"reflection pass starting"}
+{"level":"warn","component":"usage","model":"gemini-3.8-flash","limit":"tpm","window":"minute","resets_at":"2026-12-23T00:23:00Z","used":235805,"cap":200000,"time":"2026-12-23T00:22:48Z","message":"model cap reached"}
+{"level":"error","component":"reflection","error":"reflection model gemini-3.8-flash: model cap reached, resets at 2026-12-23T00:23:00Z","workspace":"abox","trigger":"issue_change","time":"2026-12-23T00:22:48Z","message":"reflection pass failed"}
+{"level":"info","component":"xray","component":"xray","type":"issue","workspace":"abox","old_qn":["mem.alwayson//memory/20261223T001833.029Z-issue-iss-3.md::20261223T001833.029Z-issue-iss-3"],"issue_id":"iss-3","time":"2026-12-23T00:23:38Z","message":"replaced memory notes"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:23:38Z","message":"issue remembered"}
+{"level":"info","component":"xray","component":"xray","type":"issue","workspace":"abox","old_qn":["mem.alwayson//memory/20261223T002338.222Z-issue-iss-3.md::20261223T002338.222Z-issue-iss-3"],"issue_id":"iss-3","time":"2026-12-23T00:23:38Z","message":"replaced memory notes"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:23:38Z","message":"issue remembered"}
+{"level":"info","component":"xray","component":"xray","type":"issue","workspace":"abox","old_qn":["mem.alwayson//memory/20261223T002338.643Z-issue-iss-3.md::20261223T002338.643Z-issue-iss-3"],"issue_id":"iss-3","time":"2026-12-23T00:23:38Z","message":"replaced memory notes"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:23:38Z","message":"issue remembered"}
+{"level":"info","component":"xray","component":"xray","type":"issue","workspace":"abox","old_qn":["mem.alwayson//memory/20261223T002338.824Z-issue-iss-3.md::20261223T002338.824Z-issue-iss-3"],"issue_id":"iss-3","time":"2026-12-23T00:23:39Z","message":"replaced memory notes"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:23:39Z","message":"issue remembered"}
+{"level":"info","component":"xray","component":"xray","type":"issue","workspace":"abox","old_qn":["mem.alwayson//memory/20261223T002339.260Z-issue-iss-3.md::20261223T002339.260Z-issue-iss-3"],"issue_id":"iss-3","time":"2026-12-23T00:28:59Z","message":"replaced memory notes"}
+{"level":"info","component":"analyzer","issue.id":"iss-3","new":false,"service":"demo-web","severity":"warning","blast":0.6,"time":"2026-12-23T00:28:59Z","message":"issue remembered"}
+{"level":"info","component":"applications","application":"default/demo-web","ready":"True","reason":"ComponentsReady","components":"1/1","was":"False","closed":["iss-3"],"time":"2026-12-23T00:32:17Z","message":"application state"}
+# exit: 0
+
+$ kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 20 http://127.0.0.1:8090/api/issues | jq -c '{total, issues: [.issues[] | {issue_id, service, status, severity, first_seen, last_seen}]}'
+# 2026-12-23T00:45:32Z
+{"total":1,"issues":[{"issue_id":"iss-4","service":"agentgateway","status":"open","severity":"warning","first_seen":"2026-12-23T00:21:29Z","last_seen":"2026-12-23T00:21:29Z"}]}
+# exit: 0
+
+$ set -o pipefail; bash lab5/src/temporal.sh history reflection-1223-002358 | python3 -I lab5/src/check-history.py --decode | jq -c '.events[] | select(.workflowExecutionCompletedEventAttributes) | {time: .eventTime, text: .workflowExecutionCompletedEventAttributes.result.payloads[0].Text}'
+# 2026-12-23T00:45:32Z
+{"time":"2026-12-23T00:25:38.801685928Z","text":"Issues iss-1, iss-2, and iss-4 are transient startup noise, with iss-4 being a duplicate alert for agentgateway which has already recovered. Issue iss-3 is an active failure caused by an invalid image tag on demo-web. Update the demo-web image tag to a valid release and close the resolved issues."}
+# exit: 0
+
+$ for w in rca-req-776b1df20bbaa488 rca-auto-default-deployment-demo-web; do bash lab5/src/temporal.sh history $w | python3 -I lab5/src/check-history.py --decode | jq -c --arg w $w '.events[] | select(.activityTaskScheduledEventAttributes.activityType.name=="OpenRoom") | [$w, .activityTaskScheduledEventAttributes.input.payloads]'; done
+# 2026-12-23T00:45:33Z
+["rca-req-776b1df20bbaa488",["bus-rca","Investigations"]]
+["rca-req-776b1df20bbaa488",["alwayson","alwayson team"]]
+["rca-auto-default-deployment-demo-web",["bus-rca","Investigations"]]
+["rca-auto-default-deployment-demo-web",["alwayson","alwayson team"]]
+# exit: 0
+
+$ f() { date -u -d "$1" +%s; }; s=$(kubectl -n default get deploy demo-web -o jsonpath='{.metadata.creationTimestamp}'); x=$(kubectl -n default get deploy demo-web --show-managed-fields -o json | jq -r '.metadata.managedFields[] | select(.manager=="kubectl-set").time'); r=$(kubectl -n default get applications.app.k8s.io demo-web -o json | jq -r '.status.conditions[] | select(.type=="Ready").lastTransitionTime'); q=$(bash lab5/src/temporal.sh list-json | jq -r '.[] | select(.execution.workflowId=="rca-auto-default-deployment-demo-web") | .startTime'); echo "make demo -> investigation start: $(( $(f $q) - $(f $s) )) s"; echo "make demo-fix -> Application Ready=True: $(( $(f $r) - $(f $x) )) s"
+# 2026-12-23T00:45:33Z
+make demo -> investigation start: 704 s
+make demo-fix -> Application Ready=True: 7 s
+# exit: 0
+
+$ bash lab5/src/temporal.sh list-json | jq -r '.[] | select(.execution.workflowId | test("reasoning-")) | [.startTime[0:19], (.closeTime // "-")[0:19], .type.name, .status[26:], .execution.workflowId] | @tsv'
+# 2026-12-23T00:46:52Z
+2026-12-23T00:11:17	-	LoopWorkflow	RUNNING	alwayson-reasoning-loop
+2026-12-23T00:43:58	2026-12-23T00:45:44	ReasoningWorkflow	COMPLETED	reasoning-1223-004358
+2026-12-23T00:43:59	2026-12-23T00:45:44	SpotWorkflow	COMPLETED	ao-reasoning-1ca52ddd99-1
+# exit: 0
+
+$ for w in rca-req-776b1df20bbaa488 rca-auto-default-deployment-demo-web; do bash lab5/src/temporal.sh history $w | python3 -I lab5/src/check-history.py --decode | jq -c --arg w $w '.events[] | select(.activityTaskScheduledEventAttributes.activityType.name=="Ask") | {workflow: $w, room: .activityTaskScheduledEventAttributes.input.payloads[0]}'; done
+# 2026-12-23T00:47:11Z
+{"workflow":"rca-req-776b1df20bbaa488","room":"!fm2BqmdGbeYZfqI8LAoj56v7jl_6ETAfNRM4U6Z6wzU"}
+{"workflow":"rca-auto-default-deployment-demo-web","room":"!fm2BqmdGbeYZfqI8LAoj56v7jl_6ETAfNRM4U6Z6wzU"}
+# exit: 0
+

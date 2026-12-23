@@ -1,0 +1,38 @@
+$ python3 -I lab5/evidence/03d-checker-test.py
+# 2026-12-23T00:43:02Z
+ok   fake JWT, in a base64 payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake JWT, nested base64 in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake JWT, base64 in plain text (describe output): exit 3, --decode exit 3 (want 3); json=False events=0 payloads=0 undecodable=0; value printed: False
+ok   fake JWT, at the start of a line in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+MISS fake JWT, nested base64 at the start of a line: exit 0, --decode exit 0 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   KUBE_TOKEN name, in a base64 payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   KUBE_TOKEN name, nested base64 in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   KUBE_TOKEN name, base64 in plain text (describe output): exit 3, --decode exit 3 (want 3); json=False events=0 payloads=0 undecodable=0; value printed: False
+ok   KUBE_TOKEN name, at the start of a line in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+MISS KUBE_TOKEN name, nested base64 at the start of a line: exit 0, --decode exit 0 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake AIza key, in a base64 payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake AIza key, nested base64 in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake AIza key, base64 in plain text (describe output): exit 3, --decode exit 3 (want 3); json=False events=0 payloads=0 undecodable=0; value printed: False
+ok   fake AIza key, at the start of a line in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+MISS fake AIza key, nested base64 at the start of a line: exit 0, --decode exit 0 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake sk key, in a base64 payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake sk key, nested base64 in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake sk key, base64 in plain text (describe output): exit 3, --decode exit 3 (want 3); json=False events=0 payloads=0 undecodable=0; value printed: False
+MISS fake sk key, at the start of a line in a payload: exit 0, --decode exit 0 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: True
+MISS fake sk key, nested base64 at the start of a line: exit 0, --decode exit 0 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake xat key, in a base64 payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake xat key, nested base64 in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake xat key, base64 in plain text (describe output): exit 3, --decode exit 3 (want 3); json=False events=0 payloads=0 undecodable=0; value printed: False
+ok   fake xat key, at the start of a line in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+MISS fake xat key, nested base64 at the start of a line: exit 0, --decode exit 0 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake github_pat, in a base64 payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake github_pat, nested base64 in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   fake github_pat, base64 in plain text (describe output): exit 3, --decode exit 3 (want 3); json=False events=0 payloads=0 undecodable=0; value printed: False
+ok   fake github_pat, at the start of a line in a payload: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+MISS fake github_pat, nested base64 at the start of a line: exit 0, --decode exit 0 (want 3); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   clean payload: exit 0, --decode exit 0 (want 0); json=True events=1 payloads=1 undecodable=0; value printed: False
+ok   clean payload is printed decoded with --decode
+ok   undecodable (binary) payload is counted and refused: exit 3, --decode exit 3 (want 3); json=True events=1 payloads=1 undecodable=1; value printed: False
+wrong results: 7
+# exit: 1
+

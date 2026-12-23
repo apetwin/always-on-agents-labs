@@ -1,0 +1,33 @@
+$ grep -n 'DRAFT: to be edited by Andriy' lab5/README.md
+# 2026-12-23T00:46:07Z
+230:> DRAFT: to be edited by Andriy. The adviser agent drafted this table from the Temporal
+# exit: 0
+
+$ sed -n '/^## L5.3/,$p' lab5/README.md | grep -E '^\|' | grep -cvE '^\| My task|^\|---'
+# 2026-12-23T00:46:07Z
+10
+# exit: 0
+
+$ curl -sSL -m 30 -o /dev/null -w "%{http_code} %{url_effective}\n" https://docs.temporal.io/design-patterns/; page="$(curl -sSL -m 30 https://docs.temporal.io/design-patterns/ | sed -e "s/<script[^>]*>.*<\/script>//g" -e "s/<[^>]*>/\n/g" -e "s/&amp;/\&/g")"; for p in "Delayed Start" "Early Return" "Polling External Services" "Updatable Timer" "Entity Workflow" "Signal with Start" "Event Accumulator" "Parallel Execution" "Fan-Out with Child Workflows" "Downstream Rate Limiting" "Delayed Retry" "Fixed Count of Retries" "Non-Retryable Errors" "Approval" "Continue-As-New" "Worker-Specific Task Queues" "Child Workflows" "No Such Pattern (negative check)"; do n="$(printf "%s\n" "$page" | grep -cxF -- "$p")"; i="$(printf "%s\n" "$page" | grep -ciF -- "$p")"; echo "$p: exact=$n contains=$i"; done
+# 2026-12-23T00:46:07Z
+200 https://docs.temporal.io/design-patterns
+Delayed Start: exact=1 contains=1
+Early Return: exact=1 contains=3
+Polling External Services: exact=1 contains=1
+Updatable Timer: exact=1 contains=1
+Entity Workflow: exact=1 contains=1
+Signal with Start: exact=1 contains=1
+Event Accumulator: exact=1 contains=1
+Parallel Execution: exact=1 contains=1
+Fan-Out with Child Workflows: exact=1 contains=1
+Downstream Rate Limiting: exact=1 contains=1
+Delayed Retry: exact=1 contains=1
+Fixed Count of Retries: exact=1 contains=1
+Non-Retryable Errors: exact=1 contains=1
+Approval: exact=1 contains=2
+Continue-As-New: exact=1 contains=2
+Worker-Specific Task Queues: exact=1 contains=1
+Child Workflows: exact=1 contains=5
+No Such Pattern (negative check): exact=0 contains=0
+# exit: 0
+

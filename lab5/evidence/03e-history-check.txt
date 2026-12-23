@@ -1,0 +1,85 @@
+$ sha256sum lab5/src/check-history.py
+# 2026-12-23T00:53:41Z
+1d2b22e19034379dc6736300bdc90060d84a71b709a11e40c3d2cac1d443daa7  lab5/src/check-history.py
+# exit: 0
+
+$ bash lab5/src/temporal.sh history rca-auto-default-deployment-demo-web | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:41Z
+input bytes=94770 json=True events=156 payloads=52 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ bash lab5/src/temporal.sh history watch-rca-auto-default-deployment-demo-web | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:42Z
+input bytes=86107 json=True events=143 payloads=51 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ bash lab5/src/temporal.sh history rca-req-776b1df20bbaa488 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:42Z
+input bytes=124160 json=True events=219 payloads=62 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ bash lab5/src/temporal.sh history reflection-1223-002358 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:42Z
+input bytes=93078 json=True events=158 payloads=42 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ bash lab5/src/temporal.sh history reflection-1223-003538 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:42Z
+input bytes=71902 json=True events=122 payloads=36 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ bash lab5/src/temporal.sh history reasoning-1223-004358 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:43Z
+input bytes=104302 json=True events=170 payloads=44 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ bash lab5/src/temporal.sh history ao-rca-ec476bc65a-1 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:43Z
+input bytes=1866204 json=True events=246 payloads=97 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ bash lab5/src/temporal.sh history ao-watch-86e8063eb5-1 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:45Z
+input bytes=1821665 json=True events=229 payloads=90 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ bash lab5/src/temporal.sh history ao-rca-de14e3211c-1 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:46Z
+input bytes=4519480 json=True events=552 payloads=218 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ bash lab5/src/temporal.sh history ao-reflection-76567326f0-1 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:50Z
+input bytes=2779759 json=True events=360 payloads=141 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ bash lab5/src/temporal.sh history ao-reflection-bf9aff2960-1 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:53Z
+input bytes=1902390 json=True events=246 payloads=97 undecodable=0
+matches: jwt=2, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=2
+event 236 EVENT_TYPE_ACTIVITY_TASK_COMPLETED: jwt
+# exit: 3
+
+$ bash lab5/src/temporal.sh history ao-reasoning-1ca52ddd99-1 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:53:54Z
+input bytes=4023854 json=True events=454 payloads=179 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ f=$(mktemp); set -o pipefail; bash lab5/src/temporal.sh history rca-auto-default-deployment-demo-web | python3 -I lab5/src/check-history.py --decode | bash scripts/redact.sh > $f; echo "--decode exit: $?"; sed -n '/^{$/,/^}$/p' lab5/evidence/03c-rca-history.txt | cmp - $f && echo 'same JSON as in 03c-rca-history.txt'; wc -c < $f; rm $f
+# 2026-12-23T00:53:57Z
+--decode exit: 0
+same JSON as in 03c-rca-history.txt
+77579
+# exit: 0
+

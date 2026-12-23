@@ -1,0 +1,164 @@
+$ git -C .work/abox-temporal rev-parse --abbrev-ref HEAD
+# 2026-12-23T00:45:08Z
+feat/temporal-demo
+# exit: 0
+
+$ git -C .work/abox-temporal log -1 --format='%H %cI %s'
+# 2026-12-23T00:45:08Z
+a5ec87a4d08512b10465d8631edeca0257d24a8b 2026-12-11T12:17:13Z alwayson 0.14.5: the goodbye is heard before the call ends
+# exit: 0
+
+$ git -C .work/abox-temporal ls-remote origin refs/heads/feat/temporal-demo
+# 2026-12-23T00:45:08Z
+a5ec87a4d08512b10465d8631edeca0257d24a8b	refs/heads/feat/temporal-demo
+# exit: 0
+
+$ git -C .work/abox-temporal diff --stat HEAD; git -C .work/abox-temporal status --short
+# 2026-12-23T00:45:08Z
+?? bootstrap/abox-config
+# exit: 0
+
+$ kubectl -n flux-system get ocirepository releases -o jsonpath='{.spec.url} {.status.artifact.revision}{"\n"}'
+# 2026-12-23T00:45:08Z
+oci://ghcr.io/den-vasyliev/abox/releases-temporal-demo 1.10.5@sha256:feb2ab0242dca37b1b7f3f13616f4bcd756e14f7d6827b6bb016bf372ef0d0af
+# exit: 0
+
+$ kubectl get nodes
+# 2026-12-23T00:45:09Z
+NAME                 STATUS   ROLES           AGE   VERSION
+abox-control-plane   Ready    control-plane   39m   v1.37.0
+abox-worker          Ready    <none>          39m   v1.37.0
+abox-worker2         Ready    <none>          39m   v1.37.0
+# exit: 0
+
+$ kubectl get helmrelease -A
+# 2026-12-23T00:45:09Z
+NAMESPACE                          NAME                AGE   READY   STATUS
+agentgateway-system                agentgateway        37m   True    Helm install succeeded for release agentgateway-system/agentgateway.v1 with chart agentgateway@1.8.1+3ad5431a1b83
+agentgateway-system                agentgateway-crds   38m   True    Helm install succeeded for release agentgateway-system/agentgateway-crds.v1 with chart agentgateway-crds@1.8.1+34274cfca7f1
+alwayson                           alwayson            37m   True    Helm install succeeded for release alwayson/alwayson.v1 with chart alwayson@0.14.5
+application                        application         37m   True    Helm install succeeded for release application/app-controller.v1 with chart app-controller@0.1.0
+ate-system                         substrate           37m   True    Helm install succeeded for release ate-system/substrate.v1 with chart substrate@1.0.1+336c12f7f265
+ate-system                         substrate-atelet    37m   True    Helm install succeeded for release ate-system/substrate-atelet.v1 with chart substrate-atelet@1.0.1+233e1ed8f74a
+ate-system                         substrate-crds      38m   True    Helm install succeeded for release ate-system/substrate-crds.v1 with chart substrate-crds@1.0.1+3ed670bacd56
+ego                                ego                 37m   True    Helm install succeeded for release ego/ego.v1 with chart ego@0.10.3
+kagent                             kagent              37m   True    Helm install succeeded for release kagent/kagent.v1 with chart kagent@1.0.1+1c491dde742b
+kagent                             kagent-crds         38m   True    Helm install succeeded for release kagent/kagent-crds.v1 with chart kagent-crds@1.0.1+6fda1c3d10eb
+podcertificate-controller-system   substrate-podcert   37m   True    Helm install succeeded for release podcertificate-controller-system/substrate-podcert.v1 with chart substrate-podcert@1.0.1+366b0431ed99
+xray                               xray                37m   True    Helm install succeeded for release xray/xray.v1 with chart xray@2.12.0
+# exit: 0
+
+$ kubectl get gateway,httproute -A
+# 2026-12-23T00:45:09Z
+NAMESPACE             NAME                                                      CLASS          ADDRESS      PROGRAMMED   AGE
+agentgateway-system   gateway.gateway.networking.k8s.io/agentgateway-external   agentgateway   172.18.0.5   True         37m
+
+NAMESPACE   NAME                                                 HOSTNAMES                                                         AGE
+ego         httproute.gateway.networking.k8s.io/ego-otlp-https   ["agentgateway-external.agentgateway-system.svc.cluster.local"]   37m
+kagent      httproute.gateway.networking.k8s.io/kagent                                                                             37m
+matrix      httproute.gateway.networking.k8s.io/matrix-https     ["agentgateway-external.agentgateway-system.svc.cluster.local"]   37m
+temporal    httproute.gateway.networking.k8s.io/temporal-https   ["agentgateway-external.agentgateway-system.svc.cluster.local"]   37m
+xray        httproute.gateway.networking.k8s.io/xray             ["xray.localtest.me"]                                             37m
+xray        httproute.gateway.networking.k8s.io/xray-https       ["agentgateway-external.agentgateway-system.svc.cluster.local"]   37m
+# exit: 0
+
+$ kubectl get pods -n ate-system
+# 2026-12-23T00:45:09Z
+NAME                                       READY   STATUS      RESTARTS   AGE
+ate-api-server-76dd8c74f-cjkq4             2/2     Running     0          35m
+ate-api-server-76dd8c74f-t4gtx             2/2     Running     0          35m
+ate-controller-88d8cf4b9-ch4zc             1/1     Running     0          35m
+ate-idp-server-9fc74464c-6f6z4             1/1     Running     0          35m
+ate-idp-server-9fc74464c-l6nd9             1/1     Running     0          35m
+atelet-njfj6                               2/2     Running     0          36m
+atelet-xqvlw                               2/2     Running     0          36m
+atenet-egress-f59d869cc-4ftqs              1/1     Running     0          35m
+atenet-router-556c5ff957-7kww9             1/1     Running     0          35m
+k8s-credential-provider-66b6bbfd48-gx9gq   1/1     Running     0          35m
+rustfs-545745bdf6-2j4f2                    1/1     Running     0          35m
+rustfs-bucket-init-4hv5w                   0/1     Completed   0          35m
+# exit: 0
+
+$ kubectl get pods -n ego
+# 2026-12-23T00:45:09Z
+NAME                   READY   STATUS    RESTARTS   AGE
+ego-6d494dc8bf-sl4dz   1/1     Running   0          37m
+# exit: 0
+
+$ kubectl get pods -n xray
+# 2026-12-23T00:45:09Z
+NAME                    READY   STATUS    RESTARTS   AGE
+xray-6969888797-m885n   2/2     Running   0          37m
+# exit: 0
+
+$ kubectl get pods -n temporal
+# 2026-12-23T00:45:09Z
+NAME                      READY   STATUS    RESTARTS   AGE
+temporal-fdfbfd9d-4t926   1/1     Running   0          37m
+# exit: 0
+
+$ kubectl get pods -n matrix
+# 2026-12-23T00:45:09Z
+NAME                    READY   STATUS    RESTARTS   AGE
+cinny-6645c99b5-nzs7z   1/1     Running   0          37m
+continuwuity-0          1/1     Running   0          37m
+# exit: 0
+
+$ kubectl get pods -n application
+# 2026-12-23T00:45:09Z
+NAME                              READY   STATUS    RESTARTS   AGE
+app-controller-6cc4c7cccd-9k88h   1/1     Running   0          37m
+# exit: 0
+
+$ kubectl get pods -n alwayson
+# 2026-12-23T00:45:10Z
+NAME                        READY   STATUS    RESTARTS   AGE
+alwayson-6cd5bfc8f4-9mlfh   1/1     Running   0          31m
+# exit: 0
+
+$ kubectl get pods -n ax-system
+# 2026-12-23T00:45:10Z
+NAME                        READY   STATUS    RESTARTS   AGE
+ax-postgres-0               1/1     Running   0          37m
+ax-server-89d994bf9-p44pt   1/1     Running   0          37m
+# exit: 0
+
+$ kubectl get pods -n agentgateway-system
+# 2026-12-23T00:45:10Z
+NAME                                     READY   STATUS    RESTARTS      AGE
+agentgateway-749b485c89-n67ll            1/1     Running   3 (29m ago)   37m
+agentgateway-external-684f646d79-qdrnh   1/1     Running   0             36m
+# exit: 0
+
+$ kubectl get pods -n kagent
+# 2026-12-23T00:45:10Z
+NAME                                 READY   STATUS    RESTARTS      AGE
+kagent-controller-5887b7c798-dktgk   1/1     Running   1 (29m ago)   34m
+kagent-default-7965d96fb5-6z47d      1/1     Running   0             34m
+kagent-postgresql-0                  1/1     Running   0             37m
+kagent-tools-5b7c6fbcc5-6nz47        1/1     Running   0             34m
+kagent-ui-76d77fc794-mnlqs           1/1     Running   0             34m
+# exit: 0
+
+$ kubectl get svc -n agentgateway-system
+# 2026-12-23T00:45:10Z
+NAME                    TYPE           CLUSTER-IP     EXTERNAL-IP   PORT(S)                      AGE
+agentgateway            ClusterIP      10.96.3.78     <none>        9978/TCP,9093/TCP,9092/TCP   37m
+agentgateway-external   LoadBalancer   10.96.131.42   172.18.0.5    80:31923/TCP,443:32533/TCP   36m
+# exit: 0
+
+$ kubectl get workerpools -A
+# 2026-12-23T00:45:10Z
+NAMESPACE   NAME             DESIRED   REPLICAS   READY   SANDBOXCONFIG    RESOLVED   AGE
+default     ax-pool          3         3          3       gvisor-default   True       37m
+kagent      kagent-default   1         1          1       gvisor-default   True       34m
+# exit: 0
+
+$ kubectl get harnesses -n kagent
+# 2026-12-23T00:45:10Z
+NAME             AGE
+claude-default   34m
+codex-default    34m
+kagent-default   34m
+# exit: 0
+

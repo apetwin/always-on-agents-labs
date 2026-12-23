@@ -1,0 +1,103 @@
+$ grep -oE "ghcr.io/triageagent-dev/alwayson@sha256:[0-9a-f]{64}" lab5/src/spot-task-template.yaml; docker image inspect "$REF" >/dev/null 2>&1 && echo "image was here before" || echo "image was not here before"
+# 2026-12-23T01:07:21Z
+ghcr.io/triageagent-dev/alwayson@sha256:22f536ff1cda47714b0e214278a2f3b513123c21a6e5866e9ac33c2741f7985f
+image was not here before
+# exit: 0
+
+$ docker pull -q "$REF" && docker image inspect "$REF" --format "{{json .RepoDigests}} {{.Os}}/{{.Architecture}}" && id=$(docker create "$REF") && docker cp -q "$id:/usr/local/bin/alwayson" "$D/alwayson"; docker rm "$id" >/dev/null && echo "container removed (it was never started)"; sha256sum "$D/alwayson" | cut -d" " -f1
+# 2026-12-23T01:07:21Z
+ghcr.io/triageagent-dev/alwayson@sha256:22f536ff1cda47714b0e214278a2f3b513123c21a6e5866e9ac33c2741f7985f
+["ghcr.io/triageagent-dev/alwayson@sha256:22f536ff1cda47714b0e214278a2f3b513123c21a6e5866e9ac33c2741f7985f"] linux/amd64
+container removed (it was never started)
+2115d4ba84a6b13ce92e7f494d4cbd49d9610d43552dbe9728a3a87096e728fc
+# exit: 0
+
+$ go version -m "$D/alwayson" | grep -E "^[^	]*: go|	path	|	mod	|vcs|-ldflags|-trimpath|GOARCH"
+# 2026-12-23T01:07:33Z
+/tmp/claude-1000/-workspaces-always-on-agents-labs/72d0d4db-b4e7-4d05-8451-77d7ad5962fd/scratchpad/img12/alwayson: go1.27.4
+	path	github.com/triageagent-dev/alwayson/cmd/alwayson
+	mod	github.com/triageagent-dev/alwayson	v0.0.0-20261211121628-8ee46f37a5a1	
+	build	-trimpath=true
+	build	GOARCH=amd64
+	build	vcs=git
+	build	vcs.revision=8ee46f37a5a1e73c726556356c1220f1c359fd73
+	build	vcs.time=2026-12-11T12:16:28Z
+	build	vcs.modified=false
+# exit: 0
+
+$ grep -aoE "vcs\.(revision|time|modified)=[0-9A-Za-z:.-]+" "$D/alwayson" | sort -u; echo "vcs strings found: $(grep -aoE "vcs\.(revision|time|modified)=" "$D/alwayson" | sort -u | wc -l)"
+# 2026-12-23T01:07:33Z
+vcs.modified=false
+vcs.revision=8ee46f37a5a1e73c726556356c1220f1c359fd73
+vcs.time=2026-12-11T12:16:28Z
+vcs strings found: 3
+# exit: 0
+
+$ git -C .work/alwayson-temporal log -1 --format="%H %cI %s" 8ee46f37
+# 2026-12-23T01:07:33Z
+8ee46f37a5a1e73c726556356c1220f1c359fd73 2026-12-11T12:16:28Z the video call hangs up once the goodbye has been heard
+# exit: 0
+
+$ docker rmi "$REF" >/dev/null && echo "image removed"; docker image inspect "$REF" >/dev/null 2>&1 && echo "image still here" || echo "image not here"
+# 2026-12-23T01:07:33Z
+image removed
+image not here
+# exit: 0
+
+$ df -h /
+# 2026-12-23T01:07:33Z
+Filesystem      Size  Used Avail Use% Mounted on
+overlay          32G   25G  5.7G  81% /
+# exit: 0
+
+$ source scripts/env.sh && bash lab5/src/temporal.sh history ao-reflection-bf9aff2960-1 | python3 -I -c "
+import sys, json, base64, re
+J = re.compile(r\"eyJ[A-Za-z0-9_-]{20,}\")
+def walk(o, path):
+    if isinstance(o, dict):
+        if \"metadata\" in o and isinstance(o.get(\"data\"), str):
+            walk(json.loads(base64.b64decode(o[\"data\"])), path + \".data(decoded)\")
+            return
+        for k, v in o.items(): walk(v, path + \".\" + k)
+    elif isinstance(o, list):
+        for i, v in enumerate(o): walk(v, path + \"[%d]\" % i)
+    elif isinstance(o, str):
+        for m in J.finditer(o):
+            run = next(r for r in re.finditer(r\"[A-Za-z0-9+/_-]+={0,2}\", o) if r.start() <= m.start() < r.end())
+            print(\"path:\", path)
+            print(\"string length:\", len(o), \"; match at\", m.start(), \", length\", len(m.group()))
+            print(\"base64 run around the match: from\", run.start(), \"to\", run.end(), \"; it is the whole string:\", len(run.group()) == len(o))
+            print(\"longer than the match:\", len(run.group()) > len(m.group()), \"; a dot follows the match (as in a JWT):\", o[m.end():m.end() + 1] == \".\")
+for e in json.load(sys.stdin)[\"events\"]:
+    walk(e, \"event \" + e[\"eventId\"])
+"
+# 2026-12-23T01:07:47Z
+path: event 236.activityTaskCompletedEventAttributes.result.payloads[0].data(decoded).content.parts[0].thoughtSignature
+string length: 2444 ; match at 1862 , length 54
+base64 run around the match: from 0 to 2444 ; it is the whole string: True
+longer than the match: True ; a dot follows the match (as in a JWT): False
+# exit: 0
+
+$ source scripts/env.sh && bash lab5/src/temporal.sh history ao-reasoning-1ca52ddd99-1 | jq -r "(.events[] | select(.eventId == \"92\" or .eventId == \"94\")) | [.eventId, .eventTime, .eventType, ((.activityTaskScheduledEventAttributes.input // .activityTaskCompletedEventAttributes.result).payloads[0].data | @base64d | fromjson | (.Tool // .Error))] | @tsv"
+# 2026-12-23T01:07:47Z
+92	2026-12-23T00:44:17.168005546Z	EVENT_TYPE_ACTIVITY_TASK_SCHEDULED	list_skills
+94	2026-12-23T00:44:17.601020796Z	EVENT_TYPE_ACTIVITY_TASK_COMPLETED	Tool execution failed. Details: skills map "skills" is not registered on this server
+# exit: 0
+
+$ grep -ciE "skills map|list_skills.*(fail|error)" .work/logs/l5.1-*
+# 2026-12-23T01:07:48Z
+.work/logs/l5.1-demo.log:0
+.work/logs/l5.1-health.log:0
+.work/logs/l5.1-make-down.log:0
+.work/logs/l5.1-make-run.log:0
+.work/logs/l5.1-model-gap.log:0
+.work/logs/l5.1-overrides.log:0
+.work/logs/l5.1-patch.log:0
+.work/logs/l5.1-rca-history.json:0
+.work/logs/l5.1-rca-result.log:0
+.work/logs/l5.1-smoke.log:0
+.work/logs/l5.1-temporal.log:0
+.work/logs/l5.1-times.log:0
+.work/logs/l5.1-usage.log:0
+# exit: 1
+

@@ -1,0 +1,149 @@
+$ bash lab5/src/temporal.sh list | tail -n +2 | awk '{print $2, $1}' | sort
+# 2026-12-23T00:43:59Z
+alwayson-reasoning-loop Running
+alwayson-reflection-loop Running
+alwayson-rsi-loop Running
+ao-rca-de14e3211c-1 Completed
+ao-rca-ec476bc65a-1 Completed
+ao-reasoning-1ca52ddd99-1 Running
+ao-reflection-76567326f0-1 Completed
+ao-reflection-bf9aff2960-1 Completed
+ao-watch-86e8063eb5-1 Completed
+rca-auto-default-deployment-demo-web Completed
+rca-req-776b1df20bbaa488 Completed
+reasoning-1223-004358 Running
+reflection-1223-002358 Completed
+reflection-1223-003538 Completed
+watch-rca-auto-default-deployment-demo-web Completed
+# exit: 0
+
+$ bash lab5/src/temporal.sh describe no-such-workflow
+# 2026-12-23T00:44:00Z
+Error: failed describing workflow: workflow not found for ID: no-such-workflow
+command terminated with exit code 1
+# exit: 1
+
+$ kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -S -Y off -O - -T 30 http://127.0.0.1:8090/api/durable/rca/no-such-id
+# 2026-12-23T00:44:00Z
+Connecting to 127.0.0.1:8090 (127.0.0.1:8090)
+  HTTP/1.1 400 Bad Request
+wget: server returned error: HTTP/1.1 400 Bad Request
+command terminated with exit code 1
+# exit: 1
+
+$ kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -S -Y off -O - -T 30 --post-data '{"Subject":"tester: must not start","Namespace":"default"}' http://127.0.0.1:8090/api/durable/rca
+# 2026-12-23T00:44:00Z
+Connecting to 127.0.0.1:8090 (127.0.0.1:8090)
+  HTTP/1.1 415 Unsupported Media Type
+wget: server returned error: HTTP/1.1 415 Unsupported Media Type
+command terminated with exit code 1
+# exit: 1
+
+$ bash lab5/src/temporal.sh list | tail -n +2 | awk '{print $2, $1}' | sort
+# 2026-12-23T00:44:06Z
+alwayson-reasoning-loop Running
+alwayson-reflection-loop Running
+alwayson-rsi-loop Running
+ao-rca-de14e3211c-1 Completed
+ao-rca-ec476bc65a-1 Completed
+ao-reasoning-1ca52ddd99-1 Running
+ao-reflection-76567326f0-1 Completed
+ao-reflection-bf9aff2960-1 Completed
+ao-watch-86e8063eb5-1 Completed
+rca-auto-default-deployment-demo-web Completed
+rca-req-776b1df20bbaa488 Completed
+reasoning-1223-004358 Running
+reflection-1223-002358 Completed
+reflection-1223-003538 Completed
+watch-rca-auto-default-deployment-demo-web Completed
+# exit: 0
+
+$ kubectl -n alwayson get configmap alwayson-agent-task -o json | jq -r '.data["task.yaml"]' | grep -E 'mcp-server|mcp-allow-tools'
+# 2026-12-23T00:44:06Z
+  - --mcp-server=xray=https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson
+  - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+  - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
+  - --mcp-allow-tools=k8s=events_list,namespaces_list,nodes_top,pods_get,pods_list,pods_list_in_namespace,pods_log,pods_top,resources_get,resources_list
+  - --mcp-allow-tools=xray=recall,remember,search_graph,search_graph_docs,get_graph_*,list_skills,get_skill
+# exit: 0
+
+$ bash lab5/src/temporal.sh history ao-rca-ec476bc65a-1 | python3 -I lab5/src/check-history.py
+# 2026-12-23T00:44:06Z
+input bytes=1866204 json=True events=246 payloads=97 undecodable=0
+matches: jwt=0, xat_=0, AIza=0, github_pat_=0, sk-=0, KUBE_TOKEN=0, syt_=0, private-key=0, codespace-host=0, value of GEMINI_API_KEY=0, value of GITHUB_PERSONAL_ACCESS_TOKEN=0; total=0
+# exit: 0
+
+$ echo 'Tools the model of a finished spot was offered (first model call of ao-rca-ec476bc65a-1):'; set -o pipefail; bash lab5/src/temporal.sh history ao-rca-ec476bc65a-1 | python3 -I lab5/src/check-history.py --decode | jq -r '[.events[] | select(.activityTaskScheduledEventAttributes.activityType.name=="googleadk.InvokeModel")][0].activityTaskScheduledEventAttributes.input | [paths(strings) as $p | select($p[-1]=="name") | getpath($p)] | unique | .[]' | tee /dev/stderr | grep -cE 'create|update|delete|patch|apply|scale|exec|run|write|push|merge|add|fork|forget|install'
+# 2026-12-23T00:45:45Z
+Tools the model of a finished spot was offered (first model call of ao-rca-ec476bc65a-1):
+events_list
+get_commit
+get_file_contents
+get_graph_impact
+get_graph_node
+get_graph_risk
+get_graph_stats
+get_label
+get_latest_release
+get_me
+get_release_by_tag
+get_skill
+get_tag
+get_team_members
+get_teams
+issue_read
+list_branches
+list_commits
+list_issue_fields
+list_issue_types
+list_issues
+list_pull_requests
+list_releases
+list_repository_collaborators
+list_skills
+list_tags
+namespaces_list
+nodes_top
+pods_get
+pods_list
+pods_list_in_namespace
+pods_log
+pods_top
+pull_request_read
+recall
+remember
+report_progress
+resources_get
+resources_list
+search_code
+search_commits
+search_graph
+search_graph_docs
+search_issues
+search_pull_requests
+search_repositories
+search_users
+ui_get
+0
+# exit: 1
+
+$ for q in 'list pods' 'get secrets' 'patch deployments.apps' 'create pods' 'delete pods' 'create pods/exec'; do printf '%s: ' "$q"; kubectl auth can-i $q -n default --as=system:serviceaccount:alwayson:alwayson; done; true
+# 2026-12-23T00:46:03Z
+list pods: yes
+get secrets: no
+patch deployments.apps: no
+create pods: no
+delete pods: no
+create pods/exec: no
+# exit: 0
+
+$ for q in 'list pods' 'get secrets' 'patch deployments.apps' 'create pods' 'delete pods' 'create pods/exec'; do printf '%s: ' "$q"; kubectl auth can-i $q -n default --as=system:serviceaccount:alwayson:alwayson-actor; done; true
+# 2026-12-23T00:46:04Z
+list pods: yes
+get secrets: no
+patch deployments.apps: no
+create pods: no
+delete pods: no
+create pods/exec: no
+# exit: 0
+

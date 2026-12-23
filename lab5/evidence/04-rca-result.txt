@@ -1,0 +1,26 @@
+$ bash lab5/src/checked.sh bash lab5/src/temporal.sh status rca-auto-default-deployment-demo-web
+# 2026-12-23T00:43:57Z
+Query result:
+  QueryResult  {"Agent":"ao-rca-ec476bc65a","Hypothesis":"The deployment demo-web fails to become ready because its pod is in ImagePullBackOff due to a non-existent container image tag nginx:no-such-tag.","Report":"Deployment demo-web fails to become ready because its pod is stuck in ImagePullBackOff due to the non-existent image nginx:no-such-tag. Update the deployment specification with a valid container image tag, such as nginx:latest or an intended release version.","State":"done","Steps":[{"Do":"model call 1"},{"Do":"tool events_list"},{"Do":"tool pods_list_in_namespace"},{"Do":"tool resources_get"},{"Do":"model call 2"},{"Do":"The deployment demo-web fails to become ready because its pod is in ImagePullBackOff due to a non-existent container image tag nginx:no-such-tag."},{"Do":"model call 3"},{"Do":"tool pods_get"},{"Do":"model call 4"},{"Do":"Confirmed that pod demo-web-6768749f44-jd2p5 cannot start because image nginx:no-such-tag does not exist in Docker Hub."},{"Do":"model call 5"}],"Watch":"watch-rca-auto-default-deployment-demo-web"}
+(checked: no secret-looking text)
+# exit: 0
+
+$ set -o pipefail; bash lab5/src/checked.sh kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 30 http://127.0.0.1:8090/api/durable/rca/rca-auto-default-deployment-demo-web | head -n 1 | jq '{State, Agent, Hypothesis, Report, Watch, steps: (.Steps | length)}'
+# 2026-12-23T00:43:57Z
+{
+  "State": "done",
+  "Agent": "ao-rca-ec476bc65a",
+  "Hypothesis": "The deployment demo-web fails to become ready because its pod is in ImagePullBackOff due to a non-existent container image tag nginx:no-such-tag.",
+  "Report": "Deployment demo-web fails to become ready because its pod is stuck in ImagePullBackOff due to the non-existent image nginx:no-such-tag. Update the deployment specification with a valid container image tag, such as nginx:latest or an intended release version.",
+  "Watch": "watch-rca-auto-default-deployment-demo-web",
+  "steps": 11
+}
+# exit: 0
+
+$ bash lab5/src/checked.sh bash lab5/src/temporal.sh status watch-rca-auto-default-deployment-demo-web
+# 2026-12-23T00:43:58Z
+Query result:
+  QueryResult  {"Agent":"ao-watch-86e8063eb5","Checks":["Deployment demo-web has been updated to nginx:1.27 and is now fully available with its pod running and ready. (The cluster agrees: Deployment/demo-web: 1 of 1 ready, 1 up to date)"],"State":"resolved"}
+(checked: no secret-looking text)
+# exit: 0
+

@@ -12,11 +12,11 @@ Only the lead writes this file. States: `todo`, `planned`, `built`, `tested`, `a
 | L3.3 | committed | 1 | [lab3/evidence](../lab3/evidence) 06-07 | 93ab0f4 | stage A |
 | L3.4 | committed | 1 | [lab3/evidence](../lab3/evidence) 08-11 | 93ab0f4 | stage A |
 | L4.1 | committed | 1 | [lab4/evidence](../lab4/evidence) 01-06 | 8293a5d | stage B, required |
-| L4.2 | committed | 2 | [lab4/evidence](../lab4/evidence) 10-12 | | stage B, required |
-| L4.3 | committed | 1 | [lab4/evidence](../lab4/evidence) 20-23 | | stage B, required |
-| L5.1 | todo | 0 | | | stage C, required |
+| L4.2 | committed | 2 | [lab4/evidence](../lab4/evidence) 10-12 | 2ab933c | stage B, required |
+| L4.3 | committed | 1 | [lab4/evidence](../lab4/evidence) 20-23 | 2ab933c | stage B, required |
+| L5.1 | committed | 3 | [lab5/evidence](../lab5/evidence) 01-07, 09-12 | | stage C, required |
 | L5.2 | todo | 0 | | | stage D, MAX |
 | L4.4 | todo | 0 | | | stage D, MAX |
 | L1.1 | todo | 0 | | | stage E |
-| L5.3 | todo | 0 | | | stage E, required |
+| L5.3 | committed | 1 | [lab5/evidence](../lab5/evidence) 08 | | stage E, required |
 | L3.5 | parked | 0 | | | stage E, optional; waits for Andriy, see HUMAN.md |
