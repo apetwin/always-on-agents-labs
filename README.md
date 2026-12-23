@@ -8,9 +8,16 @@ I will finish these labs for sure, as soon as possible.
 
 ## Required for the certificate
 
-- [ ] Lab 2
-- [ ] Lab 4
-- [ ] Lab 5
+- [x] [Lab 2](lab2): alwayson from source, and the Substrate image version found through MCP
+- [x] [Lab 4](lab4): alwayson's access to its tools fixed, AX and AX Studio, a sample sandbox
+- [x] [Lab 5](lab5): the Temporal demo; the table "which workflows fit my tasks" is still a draft
+
+## Other labs
+
+- [ ] Lab 1: reading note
+- [x] [Lab 3](lab3): x-ray as alwayson's shared memory
+
+The links for the course platform are in [SUBMIT.md](SUBMIT.md).
 
 ## How the labs get done
 
