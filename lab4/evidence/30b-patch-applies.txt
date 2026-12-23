@@ -1,0 +1,34 @@
+$ git clone -q --no-hardlinks .work/alwayson-temporal /tmp/lab4-l4.4/fresh 2>/dev/null; git -C /tmp/lab4-l4.4/fresh remote get-url origin; git -C .work/alwayson-temporal remote get-url origin; echo "base commit: $(git -C /tmp/lab4-l4.4/fresh rev-parse HEAD)"; git -C /tmp/lab4-l4.4/fresh status --short | wc -l; git -C /tmp/lab4-l4.4/fresh -c user.name=lab -c user.email=lab@example.invalid am -q "$PWD"/lab4/patches/0001-*.patch && git -C /tmp/lab4-l4.4/fresh log --oneline -2 && git -C /tmp/lab4-l4.4/fresh diff --stat HEAD~1
+# 2026-12-23T03:12:43Z
+/workspaces/always-on-agents-labs/.work/alwayson-temporal
+https://github.com/triageagent-dev/alwayson
+base commit: 8ee46f37a5a1e73c726556356c1220f1c359fd73
+0
+dc45713 Add schedule_cluster_report: a cluster report after a wait
+8ee46f3 the video call hangs up once the goodbye has been heard
+ cmd/alwayson/durable.go          |  15 ++
+ cmd/alwayson/main.go             |   2 +-
+ internal/durable/durable_test.go |   4 +-
+ internal/durable/http.go         |  18 ++
+ internal/durable/leader.go       |   3 +
+ internal/durable/report.go       | 384 +++++++++++++++++++++++++++++++++++++++
+ internal/durable/report_test.go  | 204 +++++++++++++++++++++
+ internal/durable/tools.go        |  13 +-
+ 8 files changed, 639 insertions(+), 4 deletions(-)
+# exit: 0
+
+$ ls lab4/patches; sed -n 1,5p lab4/patches/0001-*.patch; echo "e-mail addresses in the patch:"; grep -ohE "[A-Za-z0-9._+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+" lab4/patches/0001-*.patch | sort | uniq -c; grep -c gmail lab4/patches/0001-*.patch; grep -n 8ee46f37a5a1e73c726556356c1220f1c359fd73 lab4/README.md
+# 2026-12-23T03:12:43Z
+0001-Add-schedule_cluster_report-a-cluster-report-after-a.patch
+From 3b7c19929df91a29e8bc28bee39712313f030449 Mon Sep 17 00:00:00 2001
+From: apetwin <apetwin@users.noreply.github.com>
+Date: Wed, 23 Dec 2026 02:51:21 +0000
+Subject: [PATCH] Add schedule_cluster_report: a cluster report after a wait
+
+e-mail addresses in the patch:
+      1 apetwin@users.noreply.github.com
+0
+518:`8ee46f37a5a1e73c726556356c1220f1c359fd73` (8 files, 639 insertions, 4 deletions). It adds:
+599:git -C /tmp/lab4-l4.4/fresh checkout 8ee46f37a5a1e73c726556356c1220f1c359fd73
+# exit: 0
+

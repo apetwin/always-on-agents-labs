@@ -1,0 +1,121 @@
+$ df -h / | tail -n 1; for n in abox-worker abox-worker2; do echo "== $n"; docker exec $n crictl images | grep -E "IMAGE|alwayson"; done; echo "== images named alwayson-lab4 on the host:"; docker images -q alwayson-lab4 | wc -l
+# 2026-12-23T03:13:45Z
+overlay          32G   26G  4.5G  86% /
+== abox-worker
+IMAGE                                                   TAG                  IMAGE ID            SIZE
+docker.io/library/alwayson-lab4                         l4.4-95ea533         6dba233891cbc       134MB
+ghcr.io/triageagent-dev/alwayson                        <none>               e095560ddda91       101MB
+== abox-worker2
+IMAGE                                                TAG                  IMAGE ID            SIZE
+docker.io/library/alwayson-lab4                      l4.4-95ea533         6dba233891cbc       134MB
+== images named alwayson-lab4 on the host:
+0
+# exit: 0
+
+$ source scripts/env.sh; kubectl -n alwayson get deploy alwayson -o jsonpath="replicas: {.spec.replicas}{\"\n\"}{.spec.template.spec.containers[0].image}{\"\n\"}{range .spec.template.spec.containers[0].args[*]}{@}{\"\n\"}{end}"; echo "== image and model of the spots (AX Task template)"; kubectl -n alwayson get cm alwayson-agent-task -o jsonpath="{.data.task\.yaml}" | grep -E "image:|agent-model|model-limit"; echo "== rights of the leader"; for v in get list delete create patch; do for r in nodes pods secrets; do echo "$v $r: $(kubectl auth can-i $v $r -A --as=system:serviceaccount:alwayson:$(kubectl -n alwayson get deploy alwayson -o jsonpath="{.spec.template.spec.serviceAccountName}") 2>/dev/null)"; done; done
+# 2026-12-23T03:13:45Z
+replicas: 0
+alwayson-lab4:l4.4-95ea533
+--log-format=json
+--workspace=abox
+--mcp-listen=:8090
+--mcp-server=xray=http://xray.xray.svc.cluster.local/mcp/t/alwayson
+--mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
+--mcp-server=gh=cmd:github-mcp-server stdio --read-only
+--xray-map=abox-services
+--xray-memory-map=mem.alwayson
+--gemini
+--gemini-auth=apikey
+--reflection-prompt-seed=/prompts/reflection-system-prompt.md
+--chat-prompt-seed=/prompts/chat-system-prompt.md
+--reflection-issue-actions
+--watch-applications
+--temporal-address=temporal.temporal.svc.cluster.local:7233
+--otlp-endpoint=http://ego.ego.svc.cluster.local:4318
+--otlp-token-file=/ego/OTLP_TOKEN
+--agent-model=gemini-3.8-flash
+--anthropic-identity-key=/identity/key.pem
+--anthropic-issuer=https://alwayson.abox.internal
+--anthropic-federation-rule=$(ANTHROPIC_RULE)
+--anthropic-organization=$(ANTHROPIC_ORG)
+--anthropic-service-account=$(ANTHROPIC_ACCOUNT)
+--anthropic-workspace=$(ANTHROPIC_WORKSPACE)
+--anthropic-egress-secret=<redacted>
+--spot-reflection-interval=0
+--reasoning-interval=0
+--watch-every=5m
+--watch-for=30m
+--rsi-mode=off
+--rsi-interval=15m
+--ego-mcp-url=http://ego.ego.svc.cluster.local:8001/mcp
+--agent-task-template=/etc/alwayson-agent/task.yaml
+--agent-kube-token=/kube/token
+--agent-kube-ca=/kube/ca.crt
+--matrix-url=http://matrix.matrix.svc.cluster.local:6167
+--matrix-server-name=abox.local
+--matrix-token-file=/matrix/as-token
+--model-limit=default=rpm:10,rpd:200
+--model-limit=gemini-3.8-flash=rpm:10,rpd:500
+--reflection=false
+== image and model of the spots (AX Task template)
+    image: "ghcr.io/triageagent-dev/alwayson@sha256:22f536ff1cda47714b0e214278a2f3b513123c21a6e5866e9ac33c2741f7985f"
+  - --agent-model=gemini-3.8-flash
+  - --model-limit=default=rpm:10,rpd:200
+  - --model-limit=gemini-3.8-flash=rpm:10,rpd:500
+== rights of the leader
+get nodes: yes
+get pods: yes
+get secrets: no
+list nodes: yes
+list pods: yes
+list secrets: no
+delete nodes: no
+delete pods: no
+delete secrets: no
+create nodes: no
+create pods: no
+create secrets: no
+patch nodes: no
+patch pods: no
+patch secrets: no
+# exit: 0
+
+$ source scripts/env.sh; kubectl -n alwayson scale deploy/alwayson --replicas=1; kubectl -n alwayson rollout status deploy/alwayson --timeout=300s; kubectl -n alwayson get pods -o wide
+# 2026-12-23T03:13:47Z
+deployment.apps/alwayson scaled
+Waiting for deployment "alwayson" rollout to finish: 0 of 1 updated replicas are available...
+deployment "alwayson" successfully rolled out
+NAME                        READY   STATUS    RESTARTS   AGE   IP            NODE          NOMINATED NODE   READINESS GATES
+alwayson-65567896bb-68x5h   1/1     Running   0          22s   10.244.3.32   abox-worker   <none>           <none>
+# exit: 0
+
+$ source scripts/env.sh; echo "== the commit that lab4/patches/0001 makes on the base (rebuilt with the implementor's committer name and time)"; git -C $S/prov log -1 --format="%H %s"; (cd $S/prov && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o $S/alwayson-rebuilt ./cmd/alwayson) && sha256sum < $S/alwayson-rebuilt; echo "== the binary in the running leader"; kubectl -n alwayson exec deploy/alwayson -c alwayson -- sha256sum /usr/local/bin/alwayson
+# 2026-12-23T03:14:14Z
+== the commit that lab4/patches/0001 makes on the base (rebuilt with the implementor's committer name and time)
+95ea5330266cd3e74d4727369e0abf70aff2f97d Add schedule_cluster_report: a cluster report after a wait
+6d4598ecbb151b7ef2279f7c6c61228ad14a2f5993cb3069e8b44813445155a3  -
+== the binary in the running leader
+6d4598ecbb151b7ef2279f7c6c61228ad14a2f5993cb3069e8b44813445155a3  /usr/local/bin/alwayson
+# exit: 0
+
+$ source scripts/env.sh; kubectl -n alwayson logs deploy/alwayson | grep -E "leader started|\"level\":\"(error|fatal)\"" | cut -c1-300; bash lab5/src/checked.sh bash lab5/src/temporal.sh list | head -n 16
+# 2026-12-23T03:14:23Z
+{"level":"info","component":"durable","temporal":"temporal.temporal.svc.cluster.local:7233","reasoningInterval":0,"time":"2026-12-23T03:13:49Z","message":"leader started"}
+   Status                    WorkflowId                         Type           StartTime   
+  Completed  report-20261223-030416                      ReportWorkflow      10 minutes ago
+  Completed  ao-report-0aad7f95b8-1                      SpotWorkflow        6 minutes ago 
+  Completed  report-20261223-025825                      ReportWorkflow      15 minutes ago
+  Completed  ao-report-90059795d4-1                      SpotWorkflow        12 minutes ago
+  Completed  report-20261223-025420                      ReportWorkflow      20 minutes ago
+  Completed  ao-report-eb9762cda9-1                      SpotWorkflow        18 minutes ago
+  Completed  alwayson-rsi-loop                           RSIWorkflow         3 hours ago   
+  Completed  alwayson-reflection-loop                    LoopWorkflow        3 hours ago   
+  Completed  alwayson-reasoning-loop                     LoopWorkflow        3 hours ago   
+  Completed  status5m-plain-20261223-024903              StatusWorkflow      25 minutes ago
+  Completed  status5m-plain-20261223-024826              StatusWorkflow      25 minutes ago
+  Failed     ../escape26                                 StatusWorkflow      26 minutes ago
+  Failed     status5m-plain-20261223-024751              StatusWorkflow      26 minutes ago
+  Completed  status5m-down-at-due-20261223-024055        StatusWorkflow      33 minutes ago
+  Completed  status5m-restart-20261223-023553            StatusWorkflow      38 minutes ago
+# exit: 0
+

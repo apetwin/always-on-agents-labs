@@ -1,0 +1,67 @@
+$ bash lab4/src/l4.4/prove-test.sh /tmp/lab4-l4.4/fresh
+# 2026-12-23T03:13:05Z
+== 1. patched source (dc45713 Add schedule_cluster_report: a cluster report after a wait): go test ./internal/durable/ -run 'AReportComes|TheWaitComes|ALateSpot|AFailedSpot|TheReportTool|ClusterFacts|ToolSchemas' -count=1 -v
+--- PASS: TestToolSchemasBuild (0.00s)
+--- PASS: TestAReportComesWhenItIsDue (0.15s)
+--- PASS: TestTheWaitComesFromTheRequest (0.00s)
+--- PASS: TestALateSpotDoesNotDelayTheReport (0.00s)
+--- PASS: TestAFailedSpotLeavesTheFacts (0.00s)
+--- PASS: TestTheReportToolReadsTheWait (0.00s)
+--- PASS: TestClusterFactsNameNodesUnreadyPodsAndOpenIssues (0.00s)
+ok  	github.com/triageagent-dev/alwayson/internal/durable	0.193s
+exit: 0
+
+== 2. base 8ee46f37a5a1e73c726556356c1220f1c359fd73 plus only internal/durable/report_test.go: go test ./internal/durable/ -count=1
+Note: switching to 'dc45713c9324dcd0395a08ba55eb94560cccf1c0'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+internal/durable/report_test.go:38:21: undefined: ReportWorkflow
+internal/durable/report_test.go:42:26: leaderActs.Facts undefined (type *LeaderActivities has no field or method Facts)
+internal/durable/report_test.go:52:26: leaderActs.Deliver undefined (type *LeaderActivities has no field or method Deliver)
+internal/durable/report_test.go:52:110: undefined: Delivery
+internal/durable/report_test.go:55:10: undefined: Delivery
+internal/durable/report_test.go:63:42: undefined: ScheduledReport
+internal/durable/report_test.go:67:10: undefined: ScheduledReport
+internal/durable/report_test.go:89:22: undefined: ReportWorkflow
+internal/durable/report_test.go:89:38: undefined: ReportRequest
+internal/durable/report_test.go:117:22: undefined: ReportWorkflow
+FAIL	github.com/triageagent-dev/alwayson/internal/durable [build failed]
+FAIL
+exit: 1
+
+== 3. patched source without the timers: workflow.Sleep(ctx, d) -> error(nil) in internal/durable/report.go
+100c100
+< 		if err := workflow.Sleep(ctx, d); err != nil {
+---
+> 		if err := error(nil); err != nil {
+144c144
+< 			if err := workflow.Sleep(ctx, d); err != nil {
+---
+> 			if err := error(nil); err != nil {
+        	Error:      	"" does not contain "scheduled: due "
+--- FAIL: TestAReportComesWhenItIsDue (0.14s)
+        	Error:      	"0s" is not greater than or equal to "30s"
+        	Messages:   	the spot starts half the wait ahead when the wait is short
+--- FAIL: TestTheWaitComesFromTheRequest (0.00s)
+FAIL
+FAIL	github.com/triageagent-dev/alwayson/internal/durable	0.168s
+FAIL
+exit: 1
+
+RESULT: the tests pass with the change, do not build on the base commit, and fail without the timers
+# exit: 0
+

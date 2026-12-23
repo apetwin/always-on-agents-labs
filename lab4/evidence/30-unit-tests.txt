@@ -1,0 +1,78 @@
+$ cd /tmp/lab4-l4.4/fresh && echo "gofmt: [$(gofmt -l internal cmd)]"; go vet ./... ; echo "vet exit: $?"; go test -count=1 -v ./internal/durable/ | grep -E "^(--- |ok|FAIL|panic)"; echo; go test -count=1 ./...
+# 2026-12-23T03:12:43Z
+gofmt: []
+vet exit: 0
+--- PASS: TestSpotUsesToolsAndAnswers (0.14s)
+--- PASS: TestSpotHasGitHubOnlyForItsOwners (0.00s)
+--- PASS: TestRCAFollowsItsSpot (0.00s)
+--- PASS: TestLeaderWakesAQuietSpot (0.00s)
+--- PASS: TestWatchSuspendsBetweenChecksUntilResolved (0.01s)
+--- PASS: TestWatchStopsOnSignalWithoutASpot (0.00s)
+--- PASS: TestSpawnFillsTheTemplateAndResumes (0.00s)
+--- PASS: TestSpawnWaitsWhenEverySpotIsBusyButWakesItsOwn (0.00s)
+--- PASS: TestAnUnreachableToolServerIsLeftOut (0.00s)
+--- PASS: TestTheClusterHasTheLastWordOnResolved (0.01s)
+--- PASS: TestTheSameQuestionNamesTheSameJob (0.00s)
+--- PASS: TestJudgeReadsTheControllersStatus (0.00s)
+--- PASS: TestToolSchemasBuild (0.00s)
+--- PASS: TestSpotAnswersOnItsLastStep (0.00s)
+--- PASS: TestKubeGuardTakesNoArgumentsAndRefusesAnotherContext (0.00s)
+--- PASS: TestWhatIsWrittenInTheRoomReachesTheSpot (0.01s)
+--- PASS: TestAMessageStopsAWatchOrAsksForACheckNow (0.01s)
+--- PASS: TestRememberTakesASentenceWithACommaAndAnEqualsSign (0.00s)
+--- PASS: TestAFailedCheckDoesNotEndTheWatch (0.00s)
+--- PASS: TestAWatchThatCannotLookGivesUp (0.01s)
+--- PASS: TestNoTracesNoSpend (0.00s)
+--- PASS: TestTheTeamRoomIsAnsweredByTheChat (0.00s)
+--- PASS: TestClaudeIdentityIsSignedAndExchangedOnce (0.00s)
+--- PASS: TestALoopStartsAPassOnlyWhenSomethingChanged (0.00s)
+--- PASS: TestReflectionGivesASpotTheIssues (0.00s)
+--- PASS: TestFinishedSpotsStayUntilThereAreTooMany (0.00s)
+--- PASS: TestRunningJobsSurviveAnUpgrade (0.02s)
+--- PASS: TestAReportComesWhenItIsDue (0.00s)
+--- PASS: TestTheWaitComesFromTheRequest (0.00s)
+--- PASS: TestALateSpotDoesNotDelayTheReport (0.00s)
+--- PASS: TestAFailedSpotLeavesTheFacts (0.00s)
+--- PASS: TestTheReportToolReadsTheWait (0.00s)
+--- PASS: TestClusterFactsNameNodesUnreadyPodsAndOpenIssues (0.00s)
+--- PASS: TestProposedRuleWaitsForAPerson (0.01s)
+--- PASS: TestFailedRuleIsRemovedAndAnotherTried (0.01s)
+--- PASS: TestNothingNewStartsNoSpot (0.00s)
+--- PASS: TestNextTakesOneChangePerAgent (0.00s)
+--- PASS: TestErrorKeyIgnoresNumbers (0.00s)
+--- PASS: TestSpotWorksUnderItsRules (0.00s)
+--- PASS: TestPassOnRequest (0.00s)
+--- PASS: TestNoRulesWhenOff (0.00s)
+--- PASS: TestSpotNameIsTheSameInTracesAndRules (0.00s)
+--- PASS: TestLeaderAndSpotTalkInTheRoom (0.01s)
+ok  	github.com/triageagent-dev/alwayson/internal/durable	0.306s
+
+?   	github.com/triageagent-dev/alwayson/cmd/alwayson	[no test files]
+?   	github.com/triageagent-dev/alwayson/internal/agentspan	[no test files]
+ok  	github.com/triageagent-dev/alwayson/internal/analyzer	0.093s
+ok  	github.com/triageagent-dev/alwayson/internal/appwatch	0.032s
+ok  	github.com/triageagent-dev/alwayson/internal/avatar	0.267s
+ok  	github.com/triageagent-dev/alwayson/internal/chat	0.015s
+ok  	github.com/triageagent-dev/alwayson/internal/config	0.011s
+ok  	github.com/triageagent-dev/alwayson/internal/controller	1.393s
+ok  	github.com/triageagent-dev/alwayson/internal/durable	0.456s
+?   	github.com/triageagent-dev/alwayson/internal/ego	[no test files]
+ok  	github.com/triageagent-dev/alwayson/internal/filter	0.010s
+ok  	github.com/triageagent-dev/alwayson/internal/gemini	0.402s
+ok  	github.com/triageagent-dev/alwayson/internal/issue	0.007s
+ok  	github.com/triageagent-dev/alwayson/internal/kube	0.031s
+ok  	github.com/triageagent-dev/alwayson/internal/llm	0.019s
+?   	github.com/triageagent-dev/alwayson/internal/logger	[no test files]
+ok  	github.com/triageagent-dev/alwayson/internal/matrix	0.011s
+ok  	github.com/triageagent-dev/alwayson/internal/mcp/client	0.036s
+ok  	github.com/triageagent-dev/alwayson/internal/mcp/server	0.261s
+ok  	github.com/triageagent-dev/alwayson/internal/observe	0.014s
+?   	github.com/triageagent-dev/alwayson/internal/prompt	[no test files]
+ok  	github.com/triageagent-dev/alwayson/internal/reflection	0.322s
+ok  	github.com/triageagent-dev/alwayson/internal/rules	0.067s
+ok  	github.com/triageagent-dev/alwayson/internal/ui	0.210s
+ok  	github.com/triageagent-dev/alwayson/internal/usage	0.007s
+ok  	github.com/triageagent-dev/alwayson/internal/version	0.004s
+ok  	github.com/triageagent-dev/alwayson/internal/xray	0.009s
+# exit: 0
+

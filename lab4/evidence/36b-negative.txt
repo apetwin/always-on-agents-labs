@@ -1,0 +1,102 @@
+$ source scripts/env.sh; bash $S/negative.sh   # curl through a port-forward to the leader
+# 2026-12-23T03:30:42Z
+ReportWorkflows before:
+report-20261223-025420 01a2a0d2-3536-7112-9d06-52eb9762cda9 WORKFLOW_EXECUTION_STATUS_COMPLETED
+report-20261223-025825 01a2a0d5-f168-74c2-8b65-5b90059795d4 WORKFLOW_EXECUTION_STATUS_COMPLETED
+report-20261223-030416 01a2a0db-4eff-7699-ba7c-450aad7f95b8 WORKFLOW_EXECUTION_STATUS_COMPLETED
+report-20261223-031428 01a2a0e4-a47e-78df-b40d-e2e7f1585d2f WORKFLOW_EXECUTION_STATUS_COMPLETED
+report-20261223-031844 01a2a0e8-8c23-7089-9900-e96a93cecd5c WORKFLOW_EXECUTION_STATUS_COMPLETED
+report-20261223-032442 01a2a0ee-026c-76c6-8c42-379108503c86 WORKFLOW_EXECUTION_STATUS_COMPLETED
+
+[no content type] expected 415
+    {"error":"Content-Type must be application/json"}
+    
+    HTTP 415
+[form content type] expected 415
+    {"error":"Content-Type must be application/json"}
+    
+    HTTP 415
+[wait 29 s] expected 4xx
+    {"error":"a report can be asked for 30s to 24h0m0s ahead, not 29s"}
+    
+    HTTP 400
+[wait 24 h and 1 s] expected 4xx
+    {"error":"a report can be asked for 30s to 24h0m0s ahead, not 24h0m1s"}
+    
+    HTTP 400
+[In is a text] expected 400
+    {"error":"json: cannot unmarshal string into Go struct field ReportRequest.In of type time.Duration"}
+    
+    HTTP 400
+[not JSON] expected 400
+    {"error":"invalid character 'r' looking for beginning of value"}
+    
+    HTTP 400
+[GET instead of POST] expected 405
+    Method Not Allowed
+    
+    HTTP 405
+[unknown report id] expected 4xx
+    {"error":"workflow not found for ID: report-20260101-000000"}
+    
+    HTTP 400
+
+ReportWorkflows after:
+report-20261223-025420 01a2a0d2-3536-7112-9d06-52eb9762cda9 WORKFLOW_EXECUTION_STATUS_COMPLETED
+report-20261223-025825 01a2a0d5-f168-74c2-8b65-5b90059795d4 WORKFLOW_EXECUTION_STATUS_COMPLETED
+report-20261223-030416 01a2a0db-4eff-7699-ba7c-450aad7f95b8 WORKFLOW_EXECUTION_STATUS_COMPLETED
+report-20261223-031428 01a2a0e4-a47e-78df-b40d-e2e7f1585d2f WORKFLOW_EXECUTION_STATUS_COMPLETED
+report-20261223-031844 01a2a0e8-8c23-7089-9900-e96a93cecd5c WORKFLOW_EXECUTION_STATUS_COMPLETED
+report-20261223-032442 01a2a0ee-026c-76c6-8c42-379108503c86 WORKFLOW_EXECUTION_STATUS_COMPLETED
+
+RESULT: the list of ReportWorkflows did not change
+# exit: 0
+
+$ source scripts/env.sh; echo "ReportWorkflows before: $(bash lab5/src/temporal.sh list-json | jq "[.[] | select(.type.name==\"ReportWorkflow\")] | length")"; bash lab2/src/chat.sh "cluster report in 5 seconds"; sleep 3; echo "ReportWorkflows after: $(bash lab5/src/temporal.sh list-json | jq "[.[] | select(.type.name==\"ReportWorkflow\")] | length")"
+# 2026-12-23T03:31:02Z
+ReportWorkflows before: 6
+request: {"messages":[{"role":"user","text":"cluster report in 5 seconds"}]}
+sent: 2026-12-23T03:31:02Z
+event: tool
+data: {"type":"tool","tool":"schedule_cluster_report","args":{"in_minutes":0.0833}}
+
+event: tool
+data: {"type":"tool","tool":"schedule_cluster_report","args":{"in_minutes":0.5}}
+
+event: text
+data: {"type":"text","text":"OK. I've scheduled the cluster report (ID: `report-20261223-033107`). It will be delivered to the team room in 30 seconds, at 03:31:37 UTC.","model":"gemini-3-flash-preview"}
+
+event: done
+data: {"type":"done","model":"gemini-3-flash-preview"}
+
+
+received: 2026-12-23T03:31:08Z
+tools called: schedule_cluster_report,schedule_cluster_report
+ReportWorkflows after: 7
+# exit: 0
+
+$ cat $S/negative.sh   # the script used above
+# 2026-12-23T03:32:31Z
+#!/usr/bin/env bash
+# requests that must be refused; compares the ReportWorkflow list before and after
+cd /workspaces/always-on-agents-labs
+reports() { bash lab5/src/checked.sh bash lab5/src/temporal.sh list-json | grep -v '^(checked' | jq -r '.[] | select(.type.name=="ReportWorkflow") | "\(.execution.workflowId) \(.execution.runId) \(.status)"' | sort; }
+kubectl -n alwayson port-forward deploy/alwayson 18191:8090 >/dev/null 2>&1 & pf=$!
+trap 'kill $pf' EXIT
+for _ in $(seq 1 50); do (exec 3<>/dev/tcp/127.0.0.1/18191) 2>/dev/null && break; sleep 0.2; done
+u=http://127.0.0.1:18191/api/durable
+req() { local want="$1" label="$2"; shift 2; local out; out="$(curl -sS --max-time 20 -w '\nHTTP %{http_code}' "$@")"; echo "[$label] expected $want"; echo "$out" | sed 's/^/    /'; }
+before="$(reports)"; echo "ReportWorkflows before:"; echo "$before"; echo
+req 415 "no content type"            -X POST -H 'Content-Type:' --data '{"In":300000000000}' $u/report
+req 415 "form content type"          -X POST --data '{"In":300000000000}' $u/report
+req 4xx "wait 29 s"                  -X POST -H 'Content-Type: application/json' --data '{"In":29000000000}' $u/report
+req 4xx "wait 24 h and 1 s"          -X POST -H 'Content-Type: application/json' --data '{"In":86401000000000}' $u/report
+req 400 "In is a text"               -X POST -H 'Content-Type: application/json' --data '{"In":"5m"}' $u/report
+req 400 "not JSON"                   -X POST -H 'Content-Type: application/json' --data 'report please' $u/report
+req 405 "GET instead of POST"        $u/report
+req 4xx "unknown report id"          $u/rca/report-20260101-000000
+sleep 3
+after="$(reports)"; echo; echo "ReportWorkflows after:"; echo "$after"; echo
+if [ "$before" = "$after" ]; then echo "RESULT: the list of ReportWorkflows did not change"; else echo "RESULT: the list CHANGED"; diff <(echo "$before") <(echo "$after"); exit 1; fi
+# exit: 0
+

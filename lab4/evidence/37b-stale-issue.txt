@@ -1,0 +1,32 @@
+$ source scripts/env.sh; date -u +%FT%TZ; kubectl -n default get application demo-web -o json | jq -c ".status.conditions[] | {type, status, lastTransitionTime}"; echo "== where the source (base 8ee46f37) closes an issue"; cd .work/alwayson-temporal && git rev-parse HEAD && grep -rn "Issues.Close(" --include=*.go . | grep -v _test; sed -n "142,162p" internal/appwatch/appwatch.go
+# 2026-12-23T03:32:48Z
+2026-12-23T03:32:48Z
+{"type":"Ready","status":"True","lastTransitionTime":"2026-12-23T00:32:17Z"}
+{"type":"Error","status":"False","lastTransitionTime":"2026-12-23T00:18:30Z"}
+== where the source (base 8ee46f37) closes an issue
+8ee46f37a5a1e73c726556356c1220f1c359fd73
+./internal/reflection/apply.go:543:			if _, ok := r.d.Issues.Close(iss.ID, "reflection: "+reason, now); !ok {
+./internal/appwatch/appwatch.go:257:		if _, ok := w.opts.Issues.Close(iss.ID, reason, w.opts.Now()); ok {
+	key := u.GetNamespace() + "/" + u.GetName()
+	w.mu.Lock()
+	prev, had := w.last[key]
+	if had && prev == st {
+		w.mu.Unlock()
+		return
+	}
+	w.last[key] = st
+	w.mu.Unlock()
+
+	reason, typ := "ApplicationNotReady", "Warning"
+	switch st.Ready {
+	case "True":
+		reason, typ = "ApplicationReady", "Normal"
+	case "Unknown":
+		reason = "ApplicationUnknown"
+	}
+	var closed []string
+	if st.Ready == "True" {
+		closed = w.closeIssues(u, fmt.Sprintf("recovered: application %s is Ready, %s", u.GetName(), st))
+	}
+# exit: 0
+

@@ -1,0 +1,369 @@
+$ source scripts/env.sh; WAIT=120 bash lab4/src/l4.4/live.sh http
+# 2026-12-23T03:14:28Z
+================ L4.4 live run: http, wait 120s (2026-12-23T03:14:28Z) ================
+$ pods
+# 2026-12-23T03:14:28Z
+NAME                        READY   STARTED                IMAGE
+alwayson-65567896bb-68x5h   true    2026-12-23T03:13:47Z   alwayson-lab4:l4.4-95ea533
+# exit: 0
+
+# request sent (this machine's clock): 2026-12-23T03:14:28.453Z
+$ bash /workspaces/always-on-agents-labs/lab4/src/l4.4/schedule.sh 120
+# 2026-12-23T03:14:28Z
+request: POST /api/durable/report {"In":120000000000}
+sent: 2026-12-23T03:14:28Z
+{"ID":"report-20261223-031428","Due":"2026-12-23T03:16:28.603084419Z"}
+received: 2026-12-23T03:14:28Z
+# exit: 0
+
+# the report's workflow id: report-20261223-031428
+
+$ bash /workspaces/always-on-agents-labs/lab4/src/l4.4/snapshot.sh report-20261223-031428 just scheduled, 2s after the request
+# 2026-12-23T03:14:30Z
+================ report report-20261223-031428: just scheduled, 2s after the request (2026-12-23T03:14:30Z) ================
+$ bash -c kubectl -n alwayson get pods -o custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[0].ready,STARTED:.status.startTime,IMAGE:.spec.containers[0].image,RESTARTS:.status.containerStatuses[0].restartCount
+# 2026-12-23T03:14:30Z
+NAME                        READY   STARTED                IMAGE                        RESTARTS
+alwayson-65567896bb-68x5h   true    2026-12-23T03:13:47Z   alwayson-lab4:l4.4-95ea533   0
+# exit: 0
+
+$ bash -o pipefail -c kubectl -n alwayson exec --pod-running-timeout=20s deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 30 http://127.0.0.1:8090/api/durable/rca/report-20261223-031428 | jq .
+# 2026-12-23T03:14:30Z
+{
+  "State": "scheduled: due 2026-12-23T03:16:28Z",
+  "Agent": ""
+}
+# exit: 0
+
+$ bash -c kubectl -n alwayson logs --pod-running-timeout=20s deploy/alwayson --since=30m | grep -E 'cluster report delivered|leader started' | cut -c1-2500
+# 2026-12-23T03:14:31Z
+{"level":"info","component":"durable","temporal":"temporal.temporal.svc.cluster.local:7233","reasoningInterval":0,"time":"2026-12-23T03:13:49Z","message":"leader started"}
+# exit: 0
+
+$ bash /workspaces/always-on-agents-labs/lab5/src/checked.sh bash /workspaces/always-on-agents-labs/lab4/src/l4.4/report-times.sh report-20261223-031428
+# 2026-12-23T03:14:31Z
+2026-12-23T03:14:28.606582495Z	WORKFLOW_EXECUTION_STARTED	ReportWorkflow
+2026-12-23T03:14:28.662588637Z	TIMER_STARTED	59.977256963s
+# request (WORKFLOW_EXECUTION_STARTED):   2026-12-23T03:14:28.606582495Z
+# spot made and resumed (Spawn completed): not in the history
+# delivery (first Deliver completed):      not in the history
+(checked: no secret-looking text)
+# exit: 1
+
+$ bash /workspaces/always-on-agents-labs/lab5/src/checked.sh bash /workspaces/always-on-agents-labs/lab5/src/temporal.sh describe report-20261223-031428
+# 2026-12-23T03:14:31Z
+Execution Info:
+  WorkflowId            report-20261223-031428
+  RunId                 01a2a0e4-a47e-78df-b40d-e2e7f1585d2f
+  Type                  ReportWorkflow
+  Namespace             default
+  TaskQueue             alwayson-leader
+  AssignedBuildId        
+  StartTime             3 seconds ago
+  ExecutionTime         3 seconds ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:9ef10fe59dfac472677fa6ae8e2bd1d5\"]"]
+  StateTransitionCount  3
+  HistoryLength         5
+  HistorySize           725
+  RootWorkflowId        report-20261223-031428
+  RootRunId             01a2a0e4-a47e-78df-b40d-e2e7f1585d2f
+Extended Execution Info:
+  CancelRequested          false
+  ExecutionExpirationTime  1 hour from now
+  RunExpirationTime        1 hour from now
+  OriginalStartTime        3 seconds ago
+
+Pending Activities: 0
+Pending Child Workflows: 0
+Pending Nexus Operations: 0
+(checked: no secret-looking text)
+# exit: 0
+
+# spot of this report: not known yet
+
+$ bash -c ax --context kind-abox get tasks | grep -E 'NAME|ao-report-'
+# 2026-12-23T03:14:32Z
+NAME                       ATESPACE   STATE       ACTOR                      AGE
+ao-report-0aad7f95b8       default    Suspended   ao-report-0aad7f95b8       6m
+ao-report-90059795d4       default    Suspended   ao-report-90059795d4       12m
+ao-report-eb9762cda9       default    Suspended   ao-report-eb9762cda9       19m
+# exit: 0
+
+$ bash -c kubectl ate get actor -a default 2>/dev/null | grep -E 'NAME|ao-report-'
+# 2026-12-23T03:14:32Z
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         6m45s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         12m
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         19m
+# exit: 0
+
+# exit: 0
+
+# waiting 86s, until 90s after the request
+
+$ bash /workspaces/always-on-agents-labs/lab4/src/l4.4/snapshot.sh report-20261223-031428 the spot should be at work, 90s after the request
+# 2026-12-23T03:15:58Z
+================ report report-20261223-031428: the spot should be at work, 90s after the request (2026-12-23T03:15:58Z) ================
+$ bash -c kubectl -n alwayson get pods -o custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[0].ready,STARTED:.status.startTime,IMAGE:.spec.containers[0].image,RESTARTS:.status.containerStatuses[0].restartCount
+# 2026-12-23T03:15:58Z
+NAME                        READY   STARTED                IMAGE                        RESTARTS
+alwayson-65567896bb-68x5h   true    2026-12-23T03:13:47Z   alwayson-lab4:l4.4-95ea533   0
+# exit: 0
+
+$ bash -o pipefail -c kubectl -n alwayson exec --pod-running-timeout=20s deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 30 http://127.0.0.1:8090/api/durable/rca/report-20261223-031428 | jq .
+# 2026-12-23T03:15:58Z
+{
+  "State": "preparing: due 2026-12-23T03:16:28Z",
+  "Agent": "ao-report-e7f1585d2f",
+  "Steps": [
+    {
+      "Do": "model call 1"
+    }
+  ]
+}
+# exit: 0
+
+$ bash -c kubectl -n alwayson logs --pod-running-timeout=20s deploy/alwayson --since=30m | grep -E 'cluster report delivered|leader started' | cut -c1-2500
+# 2026-12-23T03:15:58Z
+{"level":"info","component":"durable","temporal":"temporal.temporal.svc.cluster.local:7233","reasoningInterval":0,"time":"2026-12-23T03:13:49Z","message":"leader started"}
+# exit: 0
+
+$ bash /workspaces/always-on-agents-labs/lab5/src/checked.sh bash /workspaces/always-on-agents-labs/lab4/src/l4.4/report-times.sh report-20261223-031428
+# 2026-12-23T03:15:58Z
+2026-12-23T03:14:28.606582495Z	WORKFLOW_EXECUTION_STARTED	ReportWorkflow
+2026-12-23T03:14:28.662588637Z	TIMER_STARTED	59.977256963s
+2026-12-23T03:15:28.641337794Z	TIMER_FIRED	
+2026-12-23T03:15:28.666988783Z	TIMER_STARTED	59.952717363s
+2026-12-23T03:15:28.667005524Z	ACTIVITY_TASK_SCHEDULED	Facts
+2026-12-23T03:15:28.698551270Z	ACTIVITY_TASK_COMPLETED	Facts
+2026-12-23T03:15:28.729280531Z	ACTIVITY_TASK_SCHEDULED	Spawn
+2026-12-23T03:15:38.695171966Z	ACTIVITY_TASK_COMPLETED	Spawn
+2026-12-23T03:15:38.756026269Z	ACTIVITY_TASK_SCHEDULED	AgentRules
+2026-12-23T03:15:38.775076065Z	ACTIVITY_TASK_COMPLETED	AgentRules
+2026-12-23T03:15:38.851809421Z	START_CHILD_WORKFLOW_EXECUTION_INITIATED	ao-report-e7f1585d2f-1
+2026-12-23T03:15:38.851842462Z	TIMER_STARTED	180s
+2026-12-23T03:15:38.880255827Z	CHILD_WORKFLOW_EXECUTION_STARTED	
+2026-12-23T03:15:44.510901225Z	TIMER_STARTED	180s
+2026-12-23T03:15:56.216506929Z	CHILD_WORKFLOW_EXECUTION_COMPLETED	
+2026-12-23T03:15:56.262526438Z	ACTIVITY_TASK_SCHEDULED	Remove
+2026-12-23T03:15:56.475457595Z	ACTIVITY_TASK_COMPLETED	Remove
+2026-12-23T03:15:56.508546112Z	TIMER_STARTED	32.113341828s
+# request (WORKFLOW_EXECUTION_STARTED):   2026-12-23T03:14:28.606582495Z
+# spot made and resumed (Spawn completed): 2026-12-23T03:15:38.695171966Z  (70.09 s after the request)
+# delivery (first Deliver completed):      not in the history
+(checked: no secret-looking text)
+# exit: 1
+
+$ bash /workspaces/always-on-agents-labs/lab5/src/checked.sh bash /workspaces/always-on-agents-labs/lab5/src/temporal.sh describe report-20261223-031428
+# 2026-12-23T03:15:59Z
+Execution Info:
+  WorkflowId            report-20261223-031428
+  RunId                 01a2a0e4-a47e-78df-b40d-e2e7f1585d2f
+  Type                  ReportWorkflow
+  Namespace             default
+  TaskQueue             alwayson-leader
+  AssignedBuildId        
+  StartTime             1 minute ago
+  ExecutionTime         1 minute ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:9ef10fe59dfac472677fa6ae8e2bd1d5\"]" TemporalChangeVersion:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"spots-work-under-learned-rules-1\"]"]
+  StateTransitionCount  28
+  HistoryLength         54
+  HistorySize           7847
+  RootWorkflowId        report-20261223-031428
+  RootRunId             01a2a0e4-a47e-78df-b40d-e2e7f1585d2f
+Extended Execution Info:
+  CancelRequested          false
+  ExecutionExpirationTime  1 hour from now
+  RunExpirationTime        1 hour from now
+  OriginalStartTime        1 minute ago
+
+Pending Activities: 0
+Pending Child Workflows: 0
+Pending Nexus Operations: 0
+(checked: no secret-looking text)
+# exit: 0
+
+# spot of this report: ao-report-e7f1585d2f
+
+$ bash -c ax --context kind-abox get tasks | grep -E 'NAME|ao-report-'
+# 2026-12-23T03:15:59Z
+NAME                       ATESPACE   STATE       ACTOR                      AGE
+ao-report-e7f1585d2f       default    Suspended   ao-report-e7f1585d2f       30s
+ao-report-0aad7f95b8       default    Suspended   ao-report-0aad7f95b8       8m
+ao-report-90059795d4       default    Suspended   ao-report-90059795d4       14m
+ao-report-eb9762cda9       default    Suspended   ao-report-eb9762cda9       20m
+# exit: 0
+
+$ bash -c kubectl ate get actor -a default 2>/dev/null | grep -E 'NAME|ao-report-'
+# 2026-12-23T03:15:59Z
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         8m12s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         31s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+# exit: 0
+
+$ bash -c kubectl -n ax-system logs deploy/ax-server --since=30m | grep -F 'ao-report-e7f1585d2f' | cut -c1-400
+# 2026-12-23T03:15:59Z
+{"time":"2026-12-23T03:15:28.800990793Z","level":"INFO","msg":"suspending actor on Substrate","actor":"ao-report-e7f1585d2f"}
+{"time":"2026-12-23T03:15:28.816289292Z","level":"INFO","msg":"task successfully suspended","name":"ao-report-e7f1585d2f","actor":"ao-report-e7f1585d2f"}
+{"time":"2026-12-23T03:15:28.842950741Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"ao-report-e7f1585d2f"}
+{"time":"2026-12-23T03:15:38.677465511Z","level":"INFO","msg":"task successfully resumed","name":"ao-report-e7f1585d2f","actor":"ao-report-e7f1585d2f","workerIP":"10.244.1.19","workspaceReady":true}
+{"time":"2026-12-23T03:15:56.299409508Z","level":"INFO","msg":"suspending actor on Substrate","actor":"ao-report-e7f1585d2f"}
+{"time":"2026-12-23T03:15:56.454969917Z","level":"INFO","msg":"task successfully suspended","name":"ao-report-e7f1585d2f","actor":"ao-report-e7f1585d2f"}
+# exit: 0
+
+$ bash -c kubectl -n ate-system logs -l app=ate-api-server -c ate-api-server --tail=-1 --since=30m | grep -F 'Actor state changed' | grep -F 'ao-report-e7f1585d2f' | jq -c '{time, actor: .["ate.actor.name"], operation: .["ate.actor.operation.name"], state: .["ate.actor.state"]}'
+# 2026-12-23T03:15:59Z
+{"time":"2026-12-23T03:15:28.800467519Z","actor":"ao-report-e7f1585d2f","operation":"create","state":"suspended"}
+{"time":"2026-12-23T03:15:28.856526225Z","actor":"ao-report-e7f1585d2f","operation":"resume","state":"resuming"}
+{"time":"2026-12-23T03:15:38.073376117Z","actor":"ao-report-e7f1585d2f","operation":"resume","state":"running"}
+{"time":"2026-12-23T03:15:56.306086918Z","actor":"ao-report-e7f1585d2f","operation":"suspend","state":"suspending"}
+{"time":"2026-12-23T03:15:56.448729983Z","actor":"ao-report-e7f1585d2f","operation":"suspend","state":"suspended"}
+# exit: 0
+
+# exit: 0
+
+# waiting 48s, until 140s after the request
+
+$ bash /workspaces/always-on-agents-labs/lab4/src/l4.4/snapshot.sh report-20261223-031428 after the report was due, 140s after the request
+# 2026-12-23T03:16:48Z
+================ report report-20261223-031428: after the report was due, 140s after the request (2026-12-23T03:16:48Z) ================
+$ bash -c kubectl -n alwayson get pods -o custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[0].ready,STARTED:.status.startTime,IMAGE:.spec.containers[0].image,RESTARTS:.status.containerStatuses[0].restartCount
+# 2026-12-23T03:16:48Z
+NAME                        READY   STARTED                IMAGE                        RESTARTS
+alwayson-65567896bb-68x5h   true    2026-12-23T03:13:47Z   alwayson-lab4:l4.4-95ea533   0
+# exit: 0
+
+$ bash -o pipefail -c kubectl -n alwayson exec --pod-running-timeout=20s deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 30 http://127.0.0.1:8090/api/durable/rca/report-20261223-031428 | jq .
+# 2026-12-23T03:16:48Z
+{
+  "State": "delivered 2026-12-23T03:16:28Z",
+  "Agent": "ao-report-e7f1585d2f",
+  "Report": "Cluster report report-20261223-031428, asked 2026-12-23T03:14:28Z, due 2026-12-23T03:16:28Z.\nNodes: 3 of 3 ready\n- abox-control-plane Ready\n- abox-worker Ready\n- abox-worker2 Ready\nPods: 55, not ready: 0\nOpen issues: 1\n- iss-1 warning default/demo-web-6768749f44-4sdj4 Failed\nSummary by ao-report-e7f1585d2f: The cluster is healthy overall with all 3 nodes ready and all 55 pods reporting ready. However, there is an open warning regarding a failed pod, demo-web-6768749f44-4sdj4 in the default namespace. Inspect the logs and termination events for this pod to address the failure.",
+  "Steps": [
+    {
+      "Do": "model call 1"
+    }
+  ]
+}
+# exit: 0
+
+$ bash -c kubectl -n alwayson logs --pod-running-timeout=20s deploy/alwayson --since=30m | grep -E 'cluster report delivered|leader started' | cut -c1-2500
+# 2026-12-23T03:16:48Z
+{"level":"info","component":"durable","temporal":"temporal.temporal.svc.cluster.local:7233","reasoningInterval":0,"time":"2026-12-23T03:13:49Z","message":"leader started"}
+{"level":"info","component":"durable","posted":true,"at":"2026-12-23T03:16:28Z","report":"Cluster report report-20261223-031428, asked 2026-12-23T03:14:28Z, due 2026-12-23T03:16:28Z.\nNodes: 3 of 3 ready\n- abox-control-plane Ready\n- abox-worker Ready\n- abox-worker2 Ready\nPods: 55, not ready: 0\nOpen issues: 1\n- iss-1 warning default/demo-web-6768749f44-4sdj4 Failed\nSummary by ao-report-e7f1585d2f: The cluster is healthy overall with all 3 nodes ready and all 55 pods reporting ready. However, there is an open warning regarding a failed pod, demo-web-6768749f44-4sdj4 in the default namespace. Inspect the logs and termination events for this pod to address the failure.","time":"2026-12-23T03:16:28Z","message":"cluster report delivered"}
+# exit: 0
+
+$ bash /workspaces/always-on-agents-labs/lab5/src/checked.sh bash /workspaces/always-on-agents-labs/lab4/src/l4.4/report-times.sh report-20261223-031428
+# 2026-12-23T03:16:48Z
+2026-12-23T03:14:28.606582495Z	WORKFLOW_EXECUTION_STARTED	ReportWorkflow
+2026-12-23T03:14:28.662588637Z	TIMER_STARTED	59.977256963s
+2026-12-23T03:15:28.641337794Z	TIMER_FIRED	
+2026-12-23T03:15:28.666988783Z	TIMER_STARTED	59.952717363s
+2026-12-23T03:15:28.667005524Z	ACTIVITY_TASK_SCHEDULED	Facts
+2026-12-23T03:15:28.698551270Z	ACTIVITY_TASK_COMPLETED	Facts
+2026-12-23T03:15:28.729280531Z	ACTIVITY_TASK_SCHEDULED	Spawn
+2026-12-23T03:15:38.695171966Z	ACTIVITY_TASK_COMPLETED	Spawn
+2026-12-23T03:15:38.756026269Z	ACTIVITY_TASK_SCHEDULED	AgentRules
+2026-12-23T03:15:38.775076065Z	ACTIVITY_TASK_COMPLETED	AgentRules
+2026-12-23T03:15:38.851809421Z	START_CHILD_WORKFLOW_EXECUTION_INITIATED	ao-report-e7f1585d2f-1
+2026-12-23T03:15:38.851842462Z	TIMER_STARTED	180s
+2026-12-23T03:15:38.880255827Z	CHILD_WORKFLOW_EXECUTION_STARTED	
+2026-12-23T03:15:44.510901225Z	TIMER_STARTED	180s
+2026-12-23T03:15:56.216506929Z	CHILD_WORKFLOW_EXECUTION_COMPLETED	
+2026-12-23T03:15:56.262526438Z	ACTIVITY_TASK_SCHEDULED	Remove
+2026-12-23T03:15:56.475457595Z	ACTIVITY_TASK_COMPLETED	Remove
+2026-12-23T03:15:56.508546112Z	TIMER_STARTED	32.113341828s
+2026-12-23T03:16:28.622296702Z	TIMER_FIRED	
+2026-12-23T03:16:28.622304627Z	TIMER_FIRED	
+2026-12-23T03:16:28.679908645Z	ACTIVITY_TASK_SCHEDULED	Facts
+2026-12-23T03:16:28.709171503Z	ACTIVITY_TASK_COMPLETED	Facts
+2026-12-23T03:16:28.731019705Z	ACTIVITY_TASK_SCHEDULED	Deliver
+2026-12-23T03:16:28.905396443Z	ACTIVITY_TASK_COMPLETED	Deliver
+2026-12-23T03:16:28.939514695Z	WORKFLOW_EXECUTION_COMPLETED	
+# request (WORKFLOW_EXECUTION_STARTED):   2026-12-23T03:14:28.606582495Z
+# spot made and resumed (Spawn completed): 2026-12-23T03:15:38.695171966Z  (70.09 s after the request)
+# delivery (first Deliver completed):      2026-12-23T03:16:28.905396443Z  (120.3 s after the request)
+(checked: no secret-looking text)
+# exit: 0
+
+$ bash /workspaces/always-on-agents-labs/lab5/src/checked.sh bash /workspaces/always-on-agents-labs/lab5/src/temporal.sh describe report-20261223-031428
+# 2026-12-23T03:16:48Z
+Execution Info:
+  WorkflowId            report-20261223-031428
+  RunId                 01a2a0e4-a47e-78df-b40d-e2e7f1585d2f
+  Type                  ReportWorkflow
+  Namespace             default
+  TaskQueue             alwayson-leader
+  AssignedBuildId        
+  StartTime             2 minutes ago
+  CloseTime             20 seconds ago
+  ExecutionTime         2 minutes ago
+  SearchAttributes      map[BuildIds:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"unversioned\",\"unversioned:9ef10fe59dfac472677fa6ae8e2bd1d5\"]" TemporalChangeVersion:metadata:{key:"encoding" value:"json/plain"} metadata:{key:"type" value:"KeywordList"} data:"[\"spots-work-under-learned-rules-1\"]"]
+  StateTransitionCount  37
+  HistoryLength         72
+  HistorySize           11395
+  RootWorkflowId        report-20261223-031428
+  RootRunId             01a2a0e4-a47e-78df-b40d-e2e7f1585d2f
+Extended Execution Info:
+  CancelRequested          false
+  ExecutionExpirationTime  59 minutes from now
+  RunExpirationTime        59 minutes from now
+  OriginalStartTime        2 minutes ago
+
+Results:
+  RunTime         2m0.33s
+  Status          COMPLETED
+  Result          {"Agent":"ao-report-e7f1585d2f","Asked":"2026-12-23T03:14:28.606582495Z","Delivered":"2026-12-23T03:16:28.904195234Z","Due":"2026-12-23T03:16:28.606582495Z","Posted":true,"Text":"Cluster report report-20261223-031428, asked 2026-12-23T03:14:28Z, due 2026-12-23T03:16:28Z.\nNodes: 3 of 3 ready\n- abox-control-plane Ready\n- abox-worker Ready\n- abox-worker2 Ready\nPods: 55, not ready: 0\nOpen issues: 1\n- iss-1 warning default/demo-web-6768749f44-4sdj4 Failed\nSummary by ao-report-e7f1585d2f: The cluster is healthy overall with all 3 nodes ready and all 55 pods reporting ready. However, there is an open warning regarding a failed pod, demo-web-6768749f44-4sdj4 in the default namespace. Inspect the logs and termination events for this pod to address the failure."}
+  ResultEncoding  json/plain
+(checked: no secret-looking text)
+# exit: 0
+
+# spot of this report: ao-report-e7f1585d2f
+
+$ bash -c ax --context kind-abox get tasks | grep -E 'NAME|ao-report-'
+# 2026-12-23T03:16:49Z
+NAME                       ATESPACE   STATE       ACTOR                      AGE
+ao-report-e7f1585d2f       default    Suspended   ao-report-e7f1585d2f       1m
+ao-report-0aad7f95b8       default    Suspended   ao-report-0aad7f95b8       9m
+ao-report-90059795d4       default    Suspended   ao-report-90059795d4       14m
+ao-report-eb9762cda9       default    Suspended   ao-report-eb9762cda9       21m
+# exit: 0
+
+$ bash -c kubectl ate get actor -a default 2>/dev/null | grep -E 'NAME|ao-report-'
+# 2026-12-23T03:16:49Z
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         9m2s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         80s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         21m
+# exit: 0
+
+$ bash -c kubectl -n ax-system logs deploy/ax-server --since=30m | grep -F 'ao-report-e7f1585d2f' | cut -c1-400
+# 2026-12-23T03:16:49Z
+{"time":"2026-12-23T03:15:28.800990793Z","level":"INFO","msg":"suspending actor on Substrate","actor":"ao-report-e7f1585d2f"}
+{"time":"2026-12-23T03:15:28.816289292Z","level":"INFO","msg":"task successfully suspended","name":"ao-report-e7f1585d2f","actor":"ao-report-e7f1585d2f"}
+{"time":"2026-12-23T03:15:28.842950741Z","level":"INFO","msg":"resuming actor on Substrate worker","actor":"ao-report-e7f1585d2f"}
+{"time":"2026-12-23T03:15:38.677465511Z","level":"INFO","msg":"task successfully resumed","name":"ao-report-e7f1585d2f","actor":"ao-report-e7f1585d2f","workerIP":"10.244.1.19","workspaceReady":true}
+{"time":"2026-12-23T03:15:56.299409508Z","level":"INFO","msg":"suspending actor on Substrate","actor":"ao-report-e7f1585d2f"}
+{"time":"2026-12-23T03:15:56.454969917Z","level":"INFO","msg":"task successfully suspended","name":"ao-report-e7f1585d2f","actor":"ao-report-e7f1585d2f"}
+# exit: 0
+
+$ bash -c kubectl -n ate-system logs -l app=ate-api-server -c ate-api-server --tail=-1 --since=30m | grep -F 'Actor state changed' | grep -F 'ao-report-e7f1585d2f' | jq -c '{time, actor: .["ate.actor.name"], operation: .["ate.actor.operation.name"], state: .["ate.actor.state"]}'
+# 2026-12-23T03:16:49Z
+{"time":"2026-12-23T03:15:28.800467519Z","actor":"ao-report-e7f1585d2f","operation":"create","state":"suspended"}
+{"time":"2026-12-23T03:15:28.856526225Z","actor":"ao-report-e7f1585d2f","operation":"resume","state":"resuming"}
+{"time":"2026-12-23T03:15:38.073376117Z","actor":"ao-report-e7f1585d2f","operation":"resume","state":"running"}
+{"time":"2026-12-23T03:15:56.306086918Z","actor":"ao-report-e7f1585d2f","operation":"suspend","state":"suspending"}
+{"time":"2026-12-23T03:15:56.448729983Z","actor":"ao-report-e7f1585d2f","operation":"suspend","state":"suspended"}
+# exit: 0
+
+# exit: 0
+
+# request sent (this machine's clock):       2026-12-23T03:14:28.453Z
+# delivery (first Deliver completed):      2026-12-23T03:16:28.905396443Z  (120.3 s after the request)
+# from the sent time to the delivery: 120.45 s (two clocks: this machine and the Temporal server)
+RESULT: report-20261223-031428 was delivered 120.3s after the request; asked for 120s; within 30 s
+# exit: 0
+

@@ -1,0 +1,34 @@
+$ source scripts/env.sh; echo "the team room as the web chat reads it (GET /api/chat/history), messages of this tester's runs"; kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 20 http://127.0.0.1:8090/api/chat/history | jq -r "{joined, messages: [.messages[] | select(.text | test(\"cluster report in 5 min|report-20261223-03(1428|1844|2442)\"))]}"
+# 2026-12-23T03:30:32Z
+the team room as the web chat reads it (GET /api/chat/history), messages of this tester's runs
+{
+  "joined": true,
+  "messages": [
+    {
+      "role": "user",
+      "text": "cluster report in 5 min"
+    },
+    {
+      "role": "model",
+      "text": "Cluster report report-20261223-031428, asked 2026-12-23T03:14:28Z, due 2026-12-23T03:16:28Z.\nNodes: 3 of 3 ready\n- abox-control-plane Ready\n- abox-worker Ready\n- abox-worker2 Ready\nPods: 55, not ready: 0\nOpen issues: 1\n- iss-1 warning default/demo-web-6768749f44-4sdj4 Failed\nSummary by ao-report-e7f1585d2f: The cluster is healthy overall with all 3 nodes ready and all 55 pods reporting ready. However, there is an open warning regarding a failed pod, demo-web-6768749f44-4sdj4 in the default namespace. Inspect the logs and termination events for this pod to address the failure."
+    },
+    {
+      "role": "user",
+      "text": "cluster report in 5 min"
+    },
+    {
+      "role": "model",
+      "text": "OK. I've scheduled the cluster report (ID `report-20261223-031844`). It will be delivered to the team room in 5 minutes, at 03:23 UTC."
+    },
+    {
+      "role": "model",
+      "text": "Cluster report report-20261223-031844, asked 2026-12-23T03:18:44Z, due 2026-12-23T03:23:44Z.\nNodes: 3 of 3 ready\n- abox-control-plane Ready\n- abox-worker Ready\n- abox-worker2 Ready\nPods: 56, not ready: 1\n- default/demo-web-6768749f44-tf5jx Pending ImagePullBackOff\nOpen issues: 2\n- iss-1 warning default/demo-web-6768749f44-4sdj4 Failed\n- iss-2 warning default/demo-web-6768749f44-tf5jx Failed\nSummary by ao-report-6a93cecd5c: The cluster is healthy with all three nodes ready, but one of 56 pods is failing with ImagePullBackOff on demo-web. Inspect the demo-web deployment image tag and image pull secrets to resolve the failing container."
+    },
+    {
+      "role": "model",
+      "text": "Cluster report report-20261223-032442, asked 2026-12-23T03:24:42Z, due 2026-12-23T03:29:42Z.\nNodes: 3 of 3 ready\n- abox-control-plane Ready\n- abox-worker Ready\n- abox-worker2 Ready\nPods: 55, not ready: 0\nOpen issues: 2\n- iss-1 warning default/demo-web-6768749f44-4sdj4 Failed\n- iss-2 warning default/demo-web-6768749f44-tf5jx Failed\nSummary by ao-report-9108503c86: All 3 nodes are ready and all 55 pods are currently healthy. However, two open warning issues flag failed demo-web pods in the default namespace. Inspect the demo-web deployment logs and termination events to verify if these failures are resolved or recurring."
+    }
+  ]
+}
+# exit: 0
+

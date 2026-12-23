@@ -9,7 +9,8 @@ I will finish these labs for sure, as soon as possible.
 ## Required for the certificate
 
 - [x] [Lab 2](lab2): alwayson from source, and the Substrate image version found through MCP
-- [x] [Lab 4](lab4): alwayson's access to its tools fixed, AX and AX Studio, a sample sandbox
+- [x] [Lab 4](lab4): alwayson's access to its tools fixed, AX and AX Studio, a sample sandbox,
+  "cluster report in 5 min"
 - [x] [Lab 5](lab5): the Temporal demo, "status in 5 minutes" as a workflow; the table "which
   workflows fit my tasks" waits for Andriy's confirmation
 

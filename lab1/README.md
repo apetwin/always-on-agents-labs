@@ -13,8 +13,8 @@ memory, network and credentials, and stops, suspends and wakes it. It knows noth
 In the course the base is Kubernetes. On top of it Agent Substrate, by its README a "zero-trust
 runtime for sandboxed agents", runs each agent as an actor in a gVisor sandbox and "snapshots idle
 actors out of memory and restores them when a request arrives". AX turns a declared Task into such
-an actor. In lab 4 there was no suspension on idle: a running Task was suspended only by
-`ax suspend`.
+an actor. In lab 4 there was no suspension on idle: in L4.3 a running Task was suspended only by
+`ax suspend`; in L4.4 alwayson suspends its report spot itself.
 
 **Harness** is the program around the model that makes an agent of it. It holds the loop: send the
 prompt, read the answer, run the tool the model asked for, give the result back, stop at a limit.
@@ -40,7 +40,7 @@ happen.
 |---|---|---|---|
 | 2 | The kind cluster abox builds (`kagent-1.0`); alwayson is an ordinary pod | alwayson with Gemini, read-only Kubernetes and GitHub tools over MCP, `--model-limit` caps | alwayson's own code in the pod (event watch, analysis, reflection passes), no workflow engine; in the lab 2 run no event became an issue |
 | 3 | The same | The same, with x-ray in multi-tenant mode as remote memory | Nothing new: memory calls are tool calls in the chat loop |
-| 4 | Agent Substrate under AX (`feat/ax-studio`): a Task becomes an actor that is created, suspended, resumed, deleted | alwayson, as a pod and as an AX Task; AX Studio is a UI, not a harness | The AX and Substrate controllers: control loops over infrastructure, not agent steps |
+| 4 | Agent Substrate under AX (`feat/ax-studio`): a Task becomes an actor that is created, suspended, resumed, deleted | alwayson, as a pod and as an AX Task; AX Studio is a UI, not a harness | The AX and Substrate controllers: control loops over infrastructure, not agent steps; the L4.4 report is a Temporal workflow with a timer, on the lab 5 cluster |
 | 5 | Agent Substrate under AX (`feat/temporal-demo`): every sub-agent ("spot") is an AX Task | alwayson as the leader; each spot is an ADK agent | Temporal (`feat/temporal-demo`): investigations and periodic passes as workflows with timers, signals and child workflows; the lab's "status in 5 minutes" is one more, with a timer and two activities and no model |
 
 ## Sources read

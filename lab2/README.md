@@ -1,5 +1,7 @@
 # Lab 2: an always-on agent in my own environment
 
+Built with the agent factory described in the [root README](../README.md): "I" is the agent that built the item, "the tester" is a second agent that captured the evidence in separate runs or copied it from the builder's captures.
+
 Part 1 is about running the agent in my environment. Part 2 is about the Kubernetes and GitHub
 MCP servers and the image version task. Part 2 rebuilds alwayson with a small patch, so the image
 described in part 1 is not the one running now.
@@ -27,7 +29,7 @@ Why this route:
 
 - The task allows it.
 - The build skill recreates the agent from prompts in 15 numbered sections. That does not fit the
-  time I have before the course deadline, with other labs still open.
+  time there is before the course deadline, with other labs still open.
 
 I run it inside the cluster, not as a local binary. The image bundles both stdio MCP servers at
 pinned versions, the pod uses a read-only ServiceAccount, and the chat is reachable through a
@@ -87,8 +89,8 @@ checks for `kubectl`, `jq`, `openssl` and `curl`). `git am` needs a git name and
 
 Run from the repository root. You also need two environment variables that you supply:
 `GEMINI_API_KEY`, and `GITHUB_PERSONAL_ACCESS_TOKEN`, for which you should use a fine-grained
-read-only token. I checked in the GitHub settings that mine is fine-grained, with read-only access
-to public repositories; no evidence file shows this. This repository shows that the GitHub MCP
+read-only token. Andriy checked in the GitHub settings that the token used here is fine-grained, with
+read-only access to public repositories; no evidence file shows this. This repository shows that the GitHub MCP
 server is started with `--read-only`.
 
 `sudo` is needed if `kind` is not installed; passwordless `sudo` is needed for the egress fix,

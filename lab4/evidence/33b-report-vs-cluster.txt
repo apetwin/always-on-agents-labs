@@ -1,0 +1,23 @@
+$ source scripts/env.sh; bash $S/compare.sh 301   # kubectl get nodes, pods -A, GET /api/issues, 301 s after the start of the chat run (T0)
+# 2026-12-23T03:18:41Z
+2026-12-23T03:23:42.396Z  (301 s)
+NAME                 STATUS   ROLES           AGE     VERSION
+abox-control-plane   Ready    control-plane   3h18m   v1.37.0
+abox-worker          Ready    <none>          3h17m   v1.37.0
+abox-worker2         Ready    <none>          3h17m   v1.37.0
+pods: 56
+pods with Ready != True and phase != Succeeded:
+  default/demo-web-6768749f44-tf5jx Pending ImagePullBackOff
+{"total":2,"issues":[{"issue_id":"iss-2","service":"demo-web","status":"open","severity":"warning"},{"issue_id":"iss-1","service":"demo-web","status":"open","severity":"warning"}]}
+# exit: 0
+
+$ cat $S/compare.sh   # the script used above; T0 is the start of the chat run
+# 2026-12-23T03:32:31Z
+#!/usr/bin/env bash
+while [ $(( $(date +%s) - T0 )) -lt "$1" ]; do sleep 1; done
+echo "$(date -u +%FT%T.%3NZ)  ($(( $(date +%s) - T0 )) s)"
+kubectl get nodes
+kubectl get pods -A -o json | jq -r '.items | "pods: \(length)", "pods with Ready != True and phase != Succeeded:", (.[] | select(.status.phase != "Succeeded") | select(any(.status.conditions[]?; .type=="Ready" and .status=="True") | not) | "  \(.metadata.namespace)/\(.metadata.name) \(.status.phase) \([.status.containerStatuses[]?.state.waiting.reason // empty] | join(","))")'
+kubectl -n alwayson exec deploy/alwayson -c alwayson -- wget -q -Y off -O - -T 20 http://127.0.0.1:8090/api/issues | jq -c "{total, issues: [.issues[] | {issue_id, service, status, severity}]}"
+# exit: 0
+

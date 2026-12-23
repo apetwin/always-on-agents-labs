@@ -1,5 +1,7 @@
 # Lab 5: the Temporal demo
 
+Built with the agent factory described in the [root README](../README.md): "I" is the agent that built the item, "the tester" is a second agent that captured the evidence in separate runs or copied it from the builder's captures.
+
 ## L5.1: reproduce the demo
 
 ### What the task asked
@@ -298,7 +300,8 @@ is the completed `DeliverStatus` activity. Both come from Temporal's history, re
 [src/checked.sh](src/checked.sh). [src/status5m/live.sh](src/status5m/live.sh) runs three live
 cases: a plain run, a run in which the worker is stopped and started again during the wait, and a
 run in which no worker is up when the timer fires. In the third case the timer still fires on the
-server, and the status comes only when a worker is back. The `WorkflowTaskTimedOut` event in that
+server, and the status comes only when a worker is back within one hour after the due time; after
+that Temporal ends the run and no status comes. The end of the run after that hour was not tested; the late delivery was ([24-live-down-at-due.txt](evidence/24-live-down-at-due.txt)). The `WorkflowTaskTimedOut` event in that
 run is the server giving up on the stopped worker's own queue (sticky execution) before it offers
 the task on the shared one.
 
@@ -359,7 +362,7 @@ Run the three cases one after another: they share one task queue.
 | 2 | Workflow code is deterministic; every side effect is an activity | [20c-workflowcheck.txt](evidence/20c-workflowcheck.txt), [22-live-plain.txt](evidence/22-live-plain.txt) (replay), [src/status5m/workflow.go](src/status5m/workflow.go) |
 | 3 | A time-skipping test passes and would fail without the timer | [20-unit-tests.txt](evidence/20-unit-tests.txt), [20b-timer-proof.txt](evidence/20b-timer-proof.txt) |
 | 4 | Live run: request and delivery are about five minutes apart | [22-live-plain.txt](evidence/22-live-plain.txt), [25-history-crosscheck.txt](evidence/25-history-crosscheck.txt) |
-| 5 | The worker is restarted during the wait, and the status still arrives on time | [23-live-restart.txt](evidence/23-live-restart.txt); [24-live-down-at-due.txt](evidence/24-live-down-at-due.txt) shows the limit: with no worker at the due time the status is late |
+| 5 | The worker is restarted during the wait, and the status still arrives on time | [23-live-restart.txt](evidence/23-live-restart.txt); [24-live-down-at-due.txt](evidence/24-live-down-at-due.txt) shows the limit: with no worker at the due time the status is late. It comes only if a worker is back within one hour after the due time; after that Temporal ends the run and no status comes. This was not tested |
 | 6 | The report names the Temporal design patterns used | "Design patterns" above |
 | 7 | Code is in `lab5/src/` | [src/status5m](src/status5m) |
 | extra | The worker's account can only read nodes and pods | [21-rbac.txt](evidence/21-rbac.txt), [26-extra-checks.txt](evidence/26-extra-checks.txt) |
@@ -367,7 +370,9 @@ Run the three cases one after another: they share one task queue.
 ### What did not work and limits
 
 - With no worker up at the due time the status is late by the outage. A worker has to run for the
-  delivery to happen.
+  delivery to happen, and it has to be back within one hour after the due time (the workflow's
+  execution timeout is the wait plus one hour); after that Temporal ends the run and no status comes.
+  The end of the run after that hour was not tested; the late delivery was ([24-live-down-at-due.txt](evidence/24-live-down-at-due.txt)).
 - The histories are in the database of a Temporal dev server (`temporal server start-dev`) on a
   volume in the lab cluster. They are lost with the cluster.
 - The port-forward is kept up by a loop in [src/status5m/pf.sh](src/status5m/pf.sh). It recovered
@@ -389,7 +394,7 @@ Run the three cases one after another: they share one task queue.
 > DRAFT: to be edited by Andriy. The tasks are Andriy's own, named on 23 December 2026. The lab
 > factory chose the patterns from the Temporal design-pattern list
 > (<https://docs.temporal.io/design-patterns/>; the page of each pattern named here was read on
-> 23 December 2026). Andriy has not confirmed the choice yet.
+> 23 December 2026). Andriy has not confirmed the choice yet. In this section "my" means Andriy.
 
 | My task | Pattern (name as on the Temporal page) | Why |
 |---|---|---|

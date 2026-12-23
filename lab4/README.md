@@ -1,7 +1,10 @@
 # Lab 4: abox, AX and the AX controllers
 
-This lab runs on the abox branch `feat/ax-studio`. In that setup alwayson runs twice: as a pod
-(Deployment `alwayson/alwayson`) and as an AX Task (`alwayson` in atespace `default`).
+Built with the agent factory described in the [root README](../README.md): "I" is the agent that built the item, "the tester" is a second agent that captured the evidence in separate runs or copied it from the builder's captures.
+
+L4.1 to L4.3 run on the abox branch `feat/ax-studio`. In that setup alwayson runs twice: as a pod
+(Deployment `alwayson/alwayson`) and as an AX Task (`alwayson` in atespace `default`). L4.4 was done
+later, on the abox branch `feat/temporal-demo` in the cluster of lab 5.
 
 ## L4.1: abox up, and alwayson reaches x-ray and the k8s and GitHub MCP servers
 
@@ -500,3 +503,203 @@ kubectl get events -A --sort-by=.lastTimestamp -o custom-columns=LAST:.lastTimes
 
 - A task with a Workspace, a Model or a Gateway.
 - Failure cases such as a lost worker.
+
+## L4.4 MAX: "cluster report in 5 min"
+
+### What the task asked
+
+A chat request such as "cluster report in 5 min" makes alwayson schedule a task and confirm it.
+About five minutes later a cluster report is delivered: nodes, pods that are not ready and open
+issues. The report says which mechanism holds the schedule and what a restart does to it, and shows
+at least one actor operation of the new logic. A unit test fails without the change, and the change
+is a patch.
+
+### What was done
+
+**The change.** [patches/0001-*.patch](patches) is one commit on `triageagent-dev/alwayson`, base
+`8ee46f37a5a1e73c726556356c1220f1c359fd73` (8 files, 639 insertions, 4 deletions). It adds:
+
+- a leader tool, `schedule_cluster_report`, and the same call as `POST /api/durable/report`;
+- `ReportWorkflow`, which waits, has a spot write a summary, reads the facts and delivers;
+- the activities `Facts` (nodes, pods that are not ready, open issues) and `Deliver`;
+- tests in `internal/durable/report_test.go`.
+
+**How it ran.** The leader ran from a local image: the published image
+`ghcr.io/triageagent-dev/alwayson@sha256:22f536ff1cda47714b0e214278a2f3b513123c21a6e5866e9ac33c2741f7985f`
+with only the `alwayson` binary replaced by one built from the base plus the patch
+([src/l4.4/Dockerfile](src/l4.4/Dockerfile)). I loaded it into the two kind worker nodes with
+`kind load` and did not push it anywhere. The spots ran the published image
+([31](evidence/31-image-and-rollout.txt)). The tester rebuilt the binary from the patch and got the
+same sha256 as in the running leader (same file). The image and the flags go through the same Flux
+ResourceSet patch as in lab 5 ([src/l4.4/flux-overrides.json](src/l4.4/flux-overrides.json)). This
+one also turns the background loops off (`--reflection=false`, `--spot-reflection-interval=0`,
+`--reasoning-interval=0`, `--rsi-mode=off`), so that the model is called only for what is asked.
+Both `--model-limit` flags are kept.
+
+**The request and the confirmation.** The chat model reads "in 5 min" and passes it as the tool
+argument `in_minutes: 5`; no code parses the phrase. The tool accepts 30 seconds to 24 hours and
+uses 5 minutes when the argument is missing. It returns `scheduled`, `id`, `due`, `in` and
+`delivery`, and the chat model tells the person the id and the due time
+([33](evidence/33-chat-run.txt)). A request for 5 seconds was refused by the tool; the model asked
+again with 30 seconds and told the person so ([36b](evidence/36b-negative.txt)). The chat model in
+my runs was `gemini-3-flash-preview`. It is not
+named in the limits, so the `default` cap applies to it ([36](evidence/36-usage.txt)).
+
+**The delivery.** When the report is due the leader posts it in the team room and writes it to its
+log (`cluster report delivered`). The text is also in the answer of
+`GET /api/durable/rca/<report id>`. I read the log and the status, and the tester read the room's
+messages through the web chat's API, `GET /api/chat/history` ([33c](evidence/33c-team-room.txt)); I
+did not open the room in a web page. In the run with the broken demo the report named the `demo-web` pod that could not
+pull its image, and two open issues, one of them for a `demo-web` pod of an earlier run that no
+longer exists ([33](evidence/33-chat-run.txt); the comparison with the cluster is in
+[33b](evidence/33b-report-vs-cluster.txt)).
+
+**Who holds the schedule.** The Temporal server, as a durable timer in `ReportWorkflow` (workflow id
+`report-<UTC date>-<time>`, task queue `alwayson-leader`). It is not a Temporal Schedule, not cron
+and not the agent's memory. The request time is the server's `WorkflowExecutionStarted`, and the
+delivery time is the completed `Deliver` activity. The runs are timed from these two
+([32](evidence/32-smoke-http.txt), [33](evidence/33-chat-run.txt), [34](evidence/34-restart-run.txt)). In the saved runs the
+delivery was 120.3 s after a 120 s request, 300.41 s after the chat request and 300.31 s after the
+request in the restart run.
+
+**Restart during the wait.** The leader keeps no state of its own for a pending report. A
+`kubectl rollout restart` one minute after the request replaced the pod, the new pod still answered
+`scheduled: due ...` for the same id, and the report came at the due time
+([34](evidence/34-restart-run.txt)). While no leader is up the timer keeps running on the server.
+If it fires then, the work waits on the task queue and the report comes when a leader is back, late
+by the outage, if a leader is back within one hour after the due time: the workflow's execution
+timeout is the wait plus one hour, and after that Temporal ends the run and no report comes. The same
+bound cuts off a late summary: it follows only if the spot finishes within that hour. A leader that is down at the due time was not tested for L4.4 in the cluster; lab 5 shows the late delivery for the same mechanism, with a worker back 90 s after the due time ([../lab5/evidence/24-live-down-at-due.txt](../lab5/evidence/24-live-down-at-due.txt)). The end of the run after that hour was not tested anywhere, for the report or for a late summary.
+
+**Actor operations.** 90 seconds before the report is due (half the wait when the wait is short)
+the workflow runs the activity `Spawn`: the AX Task `ao-report-<id>` is created and resumed, so
+Substrate creates and resumes its actor. When the spot has answered, `Remove` suspends it. The trace
+is in three places: the Temporal history (`Spawn`, the child `SpotWorkflow` on the spot's own task
+queue, `Remove`), the `ax-server` log (`resuming actor on Substrate worker`,
+`task successfully resumed`, `task successfully suspended`) and the `ate-api-server` log
+(`Actor state changed`: `create`, `resume`, `suspend`)
+([33](evidence/33-chat-run.txt), [35](evidence/35-actor-trace.txt)). The actor runs for only about
+15 seconds, so the snapshots show it suspended. A listing every 3 seconds caught it resuming,
+running and suspended ([35b](evidence/35b-actor-live.txt)). The suspended Tasks stay in the
+cluster.
+
+The spot writes its summary from facts read about 90 seconds before the due time. The facts listed
+in the report are read at the due time. The delivery does not wait for the spot. A spot that has
+failed by the due time leaves the facts with the reason. A summary that is late follows if the spot
+then succeeds. These two cases are covered by unit tests. The late summary also happened live: for a
+30 s wait the report came on time and the summary 1.3 seconds later
+([37](evidence/37-short-wait.txt)). A failed spot did not happen live. The published
+spot image ran a spot of the new kind `report`.
+
+**Patterns** of <https://docs.temporal.io/design-patterns/> that are used: "Child Workflows" and
+"Worker-Specific Task Queues" (the spot), and "Pick First (Race)" (the spot's answer against the due
+time).
+
+**Model use.** Each report spot made one model call, of about 31 thousand tokens. In the saved runs
+(one smoke run, one chat run, one restart run) the item used 8 model requests and 141,190 tokens
+(2 chat, 3 leader decision calls, 3 spot calls): the chat turn and the leader's decision calls from
+`/api/usage`, the spots' calls from their histories. One extra chat check with a 30-second wait cost
+4 more requests ([36](evidence/36-usage.txt)). Three earlier runs, made before the saved ones, are
+visible in the listings ([31](evidence/31-image-and-rollout.txt)); their captures are not saved here
+and their model calls are not in this count.
+
+### How to reproduce
+
+Run from the repository root on the cluster of L5.1
+([../lab5/README.md](../lab5/README.md#how-to-reproduce)). You also need Go, `docker` and `kind`.
+The scripts used for [33b](evidence/33b-report-vs-cluster.txt),
+[35b](evidence/35b-actor-live.txt) and [36b](evidence/36b-negative.txt) are printed at the end of
+those files. A build of your own gets another commit hash, which is stamped into the binary, and so
+another sha256.
+
+```bash
+# The patch, on a fresh clone of the base commit.
+git clone https://github.com/triageagent-dev/alwayson /tmp/lab4-l4.4/fresh
+git -C /tmp/lab4-l4.4/fresh checkout 8ee46f37a5a1e73c726556356c1220f1c359fd73
+git -C /tmp/lab4-l4.4/fresh -c user.name=lab -c user.email=lab@example.invalid \
+  am "$PWD"/lab4/patches/0001-*.patch
+(cd /tmp/lab4-l4.4/fresh && go test -count=1 ./...)
+bash lab4/src/l4.4/prove-test.sh /tmp/lab4-l4.4/fresh
+
+# The leader image: build, load into the worker nodes, never push.
+mkdir -p /tmp/lab4-l4.4/ctx
+(cd /tmp/lab4-l4.4/fresh && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+  go build -trimpath -ldflags="-s -w" -o /tmp/lab4-l4.4/ctx/alwayson ./cmd/alwayson)
+chmod 0755 /tmp/lab4-l4.4/ctx/alwayson
+TAG=l4.4-$(git -C /tmp/lab4-l4.4/fresh rev-parse --short HEAD)
+docker build -t alwayson-lab4:$TAG -f lab4/src/l4.4/Dockerfile /tmp/lab4-l4.4/ctx
+kind load docker-image alwayson-lab4:$TAG --name abox --nodes abox-worker,abox-worker2
+docker rmi alwayson-lab4:$TAG
+
+# Rollout.
+source scripts/env.sh
+export PATH="$HOME/.ax/bin:$HOME/.local/bin:$PATH"
+python3 -I lab4/src/l4.4/gen/make-overrides.py lab5/src/flux-overrides.json \
+  alwayson-lab4:$TAG lab4/src/l4.4/flux-overrides.json
+kubectl -n flux-system patch resourceset releases --type=json \
+  --patch-file lab4/src/l4.4/flux-overrides.json
+until [ "$(kubectl -n alwayson get deploy alwayson -o jsonpath='{.spec.template.spec.containers[0].image}')" \
+  = "alwayson-lab4:$TAG" ]; do sleep 10; done
+kubectl -n alwayson scale deploy/alwayson --replicas=1
+kubectl -n alwayson rollout status deploy/alwayson --timeout=300s
+
+# Runs.
+WAIT=120 bash lab4/src/l4.4/live.sh http          # smoke, no chat model call
+make -C .work/abox-temporal demo                  # something to report
+sleep 90
+bash lab4/src/l4.4/live.sh chat                   # "cluster report in 5 min"
+make -C .work/abox-temporal demo-fix
+bash lab4/src/l4.4/live.sh restart                # restarts the leader during the wait
+bash lab4/src/l4.4/snapshot.sh <report id> "after all runs"
+
+# Pause the leader.
+kubectl -n alwayson scale deploy/alwayson --replicas=0
+
+# Back to lab 5's state, when no ReportWorkflow is running. Scale to 0 at once:
+# with lab 5's values the background loops are on again.
+kubectl -n flux-system patch resourceset releases --type=json --patch-file lab5/src/flux-overrides.json
+until kubectl -n alwayson get deploy alwayson -o jsonpath='{.spec.template.spec.containers[0].image}' \
+  | grep -q '@sha256:22f536ff'; do sleep 10; done
+kubectl -n alwayson scale deploy/alwayson --replicas=0
+```
+
+### Criteria
+
+| # | Criterion | Evidence |
+|---|---|---|
+| 1 | A chat request makes alwayson schedule a task and confirm it | [33-chat-run.txt](evidence/33-chat-run.txt) |
+| 2 | The report comes five minutes later (within 30 s) with nodes, not-ready pods and open issues; both times are saved | [33-chat-run.txt](evidence/33-chat-run.txt), [33b-report-vs-cluster.txt](evidence/33b-report-vs-cluster.txt), [33c-team-room.txt](evidence/33c-team-room.txt) |
+| 3 | The mechanism is explained and the restart case is tested | [34-restart-run.txt](evidence/34-restart-run.txt), [What was done](#what-was-done-3) |
+| 4 | An actor operation of the new logic and its trace | [35-actor-trace.txt](evidence/35-actor-trace.txt), [35b-actor-live.txt](evidence/35b-actor-live.txt), [33-chat-run.txt](evidence/33-chat-run.txt) |
+| 5 | A unit test fails without the change | [30-unit-tests.txt](evidence/30-unit-tests.txt), [30c-test-fails-without-change.txt](evidence/30c-test-fails-without-change.txt) |
+| 6 | The change is a patch with the base commit | [patches/](patches), [30b-patch-applies.txt](evidence/30b-patch-applies.txt) |
+
+Supporting: [31-image-and-rollout.txt](evidence/31-image-and-rollout.txt),
+[32-smoke-http.txt](evidence/32-smoke-http.txt), [36-usage.txt](evidence/36-usage.txt),
+[36b-negative.txt](evidence/36b-negative.txt), [37-short-wait.txt](evidence/37-short-wait.txt),
+[37b-stale-issue.txt](evidence/37b-stale-issue.txt).
+
+### What did not work and limits
+
+- **An issue can outlive its pod.** In the restart run, after `make demo-fix`, the report said 0
+  pods not ready and still listed two open issues for removed `demo-web` pods
+  ([34](evidence/34-restart-run.txt)). The likely reason, from the source: issues are closed by the
+  reflection loop, which I turned off, or when the Application becomes Ready again, and `demo-web`
+  never stopped being Ready ([37b](evidence/37b-stale-issue.txt)). I did not prove this by an
+  experiment.
+- **Issues are kept in the leader's memory.** After a restart the list is rebuilt from the events
+  the leader sees, so it can differ from the list before the restart.
+- **A spot that fails after the report was delivered:** nothing follows, and the reason is not shown.
+- **Two requests in the same second share one workflow id**, so the second gets the first run's id and
+  no report of its own; its confirmation can name a due time that does not hold. This is from the
+  patch (`reportID`, `USE_EXISTING`); I did not try it.
+- **Histories and reports are lost with the cluster.**
+- **No report may be pending at a rollback.** The published image does not know `ReportWorkflow`.
+- **The leader image is outside GitOps** and exists only on my kind nodes.
+
+### What was not attempted
+
+- A leader that is down at the due time and a failed spot, in the cluster.
+- Cancelling or listing pending reports: there is no tool for that.
+- The team room in the web page.
+- The optional codelab, which needs a billed GKE project.

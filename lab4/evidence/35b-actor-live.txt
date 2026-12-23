@@ -1,0 +1,187 @@
+$ source scripts/env.sh; bash $S/actor-watch.sh 200 270   # kubectl ate get actor -a default, every 3 s, seconds counted from the start of the chat run (T0)
+# 2026-12-23T03:18:41Z
+--- 2026-12-23T03:22:01.851Z  (200 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         6m33s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         26m
+--- 2026-12-23T03:22:04.453Z  (203 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         6m35s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         26m
+--- 2026-12-23T03:22:07.049Z  (206 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         6m38s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         26m
+--- 2026-12-23T03:22:09.621Z  (208 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         6m41s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         26m
+--- 2026-12-23T03:22:12.290Z  (211 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         6m43s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         26m
+--- 2026-12-23T03:22:14.869Z  (213 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD                               WORKER IPS    VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_RESUMING    kagent/kagent-default-7965d96fb5-6z47d   10.244.3.25   2         0s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         6m46s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         26m
+--- 2026-12-23T03:22:17.439Z  (216 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD                               WORKER IPS    VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_RESUMING    kagent/kagent-default-7965d96fb5-6z47d   10.244.3.25   2         8s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         6m54s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         27m
+--- 2026-12-23T03:22:25.963Z  (224 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD                               WORKER IPS    VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_RUNNING     kagent/kagent-default-7965d96fb5-6z47d   10.244.3.25   3         11s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         6m57s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         27m
+--- 2026-12-23T03:22:28.566Z  (227 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD                               WORKER IPS    VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_RUNNING     kagent/kagent-default-7965d96fb5-6z47d   10.244.3.25   3         14s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         7m
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         27m
+--- 2026-12-23T03:22:31.235Z  (230 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD                               WORKER IPS    VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_RUNNING     kagent/kagent-default-7965d96fb5-6z47d   10.244.3.25   3         16s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         7m2s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         27m
+--- 2026-12-23T03:22:33.792Z  (232 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD                               WORKER IPS    VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_RUNNING     kagent/kagent-default-7965d96fb5-6z47d   10.244.3.25   3         19s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         7m5s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         27m
+--- 2026-12-23T03:22:36.361Z  (235 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD                               WORKER IPS    VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_RUNNING     kagent/kagent-default-7965d96fb5-6z47d   10.244.3.25   3         21s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         7m7s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                                                 6         27m
+--- 2026-12-23T03:22:38.955Z  (237 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         24s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m10s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:22:41.636Z  (240 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         27s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m12s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:22:44.206Z  (243 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         29s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m15s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:22:46.822Z  (245 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         14m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         32s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m18s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:22:49.382Z  (248 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         15m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         34s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m20s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:22:51.952Z  (250 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         15m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         37s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m23s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:22:54.529Z  (253 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         15m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         39s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         20m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m25s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:22:57.117Z  (256 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         15m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         42s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         21m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m28s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:22:59.701Z  (258 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         15m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         45s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         21m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m31s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:23:02.259Z  (261 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         15m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         47s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         21m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m33s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:23:04.829Z  (263 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         15m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         50s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         21m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m36s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:23:07.402Z  (266 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         15m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         52s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         21m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m38s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+--- 2026-12-23T03:23:09.975Z  (268 s)
+ATESPACE   NAME                       TEMPLATE                      STATE                   WORKER POD   WORKER IPS   VERSION   AGE
+default    ao-report-0aad7f95b8       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         15m
+default    ao-report-6a93cecd5c       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    5         55s
+default    ao-report-90059795d4       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         21m
+default    ao-report-e7f1585d2f       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         7m41s
+default    ao-report-eb9762cda9       default/ax-078129006c7546ba   ACTOR_STATE_SUSPENDED   <none>                    6         27m
+# exit: 0
+
+$ cat $S/actor-watch.sh   # the script used above; T0 is the start of the chat run
+# 2026-12-23T03:32:31Z
+#!/usr/bin/env bash
+# lists the ao-report- actors every ~3 s from $1 to $2 seconds after T0 (epoch seconds)
+export PATH="$HOME/.ax/bin:$HOME/.local/bin:$PATH"
+while [ $(( $(date +%s) - T0 )) -lt "$1" ]; do sleep 1; done
+while [ $(( $(date +%s) - T0 )) -lt "$2" ]; do
+  echo "--- $(date -u +%FT%T.%3NZ)  ($(( $(date +%s) - T0 )) s)"
+  kubectl ate get actor -a default 2>/dev/null | grep -E 'NAME|ao-report-'
+  sleep 2.4
+done
+# exit: 0
+
