@@ -16,7 +16,7 @@ Only the lead writes this file. States: `todo`, `planned`, `built`, `tested`, `a
 | L4.3 | committed | 1 | [lab4/evidence](../lab4/evidence) 20-23 | 2ab933c | stage B, required |
 | L5.1 | committed | 3 | [lab5/evidence](../lab5/evidence) 01-07, 09-12 | 336825e | stage C, required |
 | L5.2 | committed | 1 | [lab5/evidence](../lab5/evidence) 20-27 | f2bddde | stage D, MAX |
-| L4.4 | committed | 2 | [lab4/evidence](../lab4/evidence) 30-37 | | stage D, MAX |
+| L4.4 | committed | 2 | [lab4/evidence](../lab4/evidence) 30-37 | e468367 | stage D, MAX |
 | L1.1 | committed | 1 | [lab1/evidence](../lab1/evidence) 01-02 | f2bddde | stage E |
 | L5.3 | committed | 2 | [lab5/evidence](../lab5/evidence) 08 | f2bddde | stage E, required; round 2: table rewritten with Andriy's own tasks |
 | L3.5 | parked | 0 | | | stage E, optional; waits for Andriy, see HUMAN.md |
